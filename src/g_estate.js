@@ -49,23 +49,23 @@ function estBuy(t,size){if(estWhy(size)||!REGIONS[t]||!REGIONS[t].city)return fa
 function estStewardDlg(){const S=estSize(),D=estDis();if(!S)return '<p class="note">"주인 없는 장원입니다."</p>';
   if(!estNamed())return `<p class="note">"문주님, 대문에 현판부터 거셔야 사람들이 문파로 압니다. 현판이 걸리면 입문하려는 이들이 찾아옵니다."</p><div class="row2"><span class="note">현판 걸기: 문파 이름을 정한다.</span>${B('ehyeon',P.silver<ESTATE.hyeon?`은자 ${ESTATE.hyeon} 필요`:`현판 걸기 · 은자 ${ESTATE.hyeon}`,{pri:1,d:P.silver<ESTATE.hyeon})}</div>`;
   const go=D.filter(d=>d.go).length,full=D.length>=S.cap;
-  const rows=D.map((d,i)=>`<div class="it"><div><b>${esc(d.name)}</b> <small class="dim">제자 ${d.lv}단계 · ${d.go?'동행':'장원에서 수련'}</small><span>생명 ${d.maxHp} · 공격 ${d.atk}</span></div><div class="ib">${B('edgo:'+i,d.go?'장원에 남긴다':'데려간다',{d:!d.go&&go>=ESTATE.follow})}</div></div>`).join('');
+  const rows=D.map((d,i)=>`<div class="it"><div><b>${esc(d.name)}</b> <small class="dim">${typeof estRank==='function'?estRank(d):'제자 '+d.lv+'단계'} · ${d.go?'동행':'장원에서 수련'}</small><span>생명 ${d.maxHp} · 공격 ${d.atk}</span></div><div class="ib">${B('edgo:'+i,d.go?'장원에 남긴다':'데려간다',{d:!d.go&&go>=ESTATE.follow})}</div></div>`).join('');
   return `<p class="note">"${esc(P.sectName)}의 장원입니다. 제자 ${D.length}명이 ${S.n}에 머뭅니다. 낮에는 연무장에서 수련하고 밤에는 숙소에서 쉬지요."</p>
-    <div class="row2"><span class="note">제자 받기: 입문비 은자 ${ESTATE.recruit}. 정원 ${D.length}/${S.cap}, 동행은 ${ESTATE.follow}명까지.</span>${B('erecruit',full?'정원이 찼다':P.silver<ESTATE.recruit?`은자 ${ESTATE.recruit} 필요`:'제자 받기',{pri:1,d:full||P.silver<ESTATE.recruit})}</div>
-    <div class="list">${rows||'<p class="note">아직 제자가 없습니다.</p>'}</div>`}
+    ${typeof estArtsHtml==='function'?estArtsHtml():''}${typeof estAppsHtml==='function'?estAppsHtml(full):''}
+    <h4 style="margin:0">제자 <small class="dim">${D.length}/${S.cap} · 동행 ${go}/${ESTATE.follow} · 월봉 해마다 은자 ${ESTATE.wage*D.length}</small></h4><div class="list">${rows||'<p class="note">아직 제자가 없습니다.</p>'}</div>`}
 hook('npcDlg',c=>{if(c.html!=null)return;if(c.n.estate)c.html=estateDlg(c.n);else if(c.n.estSteward)c.html=estStewardDlg()});
 function estHyeon(){if(!estOf()||estNamed()||P.silver<ESTATE.hyeon)return false;const v=prompt('현판에 새길 문파 이름',P.name[0]+'가장');if(!v||!v.trim())return false;
   P.silver-=ESTATE.hyeon;P.sectName=v.trim().slice(0,10);P.own.named=1;const R=REGIONS[estId(P.own.est.town)];
-  log(`장원 대문에 '${P.sectName}' 현판을 걸었습니다. 이제 제자를 받을 수 있습니다.`,'xp');showBanner('개파',P.sectName);feat(`${P.sectName}의 현판을 걸었다`);return true}
-function estRecruit(){const S=estSize(),D=estDis();if(!S||!estNamed()||D.length>=S.cap||P.silver<ESTATE.recruit)return false;P.silver-=ESTATE.recruit;
-  const used=new Set(D.map(d=>d.name)),pool=ESTATE.names.filter(n=>!used.has(n)),name=pool.length?pick(pool):pick(ESTATE.names)+(D.length+1);
-  const d={id:(P.own.did=(P.own.did||0)+1),name,lv:1,xp:0,maxHp:120,atk:9,go:false};D.push(d);
-  log(`${name}이(가) ${P.sectName}에 입문했습니다. 장원에서 수련합니다.`,'xp');if(REG===estId(P.own.est.town))estSync();return true}
+  if(typeof estApps==='function')estApps(ESTATE.apps.first);log(`장원 대문에 '${P.sectName}' 현판을 걸었습니다. 입문하려는 이들이 벌써 대문 앞에 왔습니다.`,'xp');showBanner('개파',P.sectName);feat(`${P.sectName}의 현판을 걸었다`);return true}
+// 지원자 k를 받는다 (지원자는 g_estate2.js estApps가 해마다 세운다)
+function estRecruit(k){const S=estSize(),D=estDis(),A=P.own&&P.own.apps||[],ap=A[k|0];if(!S||!estNamed()||!ap||D.length>=S.cap||P.silver<ESTATE.recruit)return false;P.silver-=ESTATE.recruit;A.splice(k|0,1);
+  const d={id:(P.own.did=(P.own.did||0)+1),name:ap.name,q:ap.q,lv:1,xp:0,maxHp:120,atk:9,go:false};D.push(d);
+  log(`${ap.name}(자질 ${ESTATE.q[ap.q][0]})이(가) ${P.sectName}에 입문했습니다. 장원에서 수련합니다.`,'xp');if(REG===estId(P.own.est.town))estSync();return true}
 // 동행 ↔ 상주
 function estGo(i,on){const D=estDis(),d=D[i];if(!d)return false;if(on&&!d.go&&D.filter(q=>q.go).length>=ESTATE.follow)return false;d.go=!!on;estSync();
   log(on?`${d.name}이(가) 문주를 따라나섭니다.`:`${d.name}이(가) 장원으로 돌아갑니다.`,'info');return true}
 hook('sectAct',c=>{if(!/^(ebuy|ehyeon|erecruit|edgo|edback)$/.test(c.a))return;c.done=true;c.r=true;
-  if(c.a==='ebuy')estBuy(c.x,c.y);else if(c.a==='ehyeon')estHyeon();else if(c.a==='erecruit')estRecruit();
+  if(c.a==='ebuy')estBuy(c.x,c.y);else if(c.a==='ehyeon')estHyeon();else if(c.a==='erecruit')estRecruit(+c.x||0);
   else if(c.a==='edgo'){const d=estDis()[+c.x];if(d&&REG===(estOf()?estId(estOf().town):''))estGo(+c.x,!d.go)}
   else if(c.a==='edback'){const i=estDis().findIndex(d=>d.id===+c.x);if(i>=0)estGo(i,false)}});
 // ---- 동료로 세우기 ----
@@ -75,7 +75,7 @@ function estSync(){if(!P)return;const D=estDis(),here=estOf()&&REG===estId(estOf
   allies=allies.filter(a=>!a.did||D.some(d=>d.id===a.did&&(d.go||here)));
   for(const a of allies)if(a.did){const d=D.find(q=>q.id===a.did);if(d.go&&a.mode==='res'){a.mode='follow';a.res=0}else if(!d.go&&here&&a.mode!=='res'){a.mode='res';a.res=1;a.goal=null}}
   D.forEach((d,i)=>{if(allies.some(a=>a.did===d.id))return;if(d.go){allies.push(estAlly(d,P.x+(i%2?.8:-.8),P.y+.6));return}
-    if(!here)return;const sp=estSpot(i,S),a=estAlly(d,sp.x,sp.y);a.mode='res';a.res=1;allies.push(a)});
+    if(!here||allies.filter(q=>q.res).length>=ESTATE.show)return;const sp=estSpot(i,S),a=estAlly(d,sp.x,sp.y);a.mode='res';a.res=1;allies.push(a)});
   if(typeof recalc==='function')recalc()}
 // 상주 제자 i의 자리: 낮에는 목인장 앞, 밤에는 숙소 앞
 function estSpot(i,S,night){S=S||estSize();if(!S)return{x:P.x,y:P.y};if(night){const r=S.rest[i%S.rest.length];return{x:r[0]+(Math.floor(i/S.rest.length)%3-1)*.7,y:r[1]+Math.floor(i/S.rest.length/3)*.6}}
@@ -83,6 +83,7 @@ function estSpot(i,S,night){S=S||estSize();if(!S)return{x:P.x,y:P.y};if(night){c
 const estNight=()=>typeof darkLvl==='function'&&darkLvl()>ESTATE.night;
 // 상주 제자의 일과 (g_life.js updateAlly가 a.mode==='res'면 이것만 부른다)
 function estResTick(a,dt){const S=estSize(),D=estDis(),i=D.findIndex(d=>d.id===a.did);if(!S||i<0){a.moving=false;return}
+  if(typeof estDefend==='function'&&estDefend(a,dt))return;   // 장원에 쳐들어온 적과 싸운다 (g_estate2.js)
   const night=estNight(),t=estSpot(i,S,night),d=Math.hypot(t.x-a.x,t.y-a.y);a.hp=Math.min(a.maxHp,a.hp+a.maxHp*.05*dt);
   if(d>.25){const sp=1.6;a.moving=true;a.fx=(t.x-a.x)/d;a.fy=(t.y-a.y)/d;const nx=a.x+a.fx*Math.min(d,sp*dt),ny=a.y+a.fy*Math.min(d,sp*dt);if(walkAt(nx,ny)){a.x=nx;a.y=ny}else{a.x=t.x;a.y=t.y}return}
   a.moving=false;if(night){a.fx=0;a.fy=1;return}
@@ -107,4 +108,4 @@ function estOwnHtml(){const e=estOf(),S=estSize(),D=estDis(),tag=typeof foundTag
   return `<div class="row2"><span class="note">${head}<br>${steps}<br>${now}</span>${e&&REG!==estId(e.town)?B('goto:'+e.town,`${estTownName(e.town)} 가기 · 은자 ${CITY_FEE}`,{d:P.silver<CITY_FEE||REG===e.town}):''}</div>`}
 // 인물창 제자 칸 (g_ui.js)
 function estDisCard(){const D=estDis();if(!D.length)return '';const S=estSize();
-  return D.map(d=>`<div class="it"><div><b>${esc(d.name)}</b> <small class="dim">제자 ${d.lv}단계 · ${d.go?'동행':'장원'}</small><span>생명 ${d.maxHp} · 공격 ${d.atk}</span></div><div class="ib">${d.go&&S?B('edback:'+d.id,'장원으로'):''}</div></div>`).join('')}
+  return D.map(d=>`<div class="it"><div><b>${esc(d.name)}</b> <small class="dim">${typeof estRank==='function'?estRank(d):'제자 '+d.lv+'단계'} · ${d.go?'동행':'장원'}</small><span>생명 ${d.maxHp} · 공격 ${d.atk}</span></div><div class="ib">${d.go&&S?B('edback:'+d.id,'장원으로'):''}</div></div>`).join('')}

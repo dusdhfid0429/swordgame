@@ -22,7 +22,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   const r3=await p.evaluate(()=>{const before=estRecruit(),d0=estStewardDlg();act('ehyeon');return{before,d0:d0.includes('ehyeon'),named:P.own.named,name:P.sectName,d1:estStewardDlg().includes('erecruit')}});
   ok(`현판 전 제자 못 받음 → 현판 '${r3.name}'`,!r3.before&&r3.d0&&r3.named===1&&r3.name==='청운문'&&r3.d1);
   // 4) 제자 셋: 장원에 나타나 낮에는 목인장 앞에서 수련
-  const r4=await p.evaluate(()=>{tod=.5;for(let i=0;i<3;i++)act('erecruit');const res=allies.filter(a=>a.res);
+  const r4=await p.evaluate(()=>{tod=.5;const ap0=(P.own.apps||[]).length;estApps(4);for(let i=0;i<3;i++)act('erecruit:0');const res=allies.filter(a=>a.res);
     for(let t=0;t<30*12;t++)for(const a of allies)updateAlly(a,1/30);
     const dm=estSize().deco.filter(q=>q[2]==='dummy');return{n:estDis().length,res:res.length,mode:res.every(a=>a.mode==='res'),near:res.every(a=>dm.some(q=>Math.hypot(a.x-q[0]-.5,a.y-q[1]-1.5)<1.2)),face:res.every(a=>a.fy<0),swing:res.some(a=>a.swing>0||a.cd>0)}});
   ok(`제자 ${r4.n}명 입문 · 장원 상주 ${r4.res} · 목인장 앞 ${r4.near} · 수련 동작`,r4.n===3&&r4.res===3&&r4.mode&&r4.near&&r4.face&&r4.swing);
@@ -33,7 +33,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   // 6) 한 명 데려가기 → 고을로 나가면 동행만 따라온다 → 다시 오면 상주 둘 + 동행 하나
   const r6=await p.evaluate(()=>{tod=.5;act('edgo:0');const a0=allies.find(a=>a.did===estDis()[0].id);const fol=a0&&a0.mode==='follow';
     enterRegion(TT,ESTATE.gate[0],ESTATE.gate[1]+1.6);const out=allies.filter(a=>a.did).length;enterRegion(estId(TT),20.5,36.2);
-    return{fol,out,back:allies.filter(a=>a.res).length,go:allies.filter(a=>a.did&&!a.res).length,full:(()=>{for(let i=0;i<9;i++)act('erecruit');return estDis().length})()}});
+    return{fol,out,back:allies.filter(a=>a.res).length,go:allies.filter(a=>a.did&&!a.res).length,full:(()=>{for(let i=0;i<9;i++){estApps(1);act('erecruit:0')}return estDis().length})()}});
   ok(`데려가기 → 고을에선 동행 ${r6.out} · 장원에선 상주 ${r6.back}+동행 ${r6.go} · 정원 ${r6.full}/6`,r6.fol&&r6.out===1&&r6.back===2&&r6.go===1&&r6.full===6);
   // 7) 저장: 제자는 P.own.dis에만, 동료 목록에는 없다. 불러오면 동행을 다시 세운다
   const r7=await p.evaluate(()=>{saveGame(true);const d=loadSlot(SLOT);allies=[];runHooks('afterLoad',{});return{saved:(d.allies||[]).filter(a=>a.kind==='disciple').length,dis:d.P.own.dis.length,est:d.P.own.est.size,back:allies.filter(a=>a.did).length}});
