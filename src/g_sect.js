@@ -186,7 +186,7 @@ function teachHtml(){
   return `<div class="row2"><span class="note">${kb?`[${a.forms[fi].n}]은(는) ${kb} 받는다`:fi>=0?`사부에게 [${a.forms[fi].n}]을(를) 전수받을 수 있다`:'지금 펼치는 무공에서 전수받을 초식이 없다'}</span>${B('teach','가르침 청하기',{d:!can})}</div>`}
 function ownSectHtml(alId){
   if(!sideOk(alId))return '';
-  if(P.sect==='own')return `<div class="row2"><span class="note">${esc(P.sectName)}의 문주${typeof foundTag==='function'&&foundTag()?` <small class="dim">${foundTag()}</small>`:''}</span>${B('disciple',`제자 받기 · 은자 50 (${allies.filter(a=>a.kind==='disciple').length}/3)`,{pri:1,d:P.silver<50||allies.filter(a=>a.kind==='disciple').length>=3})}</div>`;
+  if(P.sect==='own')return typeof estOwnHtml==='function'?estOwnHtml():'';   // 2026-11-29 장원·현판·제자 (g_estate.js)
   return typeof foundHtml==='function'?foundHtml():''}   // 2026-11-29 출사·이탈·낭인 (g_found.js)
 function sectAct(a,x,y){const c={a,x,y,done:false,r:undefined};runHooks('sectAct',c);if(c.done)return c.r;c.r=sectActBase(a,x,y);runHooks('sectActDone',c);return c.r}
 function sectActBase(a,x,y){

@@ -198,6 +198,7 @@ function updateEprojs(dt){
 function hurtAlly(a,dm,src){if(a.hp<=0||a===P.ride)return;{const c={a,dm,src};runHooks('allyHurt',c);if(c.miss){addText(a.x,a.y,'회피','#9db8e0');return}dm=c.dm}a.hp-=dm;a.hit=.15;addText(a.x,a.y,Math.round(dm),'#e0a05a');if(a.hp<=0){a.hp=0;log(`${a.name}이(가) 쓰러졌습니다.`,'dmg');allies.splice(allies.indexOf(a),1);runHooks('allyDown',a)}}
 function updateAlly(a,dt){
   if(a.hp<=0||a===P.ride)return;runHooks('allyTick',a,dt);if(a.hp<=0)return;a.hit=Math.max(0,a.hit-dt);if(a.swing>0&&a.swing<=dt)a.rec=.22;a.swing=Math.max(0,(a.swing||0)-dt);a.rec=Math.max(0,(a.rec||0)-dt);a.cd-=dt;
+  if(a.mode==='res'){if(typeof estResTick==='function')estResTick(a,dt);return}   // 장원에 사는 제자의 일과 (g_estate.js)
   if(a.mode==='wait'){a.moving=false;a.hp=Math.min(a.maxHp,a.hp+a.maxHp*.04*dt);return}
   a.hp=Math.min(a.maxHp,a.hp+a.maxHp*.004*dt);
   let tg=P.target&&P.target.hp>0&&!P.target.d.villager&&!peaceful(P.target)&&dist(P.target,a)<9?P.target:null;
@@ -386,7 +387,7 @@ function saveGame(silent){
   if(!P)return;
   try{
     const p={...P};for(const k of['target','path','talk','goal','chan','leap','ride','qiTraining'])delete p[k];
-    const data={v:SAVE_VER,t:Date.now(),G,P:p,itemId,allies:allies.filter(a=>a.kind!=='yasu').map(a=>({kind:a.kind,k:a.k,name:a.name,hp:a.hp,maxHp:a.maxHp,atk:a.atk,age:a.age,life:a.life,lv:a.lv,xp:a.xp,mode:a.mode,...(a.kind==='sect'?{pal:a.pal,sect:a.sect,rank:a.rank,realm:a.realm,elite:a.elite,left:a.left,def:a.def,reach:a.reach,sp:a.sp}:{})})),
+    const data={v:SAVE_VER,t:Date.now(),G,P:p,itemId,allies:allies.filter(a=>a.kind!=='yasu'&&!a.did).map(a=>({kind:a.kind,k:a.k,name:a.name,hp:a.hp,maxHp:a.maxHp,atk:a.atk,age:a.age,life:a.life,lv:a.lv,xp:a.xp,mode:a.mode,...(a.kind==='sect'?{pal:a.pal,sect:a.sect,rank:a.rank,realm:a.realm,elite:a.elite,left:a.left,def:a.def,reach:a.reach,sp:a.sp}:{})})),
       plots:(GAE_PLOTS||plots).map(p=>({crop:p.crop,g:p.g})),alive:playing,tod};
     STORE.set(SAVE_KEY,JSON.stringify(data));if(!silent)log('기록했습니다.','info');
   }catch(e){}

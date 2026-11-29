@@ -17,7 +17,7 @@ const FOUND_N={chul:'출사',ital:'이탈',nang:'낭인 개파'};
 const foundSamun=()=>P&&P.own&&P.own.samun&&SECTS[P.own.samun]?SECTS[P.own.samun]:null;
 // 출사한 사문은 바탕 우호도가 내 문파(50)와 같은 세력(30) 사이 (g_rep.js repSect가 부른다)
 const samunBase=sid=>P&&P.sect==='own'&&P.own&&P.own.mode==='chul'&&P.own.samun===sid?FOUND.chul.base:null;
-function foundTag(){const o=P&&P.own,s=foundSamun();if(!o)return'';if(o.mode==='chul'&&s)return`${s.n} 방계`;if(o.mode==='ital'&&s)return o.pamun?`${s.n}에서 파문`:`${s.n}에서 이탈`;return'자수성가'}
+function foundTag(){const o=P&&P.own,s=foundSamun();if(!o||!o.mode)return'';if(o.mode==='chul'&&s)return`${s.n} 방계`;if(o.mode==='ital'&&s)return o.pamun?`${s.n}에서 파문`:`${s.n}에서 이탈`;return'자수성가'}
 // 자격: 경지·명성. 길마다 더 붙는 조건은 foundWhy
 function foundWhy(mode){if(!P)return'';if(P.sect==='own')return'이미 문주다';
   if(realmIdx()<FOUND.realm)return`${rk(FOUND.realm)} 이상이어야 한다`;
@@ -31,7 +31,7 @@ function foundAskRow(mode){const s=P.sect&&SECTS[P.sect];
   const t=mode==='chul'?`${masterTitle(s)}에게 공적 ${FOUND.chul.merit}을(를) 바치고 출사를 청한다. ${s.n} 방계로 남아 사문과 우호를 지킨다. 익힌 무공은 그대로 남지만 고급 무공의 다음 초식과 사부의 가르침은 더 받지 못한다.`
     :mode==='ital'?`허락 없이 ${s.n}을(를) 떠난다. <b class="bad">파문당하고 사문이 원수가 되며, 원한이 풀릴 때까지 해마다 무공 회수조가 쫓아온다.</b> 들고 있던 ${s.n} 임무도 사라진다. 익힌 무공은 그대로 남는다.`
     :`문파 없이 홀로 일가를 이룬다.`;
-  return `<div class="row2"><span class="note"><b>${FOUND_N[mode]}</b>: ${t} 정말 개파할까?</span>${B('fgo:'+mode,'개파한다',{pri:1})}${B('fno','그만둔다')}</div>`}
+  return `<div class="row2"><span class="note"><b>${FOUND_N[mode]}</b>: ${t} 그 뒤 장원을 사고 현판을 걸면 제자를 받는다. 정말 개파할까?</span>${B('fgo:'+mode,'개파한다',{pri:1})}${B('fno','그만둔다')}</div>`}
 // 본산 장문인 창(sectDetail)의 제자 칸 밑: 출사 청하기
 function foundHqHtml(s,hq){if(!P||P.sect!==s.id||!hq)return'';if(FOUND_ASK==='chul')return foundAskRow('chul');
   const w=foundWhy('chul');if(w&&realmIdx()<FOUND.realm)return'';
@@ -42,7 +42,6 @@ function foundHtml(){const s=P.sect&&SECTS[P.sect];if(FOUND_ASK&&FOUND_ASK!=='ch
   const wi=foundWhy('ital');
   return `<div class="row2"><span class="note">절정 이상, 명성 ${FOUND.fame}이면 자기 문파를 세울 수 있다. 사문의 허락을 받는 출사는 본산 ${hqPlace(s)}의 ${masterTitle(s)}에게 청하고, 허락 없이 떠나면 파문이다.</span>${B('fask:ital',wi||'이탈해 개파',{d:!!wi})}</div>`}
 function foundGo(mode){if(foundWhy(mode))return false;
-  const v=prompt('문파의 이름',P.name[0]+'가장');if(!v||!v.trim())return false;
   const s=P.sect&&SECTS[P.sect],f=s?alFac(s.al):P.side;
   if(mode==='chul'){P.merit[s.id]-=FOUND.chul.merit;P.own={mode,samun:s.id,fac:f,y:Math.floor(realAge())};
     log(`${masterTitle(s)}이(가) 출사를 허락했습니다. "${s.n}의 이름을 더럽히지 마라." 이제 ${s.n} 방계입니다.`,'xp')}
@@ -52,9 +51,9 @@ function foundGo(mode){if(foundWhy(mode))return false;
     log(`허락 없이 ${s.n}을(를) 떠났습니다. ${s.n}이(가) 파문을 선고했습니다.${n0>P.quests.length?` 들고 있던 ${s.n} 임무는 사라졌습니다.`:''} 사문의 무공을 거두러 회수조가 올 것입니다.`,'dmg');
     showBanner('파문',`${s.n}이(가) 등을 돌렸다`)}
   else P.own={mode,samun:null,fac:P.side,y:Math.floor(realAge())};
-  P.sect='own';P.sectName=v.trim().slice(0,10);P.fame+=FOUND.fameUp;
-  log(`${P.sectName}을(를) 세웠습니다. 이제 제자를 받을 수 있습니다.`,'xp');if(mode!=='ital')showBanner('개파',P.sectName);
-  feat(`${s?`${s.n}을(를) ${mode==='chul'?'출사해':'이탈해'} `:''}${P.sectName}을(를) 세웠다`);return true}
+  P.sect='own';P.sectName='개파 준비 중';P.own.named=0;P.own.dis=[];P.fame+=FOUND.fameUp;   // 이름은 장원에 현판을 걸 때 (g_estate.js)
+  log(`개파를 결심했습니다. 성도·고을 관아의 토지 관리인에게서 장원을 사고, 장원에 현판을 걸면 제자를 받을 수 있습니다.`,'xp');if(mode!=='ital')showBanner('개파 결심',s?`${s.n}을(를) 떠나 일가를 이룬다`:'홀로 일가를 이룬다');
+  feat(`${s?`${s.n}을(를) ${mode==='chul'?'출사해':'이탈해'} `:''}자기 문파를 세우기로 했다`);return true}
 hook('sectAct',c=>{if(!/^(fask|fgo|fno)$/.test(c.a))return;c.done=true;c.r=true;
   if(c.a==='fask'){if(!foundWhy(c.x))FOUND_ASK=c.x}else if(c.a==='fno')FOUND_ASK=null;else{const m=FOUND_ASK;FOUND_ASK=null;if(m===c.x)foundGo(m)}});
 hook('panelOpen',()=>{FOUND_ASK=null});

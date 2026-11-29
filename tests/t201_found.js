@@ -16,7 +16,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
     act('fask:chul');const ask=sectDetail(SECTS.hwasan,true);act('fgo:chul');
     return{lo:lo.includes('fask:chul')&&/disabled/.test(lo.split('fask:chul')[1].slice(0,40)),why,hi:hi.includes('출사를 청한다'),ask:ask.includes('fgo:chul'),sect:P.sect,name:P.sectName,own:P.own,merit:P.merit.hwasan,rep:repSect('hwasan'),pf:pfac(),tag:foundTag(),arts:Object.keys(P.arts).length}});
   ok(`출사 막힘(${r1.why}) → 직위 2면 청할 수 있다 · 확인 칸`,r1.lo&&/이상이어야/.test(r1.why)&&r1.hi&&r1.ask);
-  ok(`출사 개파: ${r1.name} · ${r1.tag} · 공적 400→${r1.merit} · 화산파 우호 ${r1.rep} · 세력 ${r1.pf}`,r1.sect==='own'&&r1.name==='청운문'&&r1.own.mode==='chul'&&r1.merit===100&&r1.rep===40&&r1.pf==='정'&&r1.tag==='화산파 방계');
+  ok(`출사 개파: ${r1.name} · ${r1.tag} · 공적 400→${r1.merit} · 화산파 우호 ${r1.rep} · 세력 ${r1.pf}`,r1.sect==='own'&&r1.name==='개파 준비 중'&&r1.own.named===0&&r1.own.mode==='chul'&&r1.merit===100&&r1.rep===40&&r1.pf==='정'&&r1.tag==='화산파 방계');
   // 2) 천마신교는 출사를 허락하지 않는다. 이탈: 파문, 세력은 사파, 마교 임무 사라짐, 원한
   await setup('cheonma');sectName='흑풍문';
   const r2=await p.evaluate(()=>{const why=foundWhy('chul');P.quests.push({n:'[마교] 시험',kind:'kill',mob:['x'],cnt:1,have:0,sect:'cheonma',merit:10,key:'cheonma:t'},{n:'객잔 의뢰',kind:'kill',mob:['x'],cnt:1,have:0,key:'b:t'});
