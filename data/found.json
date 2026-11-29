@@ -1,0 +1,12 @@
+{
+  "FOUND": {
+    "d": "문파 창설 1마디: 사문과 정리 (동훈님 2026-11-29, 출사·이탈 두 길). 계획 문서 https://claude.ai/artifact/3xh6EKd2qud9wukSvm4vEB",
+    "realm": 3,
+    "fame": 150,
+    "nangFame": 200,
+    "fameUp": 20,
+    "chul": {"rank": 2, "merit": 300, "base": 40},
+    "ital": {"fac": -10, "sect": -60, "stopAt": -20, "squad": 3, "delay": 2500},
+    "maToSa": true
+  }
+}

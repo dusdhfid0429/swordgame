@@ -6,7 +6,7 @@
 const alFac=al=>al==='magyo'?'마':al==='gunbu'?'관':al==='seoe'?'외':ALLY[al].side;   // 외: 세외오궁 (정·사 어느 쪽도 아님, 사용자 2026-11-11)
 const FACN=GD.FACN;
 // 플레이어 편: 마교 제자면 '마', 문파가 있으면 그 세력, 없으면 타고난 성향
-function pfac(){const s=P&&P.sect&&SECTS[P.sect];return s?alFac(s.al):P?P.side:'정'}
+function pfac(){if(P&&P.sect==='own'&&P.own&&P.own.fac)return P.own.fac;const s=P&&P.sect&&SECTS[P.sect];return s?alFac(s.al):P?P.side:'정'}
 // v150 (사용자 버그): 인물 정보에 보이는 소속 세력. 마교에 들면 '마교' (P.side는 태어난 계열이라 정/사로 남는다)
 const facName=()=>({정:'정파',사:'사파',마:'마교',관:'관군',외:'세외'})[pfac()]||SIDES[P.side].n;
 // 누가 누구와 싸우나: 정↔사, 마교는 모두와, 관군(군부)은 사파·마교와. 정파와 관군은 서로 건드리지 않는다 (2026-10-10 군부)
