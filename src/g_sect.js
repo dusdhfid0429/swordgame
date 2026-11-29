@@ -168,7 +168,7 @@ function sectDetail(s,hq){
   // v182 우호도: 다른 성향의 문파도 경계 이상이면 객원으로 임무를 준다. 원한이 깊으면(repGrudge) 같은 성향이라도 주지 않는다
   const hire=!same&&typeof repSect==='function'&&repStageOf(repSect(s.id))>=1,misOn=same||hire,gr=typeof repGrudge==='function'?repGrudge(s.id):'';
   const mis=misOn?missionRows(sectMissions(s),{take:qi=>'stake:'+s.id+':'+qi,lbl:'공적',can:!gr,why:gr}):'',old=misOn?oldMissionRows(q=>q.sect===s.id,sectMissions(s),'공적'):'';
-  const membership=member?`${typeof sabuCard==='function'?sabuCard(s,hq):''}<div class="row2"><span class="note">${s.n}의 ${rankName(s.id)}다. 공적을 쌓고 본산의 승급 시험에 붙으면 직위가 오르고 고급 무공의 다음 초식을 받는다.</span>${B('sleave','하산하기')}</div>${typeof sryCard==='function'?sryCard(true):''}${rankHtml(s)}${typeof sectGrowCard==='function'?sectGrowCard(s):''}${typeof mobilHtml==='function'?mobilHtml(s):''}${typeof ybHtml==='function'?ybHtml(s):''}${donateHtml(s)}${gycSectHtml(s)}`
+  const membership=member?`${typeof sabuCard==='function'?sabuCard(s,hq):''}<div class="row2"><span class="note">${s.n}의 ${rankName(s.id)}다. 공적을 쌓고 본산의 승급 시험에 붙으면 직위가 오르고 고급 무공의 다음 초식을 받는다.</span>${B('sleave','하산하기')}</div>${typeof foundHqHtml==='function'?foundHqHtml(s,hq):''}${typeof sryCard==='function'?sryCard(true):''}${rankHtml(s)}${typeof sectGrowCard==='function'?sectGrowCard(s):''}${typeof mobilHtml==='function'?mobilHtml(s):''}${typeof ybHtml==='function'?ybHtml(s):''}${donateHtml(s)}${gycSectHtml(s)}`
     :!same?'':hq?`<div class="row2"><span class="note">${jb||(s.id==='geumgun'?`투신할 부대를 고른다. 그 부대의 하승 무공과 보법·경공·심법을 바로 익힌다. 직위가 오르면 황궁 무고에서 더 높은 등급을 받고, 어림군 최고 무공 [${hi.n}]은 대장군이 되면 황제가 하사한다.`:`가입하면 입문공 세트 ${startSetTxt(s)}을(를) 바로 익힌다. ${sabuOn(s)?`입문하면 동기 여섯과 서열을 겨뤄 사부를 고르거나 지명받는다. 장문절기 [${hi.n}]은 대제자만 받는다.`:`고급 무공 [${hi.n}]은 입문 뒤 공적으로 받는다.`}`)}${!jb&&typeof sangongTxt==='function'&&startSet(s).sim?` <b class="bad">${sangongTxt(SIM[startSet(s).sim].sc)}</b>`:''}</span>${s.id==='geumgun'&&typeof gbJoinHtml==='function'?gbJoinHtml(jb):B('sjoin:'+s.id,`${s.n} 가입`,{pri:1,d:!!jb})}</div>`
     :`<div class="row2"><span class="note">${jb?jb+' ':''}가입은 본산 ${hqPlace(s)}에서 ${masterTitle(s)}에게 청한다. 역참 말로 갈 수 있다.</span>${B('goto:'+hqId(s),`${hqPlace(s)} 가기 · 은자 ${POST_FEE}`,{d:P.silver<POST_FEE||REG===hqId(s)})}</div>`;
   return `<div class="row2"><span class="note">${embImg(s.id,26)} <b>${s.n}</b> · ${ALLY[s.al].n} ${tierName(s)} · 공적 ${m}</span>${hq?'':B('sview:','← 목록')}</div><p class="note">${s.d}</p>${membership}${typeof repSectHtml==='function'?repSectHtml(s):''}${typeof loreSectHtml==='function'?loreSectHtml(s):''}${garbHtml(s)}
@@ -186,9 +186,8 @@ function teachHtml(){
   return `<div class="row2"><span class="note">${kb?`[${a.forms[fi].n}]은(는) ${kb} 받는다`:fi>=0?`사부에게 [${a.forms[fi].n}]을(를) 전수받을 수 있다`:'지금 펼치는 무공에서 전수받을 초식이 없다'}</span>${B('teach','가르침 청하기',{d:!can})}</div>`}
 function ownSectHtml(alId){
   if(!sideOk(alId))return '';
-  if(P.sect==='own')return `<div class="row2"><span class="note">${esc(P.sectName)}의 문주</span>${B('disciple',`제자 받기 · 은자 50 (${allies.filter(a=>a.kind==='disciple').length}/3)`,{pri:1,d:P.silver<50||allies.filter(a=>a.kind==='disciple').length>=3})}</div>`;
-  const found=P.sect&&realmIdx()>=3&&P.fame>=150;
-  return `<div class="row2"><span class="note">문파의 제자로 절정 이상, 명성 150이면 하산해 자기 문파를 세울 수 있다.</span>${B('found','문파 창설',{d:!found})}</div>`}
+  if(P.sect==='own')return typeof estOwnHtml==='function'?estOwnHtml():'';   // 2026-11-29 장원·현판·제자 (g_estate.js)
+  return typeof foundHtml==='function'?foundHtml():''}   // 2026-11-29 출사·이탈·낭인 (g_found.js)
 function sectAct(a,x,y){const c={a,x,y,done:false,r:undefined};runHooks('sectAct',c);if(c.done)return c.r;c.r=sectActBase(a,x,y);runHooks('sectActDone',c);return c.r}
 function sectActBase(a,x,y){
   switch(a){

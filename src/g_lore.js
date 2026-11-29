@@ -153,7 +153,7 @@ function loreCard(id){const s=SECTS[id],L=LSECT[id],g=loreD(),seen=g.seen[id],vn
     <div class="card"><h4>작품마다 다른 설정</h4><p class="note">${esc(L.note)}</p>${vn?`<p class="note gold">${vn}</p>`:''}</div>`}
 function loreHtml(sid){if(sid&&LSECT[sid]&&SECTS[sid])return loreCard(sid);const g=loreD(),ids=loreIds(),n=k=>ids.filter(id=>g[k][id]).length;
   return `<p class="note">구파일방과 오대세가, 그 밖의 이름난 문파의 자리·분위기·전승·인물·명소. 본산을 찾아가 비석을 읽고 명소를 둘러보면 채워진다. 지난 생에 채운 것도 남는다.</p>
-    <div class="card"><h4>이번 생의 강호</h4><p class="note">${loreVerTxt()}</p></div>
+    <div class="card"><h4>이번 생의 강호</h4><p class="note">${loreVerTxt()}</p></div>${typeof kpLoreHtml==='function'?kpLoreHtml():''}
     <p class="note">본산 ${n('seen')}/${ids.length} · 인물 ${n('leg')}/${ids.length} · 명소 ${n('spot')}/${ids.length}</p><div class="list">${ids.map(loreRow).join('')}</div>`}
 hook('npcDlg',c=>{if(c.html==null&&c.n.id==='lore')c.html=loreHtml(c.n.sect)});
 hook('sectAct',c=>{if(c.a==='lore'){c.done=true;c.r=true;loreOpen(c.x);return}

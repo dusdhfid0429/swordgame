@@ -74,7 +74,7 @@ function updateP(dt){
   }
   if(P.moving){P.runT=.14;P.runPh=(P.runPh||0)+dt;P.medit=false;if(P.chan&&!P.chan.walk)P.chan=null}else if(P.runT<=0)P.runPh=0;
   if(P.ride){P.ride.x=P.x;P.ride.y=P.y;P.ride.fx=P.fx;P.ride.fy=P.fy;P.ride.moving=P.moving}
-  if(G.duel&&!G.ldDuel&&!G.acadDuel&&!G.rtDuel&&!G.sryDuel&&!G.sbDuel&&!G.sgjDuel&&!G.mdDuel&&!G.hgDuel&&dist(P,ARENA)>ARENA.r+1.2){log('비무대를 벗어나 비무에서 졌습니다.','dmg');duelEnd(false)}   // ldDuel: 교주 비무는 신전 마당이 비무대 (g_magyo3.js)
+  if(G.duel&&!G.ldDuel&&!G.acadDuel&&!G.rtDuel&&!G.sryDuel&&!G.sbDuel&&!G.sgjDuel&&!G.mdDuel&&!G.hgDuel&&!G.kpDuel&&dist(P,ARENA)>ARENA.r+1.2){log('비무대를 벗어나 비무에서 졌습니다.','dmg');duelEnd(false)}   // ldDuel: 교주 비무는 신전 마당이 비무대 (g_magyo3.js)
 }
 // v242 쫓다가 멈추는 것 고침 (사용자 2026-11-10 "공격하다가 지형에 걸려 공격을 멈춘 채 가만히 있다"):
 // 1) 길찾기는 칸 단위라, 적이 같은 칸(또는 못 서는 칸 옆)에 있으면 빈 길이 나와 사거리 밖에서 그냥 서 있었다 → 길이 없으면 적 쪽으로 곧장 걷는다 (벽·높낮이는 moveEnt가 막는다)
@@ -198,6 +198,7 @@ function updateEprojs(dt){
 function hurtAlly(a,dm,src){if(a.hp<=0||a===P.ride)return;{const c={a,dm,src};runHooks('allyHurt',c);if(c.miss){addText(a.x,a.y,'회피','#9db8e0');return}dm=c.dm}a.hp-=dm;a.hit=.15;addText(a.x,a.y,Math.round(dm),'#e0a05a');if(a.hp<=0){a.hp=0;log(`${a.name}이(가) 쓰러졌습니다.`,'dmg');allies.splice(allies.indexOf(a),1);runHooks('allyDown',a)}}
 function updateAlly(a,dt){
   if(a.hp<=0||a===P.ride)return;runHooks('allyTick',a,dt);if(a.hp<=0)return;a.hit=Math.max(0,a.hit-dt);if(a.swing>0&&a.swing<=dt)a.rec=.22;a.swing=Math.max(0,(a.swing||0)-dt);a.rec=Math.max(0,(a.rec||0)-dt);a.cd-=dt;
+  if(a.mode==='res'){if(typeof estResTick==='function')estResTick(a,dt);return}   // 장원에 사는 제자의 일과 (g_estate.js)
   if(a.mode==='wait'){a.moving=false;a.hp=Math.min(a.maxHp,a.hp+a.maxHp*.04*dt);return}
   a.hp=Math.min(a.maxHp,a.hp+a.maxHp*.004*dt);
   let tg=P.target&&P.target.hp>0&&!P.target.d.villager&&!peaceful(P.target)&&dist(P.target,a)<9?P.target:null;
@@ -360,6 +361,7 @@ function duelEnd(win,e){
   if(G.sgjDuel){sgjDuelEnd(win,e);return}   // v236 소교주 쟁탈 (g_imagok.js)   // v234 서열 비무·대제자 선발 (g_sabu.js)
   if(G.hgDuel){hgDuelEnd(win,e);return}   // v240 후기지수 비무·도전장·용봉지회 (g_hugi2.js)
   if(G.ngDuel){ngDuelEnd(win,e);return}   // v254 섬서 논검 (g_jongnam.js)
+  if(G.kpDuel){kpDuelEnd(win,e);return}   // 개파대전 (g_kaepa.js)
   if(G.mdDuel){inyDuelEnd(win,e);return}   // v220 인연 '숙적' 비무 (g_madi.js)   // 문파 수련기 동기 대련 (g_suryeon.js)   // 승급 시험 (g_ranktest.js)   // 무관 대련·월반 시험·졸업 비무 (g_academy.js)
   const o=DUELISTS[P.duel],c={win,e,o,was:P.duel,me:realmIdx()};G.duel=false;mobs=mobs.filter(m=>!m.duel);P.target=null;
   if(win){P.fame+=o.fame;P.silver+=o.silver;P.duel++;log(`${o.n}을(를) 꺾었습니다. 명성 +${o.fame}, 은자 +${o.silver}`,'xp');showBanner('비무 승리',`명성 +${o.fame}`);feat(`비무에서 ${o.n}을(를) 꺾었다`)}
@@ -386,7 +388,7 @@ function saveGame(silent){
   if(!P)return;
   try{
     const p={...P};for(const k of['target','path','talk','goal','chan','leap','ride','qiTraining'])delete p[k];
-    const data={v:SAVE_VER,t:Date.now(),G,P:p,itemId,allies:allies.filter(a=>a.kind!=='yasu').map(a=>({kind:a.kind,k:a.k,name:a.name,hp:a.hp,maxHp:a.maxHp,atk:a.atk,age:a.age,life:a.life,lv:a.lv,xp:a.xp,mode:a.mode,...(a.kind==='sect'?{pal:a.pal,sect:a.sect,rank:a.rank,realm:a.realm,elite:a.elite,left:a.left,def:a.def,reach:a.reach,sp:a.sp}:{})})),
+    const data={v:SAVE_VER,t:Date.now(),G,P:p,itemId,allies:allies.filter(a=>a.kind!=='yasu'&&!a.did).map(a=>({kind:a.kind,k:a.k,name:a.name,hp:a.hp,maxHp:a.maxHp,atk:a.atk,age:a.age,life:a.life,lv:a.lv,xp:a.xp,mode:a.mode,...(a.kind==='sect'?{pal:a.pal,sect:a.sect,rank:a.rank,realm:a.realm,elite:a.elite,left:a.left,def:a.def,reach:a.reach,sp:a.sp}:{})})),
       plots:(GAE_PLOTS||plots).map(p=>({crop:p.crop,g:p.g})),alive:playing,tod};
     STORE.set(SAVE_KEY,JSON.stringify(data));if(!silent)log('기록했습니다.','info');
   }catch(e){}
