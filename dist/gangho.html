@@ -15878,7 +15878,7 @@ if(LIN||LMIX){
 
 
 
-const WARP=GD.WARP,warps=[];let WARP_BUF=null,WARP_BCX=null;
+const WARP=GD.WARP,warps=[],WCV=()=>/** @type {HTMLCanvasElement} */(/** @type {unknown} */(C));let WARP_BUF=null,WARP_BCX=null;
 const warpEl=X=>X&&X.art&&!X.bare?(X.foe?X.el:artEl(X.art)):null;
 const warpKind=X=>X.ult?'ult':X.foe?(X.lite?null:'foe'):X.qs!=null?'form':null;   // 평타(qs 없음)·졸개는 일그러뜨리지 않는다
 function warpAdd(x,y,kind,rt,z,pw){const K=WARP[kind];if(!K)return null;
@@ -15896,7 +15896,7 @@ function warpBuf(n){if(!WARP_BUF||WARP_BUF.width<n){WARP_BUF=document.createElem
 
 function warpAt(sx,sy,R,s,a,core,dk){if(Math.abs(s)<.01||R<4)return;
   const cx=sx*dk,cy=sy*dk,Rd=R*dk,R0=Math.ceil(Rd)+2,n=PWR&&PWR.save?WARP.ringsSave:WARP.rings;
-  if(cx<-Rd||cy<-Rd||cx>C.width+Rd||cy>C.height+Rd)return;
+  if(cx<-Rd||cy<-Rd||cx>WCV().width+Rd||cy>WCV().height+Rd)return;
   const b=warpBuf(R0*2);b.clearRect(0,0,R0*2,R0*2);b.drawImage(C,cx-R0,cy-R0,R0*2,R0*2,0,0,R0*2,R0*2);
   for(let i=0;i<n;i++){const r1=Rd*(1-i/n),rm=Math.max(1,r1-Rd/n*.5),q=rm/Rd;
     let kk=s>0?(1-s)+s*q:1-s*(1-q)*.6;kk=Math.max(.25,kk);   // 빨려 듦: 가운데일수록 넓은 풍경을 작게 / 부풂: 가운데를 크게
@@ -15912,7 +15912,7 @@ function warpDraw(){
   for(let i=warps.length-1;i>=0;i--)if(time-warps[i].t0>=warps[i].dur||time<warps[i].t0)warps.splice(i,1);
   const pj=[];if(WARP.proj)for(const q of projs){if(pj.length>=WARP.projMax)break;if(q.X&&!q.X.bare&&(q.X.qs!=null||q.X.ult)&&warpEl(q.X)==='마')pj.push(q)}
   if(!warps.length&&!pj.length)return;
-  const dk=C.width/Math.max(1,W),P2=WARP.proj;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+  const dk=WCV().width/Math.max(1,W),P2=WARP.proj;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
   for(const w of warps){const p=toScreen(w.x,w.y),s=w.s*warpS((time-w.t0)/w.dur);warpAt(p.x,p.y-24-w.z,w.R,s,w.sw,w.core,dk)}
   for(const q of pj){const p=toScreen(q.x,q.y);warpAt(p.x,p.y-24-(q.z||0),P2.r*(q.size||1),P2.s,P2.sw,P2.core,dk)}
   ctx.restore()}
