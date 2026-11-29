@@ -21,11 +21,11 @@ const estTownName=id=>{const R=REGIONS[id];return R?String(R.name).replace(/ 성
 const estDis=()=>P&&P.own?(P.own.dis=P.own.dis||[]):[];
 const estNamed=()=>!!(P&&P.sect==='own'&&P.own&&P.own.named);
 // 장원 맵과 전각을 만든다 (한 생에 하나)
-function estBuild(){const e=estOf();if(!e)return null;const id=estId(e.town);if(REGIONS[id]&&REGIONS[id].estKey===e.town+':'+e.size)return REGIONS[id];
+function estBuild(){const e=estOf();if(!e)return null;const id=estId(e.town);const key=e.town+':'+e.size+(e.ruin&&!e.fixed?':ruin':'');if(REGIONS[id]&&REGIONS[id].estKey===key)return REGIONS[id];
   for(const k of Object.keys(REGIONS))if(k.startsWith('est_')||k.startsWith('in_est_'))delete REGIONS[k];
-  const T=REGIONS[e.town],S=ESTATE.size[e.size],th=T&&T.stage&&T.stage.th||'manor',nm=`${estTownName(e.town)} ${S.n}`;
-  const c={id,name:nm,th,seed:5300+e.town.length*41+Object.keys(ESTATE.size).indexOf(e.size)*7,yard:S.yard,yardG:4,fence:S.fence,deco:S.deco,lamps:S.lamps,builds:S.builds.map(b=>({...b}))};
-  const R={name:nm,theme:th,size:40,h:40,stage:c,est:e.town,estKey:e.town+':'+e.size,gen:()=>genStage(c),bake:()=>bakeHQ(th),zone:(x,y)=>x>=S.yard[0]&&x<=S.yard[2]&&y>=S.yard[1]&&y<=S.yard[3]?`${estName()} 마당`:`${nm} 앞길`,
+  const T=REGIONS[e.town],S=ESTATE.size[e.size],th=T&&T.stage&&T.stage.th||'manor',ru=e.ruin&&!e.fixed,nm=e.ruin&&SECTS[e.ruin]?`${SECTS[e.ruin].n} 옛터`:`${estTownName(e.town)} ${S.n}`;   // 멸문 폐허 인수 (g_estate3.js): 복구 전엔 낡은 건물
+  const c={id,name:nm,th,seed:5300+e.town.length*41+Object.keys(ESTATE.size).indexOf(e.size)*7,yard:S.yard,yardG:4,fence:S.fence,deco:S.deco,lamps:S.lamps,builds:S.builds.map(b=>ru&&b.form!=='gatehouse'?{...b,form:'ruin'}:{...b})};
+  const R={name:nm,theme:th,size:40,h:40,stage:c,est:e.town,estKey:key,gen:()=>genStage(c),bake:()=>bakeHQ(th),zone:(x,y)=>x>=S.yard[0]&&x<=S.yard[2]&&y>=S.yard[1]&&y<=S.yard[3]?`${estName()} 마당`:`${nm} 앞길`,
     spawns:[],bosses:[],npcs:[{id:'est_steward',estSteward:1,n:'장원 집사',x:S.steward[0],y:S.steward[1],pal:'keeper'}],
     gates:[{x:20.5,y:38.6,to:e.town,tx:ESTATE.gate[0],ty:ESTATE.gate[1]+1.6,label:REGIONS[e.town]?REGIONS[e.town].name:'고을'}]};
   REGIONS[id]=R;c.builds.forEach((b,i)=>{if(b.door)hallAdd(id,i,b,b.n,[],{kit:b.kit})});return R}
@@ -42,19 +42,21 @@ function estWhy(size){const S=ESTATE.size[size];if(!S)return'없는 매물';if(P
 function estateDlg(n){const e=estOf(),t=n.estate;
   if(e)return `<p class="note">"${e.town===t?`이 고을 북쪽 길 끝의 ${ESTATE.size[e.size].n}이 문주님 것입니다.`:`문주님 장원은 ${estTownName(e.town)}에 있지요.`}"</p>`;
   const rows=Object.entries(ESTATE.size).map(([k,S])=>{const w=estWhy(k);return `<div class="it"><div><b>${S.n}</b><span>은자 ${S.price} · 제자 ${S.cap}명이 살 수 있다 · ${S.builds.filter(b=>b.door).map(b=>b.n).join('·')}</span></div><div class="ib">${B('ebuy:'+t+':'+k,w||'산다',{d:!!w})}</div></div>`}).join('');
-  return `<p class="note">"${P.sect==='own'?`문파를 여실 터를 찾으시는군요. ${estTownName(t)} 북쪽에 담을 두른 장원 터가 있습니다.`:'장원은 문파를 세운 분께만 팝니다. 제자를 들일 곳이 필요한 분들이지요.'}"</p><div class="list">${rows}</div>`}
+  const ru=typeof estRuinRows==='function'?estRuinRows(t):'';
+  return `<p class="note">"${P.sect==='own'?`문파를 여실 터를 찾으시는군요. ${estTownName(t)} 북쪽에 담을 두른 장원 터가 있습니다.`:'장원은 문파를 세운 분께만 팝니다. 제자를 들일 곳이 필요한 분들이지요.'}"</p><div class="list">${rows}${ru}</div>`}
 function estBuy(t,size){if(estWhy(size)||!REGIONS[t]||!REGIONS[t].city)return false;const S=ESTATE.size[size];P.silver-=S.price;P.own.est={town:t,size,y:Math.floor(realAge())};estBuild();
   log(`${estTownName(t)}에 ${S.n}을(를) 샀습니다. 고을 북쪽 길로 들어갑니다.${estNamed()?'':' 장원 집사에게 현판을 거세요.'}`,'xp');showBanner('장원',`${estTownName(t)} ${S.n}`);feat(`${estTownName(t)}에 장원을 마련했다`);return true}
 // ---- 3·5마디: 장원 집사 ----
 function estStewardDlg(){const S=estSize(),D=estDis();if(!S)return '<p class="note">"주인 없는 장원입니다."</p>';
+  if(typeof estRuinHtml==='function'&&estOf().ruin&&!estOf().fixed)return estRuinHtml();
   if(!estNamed())return `<p class="note">"문주님, 대문에 현판부터 거셔야 사람들이 문파로 압니다. 현판이 걸리면 입문하려는 이들이 찾아옵니다."</p><div class="row2"><span class="note">현판 걸기: 문파 이름을 정한다.</span>${B('ehyeon',P.silver<ESTATE.hyeon?`은자 ${ESTATE.hyeon} 필요`:`현판 걸기 · 은자 ${ESTATE.hyeon}`,{pri:1,d:P.silver<ESTATE.hyeon})}</div>`;
   const go=D.filter(d=>d.go).length,full=D.length>=S.cap;
-  const rows=D.map((d,i)=>`<div class="it"><div><b>${esc(d.name)}</b> <small class="dim">${typeof estRank==='function'?estRank(d):'제자 '+d.lv+'단계'} · ${d.go?'동행':'장원에서 수련'}</small><span>생명 ${d.maxHp} · 공격 ${d.atk}</span></div><div class="ib">${B('edgo:'+i,d.go?'장원에 남긴다':'데려간다',{d:!d.go&&go>=ESTATE.follow})}</div></div>`).join('');
+  const rows=D.map((d,i)=>`<div class="it"><div><b>${esc(d.name)}</b> <small class="dim">${typeof estRank==='function'?estRank(d):'제자 '+d.lv+'단계'} · ${d.go?'동행':'장원에서 수련'}</small><span>생명 ${d.maxHp} · 공격 ${d.atk}</span></div><div class="ib">${d.away?'<small class="dim">파견 중</small>':B('edgo:'+i,d.go?'장원에 남긴다':'데려간다',{d:!d.go&&go>=ESTATE.follow})+(!d.go&&typeof estSendBtn==='function'?estSendBtn(d):'')}</div></div>`).join('');
   return `<p class="note">"${esc(P.sectName)}의 장원입니다. 제자 ${D.length}명이 ${S.n}에 머뭅니다. 낮에는 연무장에서 수련하고 밤에는 숙소에서 쉬지요."</p>
-    ${typeof kpHtml==='function'?kpHtml():''}${typeof estArtsHtml==='function'?estArtsHtml():''}${typeof estAppsHtml==='function'?estAppsHtml(full):''}
+    ${typeof estUpHtml==='function'?estUpHtml():''}${typeof kpHtml==='function'?kpHtml():''}${typeof estArtsHtml==='function'?estArtsHtml():''}${typeof estAppsHtml==='function'?estAppsHtml(full):''}
     <h4 style="margin:0">제자 <small class="dim">${D.length}/${S.cap} · 동행 ${go}/${ESTATE.follow} · 월봉 해마다 은자 ${ESTATE.wage*D.length}</small></h4><div class="list">${rows||'<p class="note">아직 제자가 없습니다.</p>'}</div>`}
 hook('npcDlg',c=>{if(c.html!=null)return;if(c.n.estate)c.html=estateDlg(c.n);else if(c.n.estSteward)c.html=estStewardDlg()});
-function estHyeon(){if(!estOf()||estNamed()||P.silver<ESTATE.hyeon)return false;const v=prompt('현판에 새길 문파 이름',P.name[0]+'가장');if(!v||!v.trim())return false;
+function estHyeon(){if(!estOf()||estNamed()||P.silver<ESTATE.hyeon||(estOf().ruin&&!estOf().fixed))return false;const v=prompt('현판에 새길 문파 이름',P.name[0]+'가장');if(!v||!v.trim())return false;
   P.silver-=ESTATE.hyeon;P.sectName=v.trim().slice(0,10);P.own.named=1;const R=REGIONS[estId(P.own.est.town)];
   if(typeof estApps==='function')estApps(ESTATE.apps.first);log(`장원 대문에 '${P.sectName}' 현판을 걸었습니다. 입문하려는 이들이 벌써 대문 앞에 왔습니다.`,'xp');showBanner('개파',P.sectName);feat(`${P.sectName}의 현판을 걸었다`);return true}
 // 지원자 k를 받는다 (지원자는 g_estate2.js estApps가 해마다 세운다)
@@ -72,9 +74,9 @@ hook('sectAct',c=>{if(!/^(ebuy|ehyeon|erecruit|edgo|edback)$/.test(c.a))return;c
 const estAlly=(d,x,y)=>{const a=mkAlly('disciple',d.name,x,y);Object.assign(a,{did:d.id,lv:d.lv,xp:d.xp,maxHp:d.maxHp,hp:d.maxHp,atk:d.atk});return a};
 // 지금 맵에 맞게 동행·상주 동료를 맞춘다
 function estSync(){if(!P)return;const D=estDis(),here=estOf()&&REG===estId(estOf().town),S=estSize();
-  allies=allies.filter(a=>!a.did||D.some(d=>d.id===a.did&&(d.go||here)));
+  allies=allies.filter(a=>!a.did||D.some(d=>d.id===a.did&&!d.away&&(d.go||here)));
   for(const a of allies)if(a.did){const d=D.find(q=>q.id===a.did);if(d.go&&a.mode==='res'){a.mode='follow';a.res=0}else if(!d.go&&here&&a.mode!=='res'){a.mode='res';a.res=1;a.goal=null}}
-  D.forEach((d,i)=>{if(allies.some(a=>a.did===d.id))return;if(d.go){allies.push(estAlly(d,P.x+(i%2?.8:-.8),P.y+.6));return}
+  D.forEach((d,i)=>{if(d.away||allies.some(a=>a.did===d.id))return;if(d.go){allies.push(estAlly(d,P.x+(i%2?.8:-.8),P.y+.6));return}
     if(!here||allies.filter(q=>q.res).length>=ESTATE.show)return;const sp=estSpot(i,S),a=estAlly(d,sp.x,sp.y);a.mode='res';a.res=1;allies.push(a)});
   if(typeof recalc==='function')recalc()}
 // 상주 제자 i의 자리: 낮에는 목인장 앞, 밤에는 숙소 앞
