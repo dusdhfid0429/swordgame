@@ -55,7 +55,7 @@ hook('tick',()=>{if(!P||!P.own||!P.own.raidOn||!estOf()||REG!==estId(estOf().tow
   log(`산적 떼를 물리쳤습니다. ${estName()}의 이름이 고을에 퍼집니다. 명성 +${ESTATE.raid.fame}`,'xp');showBanner('격퇴',estName())});
 hook('leaveRegion',c=>{if(P&&P.own&&P.own.raidOn&&estOf()&&c.from===estId(estOf().town)){P.own.raidOn=0;P.own.raid=1}});   // 물리치지 않고 나가면 다음에 또 와 있다
 // 상주 제자: 가까운 적에게 맞선다 (updateAlly 싸움과 같은 셈)
-function estDefend(a,dt){let tg=null,bd=1e9;for(const m of mobs)if(m.hp>0&&(m.estRaid||m.aggro&&mobFoeP(m))){const d=dist(a,m);if(d<bd&&(m.estRaid||d<8)){bd=d;tg=m}}if(!tg)return false;   // 습격한 산적은 장원 어디에 있든 맞선다
+function estDefend(a,dt){let tg=null,bd=1e9;if(G.duel)return false;for(const m of mobs)if(m.hp>0&&!m.duel&&(m.estRaid||m.aggro&&mobFoeP(m))){const d=dist(a,m);if(d<bd&&(m.estRaid||d<8)){bd=d;tg=m}}if(!tg)return false;   // 습격한 산적은 장원 어디에 있든 맞선다
   a.cd=(a.cd||0)-dt;a.hp=Math.min(a.maxHp,a.hp+a.maxHp*.004*dt);
   if(bd<(a.reach||1.3)+.4){a.moving=false;a.fx=(tg.x-a.x)/bd;a.fy=(tg.y-a.y)/bd;if(a.cd<=0){a.cd=a.acd||1.1;a.swing=.24;damage(tg,Math.max(1,Math.round(a.atk*(.9+Math.random()*.2)-(tg.def||0))),.2,0,a)}}
   else if(a.swing>0)a.moving=false;else chase(a,tg,dt,a.sp);return true}

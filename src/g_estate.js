@@ -51,7 +51,7 @@ function estStewardDlg(){const S=estSize(),D=estDis();if(!S)return '<p class="no
   const go=D.filter(d=>d.go).length,full=D.length>=S.cap;
   const rows=D.map((d,i)=>`<div class="it"><div><b>${esc(d.name)}</b> <small class="dim">${typeof estRank==='function'?estRank(d):'제자 '+d.lv+'단계'} · ${d.go?'동행':'장원에서 수련'}</small><span>생명 ${d.maxHp} · 공격 ${d.atk}</span></div><div class="ib">${B('edgo:'+i,d.go?'장원에 남긴다':'데려간다',{d:!d.go&&go>=ESTATE.follow})}</div></div>`).join('');
   return `<p class="note">"${esc(P.sectName)}의 장원입니다. 제자 ${D.length}명이 ${S.n}에 머뭅니다. 낮에는 연무장에서 수련하고 밤에는 숙소에서 쉬지요."</p>
-    ${typeof estArtsHtml==='function'?estArtsHtml():''}${typeof estAppsHtml==='function'?estAppsHtml(full):''}
+    ${typeof kpHtml==='function'?kpHtml():''}${typeof estArtsHtml==='function'?estArtsHtml():''}${typeof estAppsHtml==='function'?estAppsHtml(full):''}
     <h4 style="margin:0">제자 <small class="dim">${D.length}/${S.cap} · 동행 ${go}/${ESTATE.follow} · 월봉 해마다 은자 ${ESTATE.wage*D.length}</small></h4><div class="list">${rows||'<p class="note">아직 제자가 없습니다.</p>'}</div>`}
 hook('npcDlg',c=>{if(c.html!=null)return;if(c.n.estate)c.html=estateDlg(c.n);else if(c.n.estSteward)c.html=estStewardDlg()});
 function estHyeon(){if(!estOf()||estNamed()||P.silver<ESTATE.hyeon)return false;const v=prompt('현판에 새길 문파 이름',P.name[0]+'가장');if(!v||!v.trim())return false;
@@ -103,7 +103,7 @@ hook('afterLoad',()=>{if(!P||P.sect!=='own')return;if(!P.own)P.own={legacy:1,nam
 // 맹 창 아래 내 문파 칸 (g_sect ownSectHtml)
 function estOwnHtml(){const e=estOf(),S=estSize(),D=estDis(),tag=typeof foundTag==='function'?foundTag():'';
   const head=`${estNamed()?`<b>${esc(P.sectName)}</b>의 문주`:'개파 준비 중'}${tag?` <small class="dim">${tag}</small>`:''}`;
-  const steps=[['사문 정리',true],['장원 마련',!!e],['현판',estNamed()],['제자',D.length>0]].map(([n,o],i)=>`${o?'<b class="good">●</b>':'<span class="dim">○</span>'} ${i+1} ${n}`).join(' · ');
+  const steps=[['사문 정리',true],['장원 마련',!!e],['현판',estNamed()],['제자',D.length>0],['개파대전',!!P.own.recog]].map(([n,o],i)=>`${o?'<b class="good">●</b>':'<span class="dim">○</span>'} ${i+1} ${n}`).join(' · ');
   const now=!e?'성도·고을 관아의 토지 관리인에게서 장원을 산다.':!estNamed()?`${estTownName(e.town)} 장원의 집사에게 현판을 건다.`:`${estTownName(e.town)} ${S.n} · 제자 ${D.length}/${S.cap} · 동행 ${D.filter(d=>d.go).length}/${ESTATE.follow}. 제자는 장원 집사에게서 받는다.`;
   return `<div class="row2"><span class="note">${head}<br>${steps}<br>${now}</span>${e&&REG!==estId(e.town)?B('goto:'+e.town,`${estTownName(e.town)} 가기 · 은자 ${CITY_FEE}`,{d:P.silver<CITY_FEE||REG===e.town}):''}</div>`}
 // 인물창 제자 칸 (g_ui.js)
