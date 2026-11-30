@@ -12,9 +12,13 @@ function cpFam(){return P&&P.spouse?1+CPD.vit[0]+cpS().bond/100*CPD.vit[1]:1}
 function cpChild(){const s=cpS(),c=CPD.child;return Math.min(c[3],c[0]+s.bond*c[1]+(s.nightY===cpYr()?c[2]:0))}
 const cpLine=(k,o={})=>pick(CPD.line[k]).replace(/\{s\}/g,P.spouse.name).replace(/\{d\}/g,o.d||'');
 // v296 내 집 안 (g_home.js): 주인공이 집 안에 있으면 배우자도 집 안에서 기다린다
-const cpHere=id=>id==='gaebong'||id===HOME_ID;
+// 장원을 사면 배우자는 장원으로 거처를 옮긴다 (동훈님 2026-11-30 "장원을 사면 아내는 장원으로 이동하게 되는걸로 하자"). 폐허 옛터는 고친 뒤에.
+// 그 뒤로 배우자는 장원 맵 본채 앞에 있고 개봉 집에는 없다(집·창고는 그대로 쓴다)
+const cpEst=()=>{const e=typeof estOf==='function'&&estOf();return e&&(!e.ruin||e.fixed)?estId(e.town):null};
+const cpHere=id=>{const e=cpEst();return e?id===e:id==='gaebong'||id===HOME_ID};
+function cpEstSpot(){const S=estSize(),b=S&&S.builds.find(q=>q.k==='main');if(!b)return{x:20.5,y:20};const q={x:b.x+1.3,y:b.y+b.h+.9};return walkAt(q.x,q.y)?q:{x:b.x+b.w/2-1,y:b.y+b.h+1.4}}
 let CP_KEEP=false;
-function cpHome(){if(REG===HOME_ID)return{x:HOME.spouse[0],y:HOME.spouse[1]};if(G.house&&G.house.built)return spousePos();const[x,y]=CPD.inn;return{x,y}}
+function cpHome(){if(cpEst()&&REG===cpEst())return cpEstSpot();if(REG===HOME_ID)return{x:HOME.spouse[0],y:HOME.spouse[1]};if(G.house&&G.house.built)return spousePos();const[x,y]=CPD.inn;return{x,y}}
 const cpOn=()=>!!(P&&P.spouse&&cpHere(REG)&&P.hp>0);
 function cpEnsure(){if(!cpOn()){CP=null;return null}if(!CP){const h=cpHome();CP={x:h.x,y:h.y,fx:0,fy:1,mode:'home',idle:0,t:0}}return CP}
 function cpGain(k){const s=cpS(),a=CPD.acts[k],y=cpYr();s.seen=y;if(s.cd[k]===y)return 0;s.cd[k]=y;const v=Math.min(a.bond,100-s.bond);s.bond+=v;return v}
@@ -85,14 +89,14 @@ hook('lethal',()=>{if(!P||!P.spouse||P.hp>0||G.duel)return;const s=cpS();if(s.bo
   s.saveY=cpYr();P.hp=Math.max(1,Math.round(P.maxHp*CPD.saveHp));P.inv=Math.max(P.inv||0,1);log(josa(cpLine('save')),'xp');showBanner('천생연분',P.spouse.name);cpHeart(P.x,P.y,4)});
 // ---- 창 ----
 function cpOpen(){if(!P||!P.spouse)return;openPanel('npc',{id:'couple',n:P.spouse.name})}
-function cpCard(){const s=cpS(),t=cpTier(s.bond),y=cpYr(),home=G.house&&G.house.built;
-  const opts=Object.entries(CPD.acts).map(([k,a])=>{let why='';if(s.bond<a.min)why=`정 ${a.min} 이상`;else if(k==='night'&&!home)why='집이 있어야 한다';else if(k==='tend'&&!cpHurt())why='다친 데가 없다';else if(k==='walk'&&CP&&CP.mode==='walk')why='손을 잡고 있다';
+function cpCard(){const s=cpS(),t=cpTier(s.bond),y=cpYr(),home=G.house&&G.house.built||!!cpEst();
+  const opts=Object.entries(CPD.acts).map(([k,a])=>{let why='';if(s.bond<a.min)why=`정 ${a.min} 이상`;else if(k==='night'&&!home)why='집이나 장원이 있어야 한다';else if(k==='tend'&&!cpHurt())why='다친 데가 없다';else if(k==='walk'&&CP&&CP.mode==='walk')why='손을 잡고 있다';
     const g=s.cd[k]===y?'올해 정은 쌓였다':`정 +${a.bond}`;
     return `<button type="button" class="opt"${why?' disabled':''} data-act="cpdo:${k}"><b>${a.n}</b><span>${esc(a.d)}</span><span class="dim">${why||g}</span></button>`}).join('');
   return `<div class="card"><p class="note">${esc(pick(CPD.say[t]))}</p>
     <p>${chip(`금슬 <b>${t}</b> · 정 ${s.bond}/100`,'gold')} ${chip(`활력 +${Math.round((cpFam()-1)*100)}%`)} ${chip(`자식 운 ${Math.round(cpChild()*100)}%`)}</p>
     <div class="cpbar"><i style="width:${s.bond}%"></i></div>
-    ${fold('cp',`스킨십마다 해마다 한 번 정이 쌓인다`,`<p class="note">정이 오르면 활력 배율(최대 +15%)과 해마다 자식이 생길 운이 오른다. 함께 밤을 보낸 해에는 자식 운이 더 오른다. 정이 ${CPD.saveBond} 이상(천생연분)이면 한 해에 한 번 쓰러질 때 배우자 얼굴을 떠올리며 버틴다. 한 해 넘게 얼굴을 보지 않으면 정이 식는다. 오래 떠났다가 개봉에 돌아오면 배우자가 달려 나온다.</p>`)}
+    ${fold('cp',`스킨십마다 해마다 한 번 정이 쌓인다`,`<p class="note">정이 오르면 활력 배율(최대 +15%)과 해마다 자식이 생길 운이 오른다. 함께 밤을 보낸 해에는 자식 운이 더 오른다. 정이 ${CPD.saveBond} 이상(천생연분)이면 한 해에 한 번 쓰러질 때 배우자 얼굴을 떠올리며 버틴다. 한 해 넘게 얼굴을 보지 않으면 정이 식는다. 오래 떠났다가 ${cpEst()?'장원':'개봉'}에 돌아오면 배우자가 달려 나온다.</p>`)}
     </div><div class="choice">${opts}</div>${CP&&CP.mode==='walk'?`<div class="row2"><span class="note">함께 걷는 중</span>${B('cpdo:home','손 놓기 · 집으로 보내기')}</div>`:''}`}
 hook('npcDlg',c=>{if(c.html!=null)return;if(c.n.id==='couple')c.html=cpCard()});
 hook('sectAct',c=>{if(c.a!=='cpdo')return;c.done=true;c.r=false;const k=c.x;
@@ -136,3 +140,6 @@ function cpHeartDraw(f){const p=toScreen(f.x,f.y),a=f.t/f.life,x=p.x+f.dx*a,y=p.
 hook('drawList',list=>{if(!playing||!P)return;const c=cpEnsure();
   if(c){const d=c.sc?P.x+P.y+.05:c.x+c.y;list.push({L:LY.ENT,x:c.x,y:c.y,d,f:()=>cpDraw(c)})}
   if(CPFX.length)list.push({L:LY.TOP,d:99970,f:()=>{for(const f of CPFX)cpHeartDraw(f)}})});
+// 거처를 옮길 때 한 번 알린다 (장원을 사거나 옛터를 고친 순간, 또는 장원이 있는 저장을 불러온 뒤 처음)
+hook('tick',()=>{if(!P||!P.spouse||P.spouse.est||!cpEst())return;P.spouse.est=1;CP=null;const t=estTownName(estOf().town);
+  log(josa(`${P.spouse.name}이(가) ${t} 장원 본채로 거처를 옮겼다. 이제 장원에서 기다린다.`),'xp');showBanner('거처를 옮기다',`${P.spouse.name} · ${t} 장원`)});

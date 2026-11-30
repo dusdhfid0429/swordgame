@@ -204,7 +204,7 @@ function pAlly(){
   const dis=(typeof estDisCard==='function'?estDisCard():'')+allies.filter(a=>a.kind==='disciple'&&!a.did).map(a=>`<div class="it"><div><b>${esc(a.name)}</b> <small class="dim">제자 ${a.lv}단계</small><span>생명 ${Math.ceil(a.hp)}/${a.maxHp} · 공격 ${a.atk}</span></div><div class="ib">${B('pmode:'+allies.indexOf(a),a.mode==='wait'?'따라와':'기다려')}</div></div>`).join('');
   return `<div class="card"><h4>길들인 짐승 <small class="dim">${allies.filter(a=>a.kind==='pet').length}/5</small></h4><div class="list">${pets}</div></div>
     <div class="card"><h4>제자 <small class="dim">${P.sect==='own'?esc(P.sectName):'문파를 세우면 받을 수 있다'}</small></h4><div class="list">${dis||'<p class="note">제자가 없습니다.</p>'}</div></div>
-    <div class="card"><h4>가족</h4><p>${P.spouse?`배우자 <b class="gold">${esc(P.spouse.name)}</b> · 금슬 ${cpTier(cpS().bond)} (정 ${cpS().bond}) · 활력 +${Math.round((cpFam()-1)*100)}% · ${G.house&&G.house.built?'집에서':'객잔 옆 거리에서'} 기다린다`:'혼인하지 않았다. 매파 할멈을 찾아가라.'}</p>
+    <div class="card"><h4>가족</h4><p>${P.spouse?`배우자 <b class="gold">${esc(P.spouse.name)}</b> · 금슬 ${cpTier(cpS().bond)} (정 ${cpS().bond}) · 활력 +${Math.round((cpFam()-1)*100)}% · ${typeof cpEst==='function'&&cpEst()?`${estTownName(estOf().town)} 장원에서`:G.house&&G.house.built?'개봉 집에서':'개봉 객잔 옆 거리에서'} 기다린다`:'혼인하지 않았다. 매파 할멈을 찾아가라.'}</p>
       <p>${P.children.length?'자식 '+P.children.map(c=>`${esc(c.name)} (${c.age}세)`).join(', ')+' · 죽은 뒤 자식으로 이어 살면 집과 창고, 은자 절반을 물려받는다.':'자식이 없다.'}</p>
       <p>문파 ${P.sect==='own'?esc(P.sectName)+' (문주'+(typeof foundTag==='function'&&foundTag()?' · '+foundTag():'')+')':P.sect?esc(sectName())+' '+(rankName()||'제자'):'없음'}</p></div>`;
 }
