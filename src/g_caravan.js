@@ -338,7 +338,13 @@ function cvRestMode(cv){if((cv.q&&!cv.q.hired)||cv.raiding||cv.robbed||cv.hate)r
 const cvTalkers=cv=>cv.mem.filter(m=>m.hp>0&&m.cvRole!=='cart').slice(0,3);
 function cvTalkTap(e){const cv=e&&e.cv;if(!cv||e.cvRole==='cart'||cv.robbed)return false;
   if(!cv.rest){addText(e.x,e.y,'길을 재촉하는 중','#e8dcc0');return true}
-  const n={id:'cvtalk',cvm:e,n:e.name,x:e.x,y:e.y};if(dist(e,P)<1.9)openNpc(n);else{P.talk=n;P.path=findPath(Math.floor(P.x),Math.floor(P.y),Math.floor(e.x),Math.floor(e.y))}return true}
+  const n=cvTalkNpc(e);if(dist(e,P)<1.9)openNpc(n);else{P.talk=n;P.path=findPath(Math.floor(P.x),Math.floor(P.y),Math.floor(e.x),Math.floor(e.y))}return true}
+// 말 걸 상대(npc 모양). 같은 사람에겐 같은 상대를 돌려줘 한 번 들은 이야기가 창을 다시 열어도 유지된다.
+const CV_TALKN=new WeakMap();   // 몹 객체에 붙이지 않는다 (저장·맵 기억 때 순환 참조가 생기지 않게)
+function cvTalkNpc(e){let n=CV_TALKN.get(e);if(!n){n={id:'cvtalk',cvm:e,n:e.name};CV_TALKN.set(e,n)}n.x=e.x;n.y=e.y;return n}
+// 쉬는 표행의 표두·표사·상인: 가까이 가면 터치 상황 단추가 '대화'로 바뀌고 E키로도 말을 건다 (nearestThing, g_life.js)
+// (동훈님 2026-11-30 "느낌표가 뜨지만 가까이 다가가도 대화 버튼이 나오지 않아")
+function cvNearTalk(){const L=[];if(typeof CVS==='undefined')return L;for(const cv of CVS)if(cv.rest&&!cv.robbed)for(const m of cvTalkers(cv))L.push(cvTalkNpc(m));return L}
 function cvTalkLine(e){const cv=e.cv,key='cv:'+cv.name+':'+e.name;
   const g=typeof gycRumorFor==='function'&&Math.random()<.7?gycRumorFor(CARV.rest.boost,key):null;if(g){gyclHearRumor(g);return g.txt}
   const t=Math.random()<.5&&cvRumor();return t||CARV.rest.talk[Math.floor(Math.random()*CARV.rest.talk.length)]}
