@@ -40,10 +40,10 @@ const {chromium}=require(process.env.PWPATH||'playwright');const PR=require('../
   ok(`강호의 일 카드 ${r.n}갈래, 피신 고름 선업 +${r.good}`,r.n===3&&r.good===6&&r.q===0);
   r=await p.evaluate(()=>{P.pev.q=['w2'];act('pevgo:0');const e=mobs.find(m=>m.duel);const duel=G.duel;damage(e,1e8,0,0,P);return new Promise(res=>setTimeout(()=>res({duel,end:!G.duel,name:e&&e.name}),600))});
   ok(`비무 갈래: ${r.name} 겨룸 ${r.duel}, 끝 ${r.end}`,r.duel&&r.end&&/후손/.test(r.name||''));
-  // 1. 원로의 시대: 55세 원로 사건, 금분세수 단추 → die('은거') → 강호를 떠나다
+  // 1. 원로의 시대: 55세 원로 사건, 금분세수 단추 → die('은거') → 강호를 떠나다 (앞선 새해에 천하대전이 열리면 금분세수가 막히므로 G.war를 비운다)
   r=await p.evaluate(()=>{PS().act=1;P.age=55.01;lastYear=55;newYear();return P.pev.q.includes('e1')});
   ok(`55세 원로회의 부름`,r);
-  r=await p.evaluate(()=>{mobs=mobs.filter(m=>!m.aggro);P.pev.q=[];P.age=61;lastYear=61;P.realm=3;mdLast=null;openPanel('npc',{id:'madi',n:'세월 넘기기'});const has=!!document.querySelector('[data-act="rtire:1"]');act('rtire:1');const ask=!!document.querySelector('[data-act="rtire2"]');act('rtire2');return{has,ask}});
+  r=await p.evaluate(()=>{mobs=mobs.filter(m=>!m.aggro);G.war=null;P.pev.q=[];P.age=61;lastYear=61;P.realm=3;mdLast=null;openPanel('npc',{id:'madi',n:'세월 넘기기'});const has=!!document.querySelector('[data-act="rtire:1"]');act('rtire:1');const ask=!!document.querySelector('[data-act="rtire2"]');act('rtire2');return{has,ask}});
   await p.waitForTimeout(1200);
   r={...r,...await p.evaluate(()=>({t:document.querySelector('#scr h2')&&document.querySelector('#scr h2').textContent,rb:!!document.querySelector('#scr')&&/윤회록/.test(document.querySelector('#scr').textContent),gg:rbOn('gg'),vit:rbOn('vit'),sum:/금분세수/.test(document.querySelector('#scr').textContent)}))};
   ok(`금분세수 단추 ${r.has}·확인 ${r.ask} → '${r.t}', 결산 ${r.sum}, 윤회록 ${r.rb}, 해금 근골 ${r.gg}·활력 ${r.vit}`,r.has&&r.ask&&r.t==='강호를 떠나다'&&r.sum&&r.rb&&r.gg&&r.vit);
