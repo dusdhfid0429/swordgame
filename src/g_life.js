@@ -259,7 +259,7 @@ function nearestThing(r=1.6){
   for(const n of npcsHere())consider({npc:n},dist(n,P)*.9);
   if(REG==='gaebong'){
   if(G.house&&G.house.built){const h=houseDoor();consider({house:1},dist(h,P))}
-  if(P.spouse&&G.house&&G.house.built){const s=spousePos();consider({spouse:1},dist(s,P))}}
+  if(P.spouse&&typeof cpEnsure==='function'){const s=cpEnsure();if(s&&!s.sc)consider({spouse:1},dist(s,P)*.9)}}
   return best;
 }
 function useNearest(){
@@ -311,7 +311,7 @@ function newYear(){
   if(a===P.life-5)log('기력이 쇠해 갑니다. 남은 날이 많지 않습니다.','dmg');
   for(const a2 of allies.slice())if(a2.kind==='pet'){a2.age++;if(a2.age>=a2.life){log(`${a2.name}이(가) 늙어 숨을 거뒀습니다.`,'dmg');if(P.ride===a2)P.ride=null;allies.splice(allies.indexOf(a2),1)}}
   for(const c of P.children)c.age++;
-  if(P.spouse&&P.children.length<3&&a<52&&Math.random()<.35){const c={name:P.name[0]+pick(['진','연','후','설','휘','린','찬','하','윤','결']),age:0};P.children.push(c);log(`자식 ${c.name}이(가) 태어났습니다.`,'xp');P.feats.push(`${a}세에 자식 ${c.name}을(를) 얻었다`)}
+  if(P.spouse&&P.children.length<3&&a<52&&Math.random()<cpChild()){const c={name:P.name[0]+pick(['진','연','후','설','휘','린','찬','하','윤','결']),age:0};P.children.push(c);log(`자식 ${c.name}이(가) 태어났습니다.`,'xp');P.feats.push(`${a}세에 자식 ${c.name}을(를) 얻었다`)}
   if(a>=P.life)die('천수');
 }
 // 생일 선물: 전생의 활력 한 몫. 활력이 가득 차 못 받은 만큼은 다음 생일로 넘긴다.
@@ -375,7 +375,7 @@ function buildHouse(){
   const l=LOTS[G.house.lot];for(let j=l.y;j<l.y+l.h;j++)for(let i=l.x;i<l.x+l.w;i++)objs[j][i]='B';
   if(!builds.some(b=>b.home))builds.push({x:l.x,y:l.y,w:l.w,h:l.h,kind:'house',home:1});
 }
-function familyTalk(){P.hp=P.maxHp;P.qi=P.maxQi;log(`${P.spouse.name}와(과) 시간을 보냈습니다. 몸과 마음이 회복됩니다.`,'sys');addText(P.x,P.y,'가족','#e98fb0')}
+function familyTalk(){cpOpen()}   // v295 부부 교감 창 (g_couple.js)
 
 // ================= save / load =================
 // 저장 칸 5개 (사용자 요청 2026-10-14): 1번 칸은 예전 키 그대로라 옛 기록이 그대로 1번 칸이 된다. 마지막에 쓴 칸을 기억해 다음에 제목 화면에서 고른 채로 연다.
