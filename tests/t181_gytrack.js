@@ -14,7 +14,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   ok(`아무것도 모르면 표시 없음 ${JSON.stringify(r1)}`,!r1.cur&&!r1.m&&!r1.svg);
   // 2. 성만 앎: 천하 지도에 그 성 표시+길, 지금 맵엔 그 성 쪽 출입구/가장자리, 그 성 안에 가면 화살표 없음, 증인 자리 안 샘
   const r2=await p.evaluate(ci=>{const c=G.gyc.list[ci];c.k.pv=1;c.heard=0;const pv=gyclProv(c.host),t=gytTarget(c),m=gytMarks(),html=pWorld();
-    const into=Object.keys(REGIONS).find(id=>REGIONS[id].win&&REGIONS[id].prov===pv&&id!==c.host&&!c.wit.some(w=>w.r===id));enterRegion(into,arriveAt(into).x,arriveAt(into).y);P.reg=REG;
+    const ins=Object.keys(REGIONS).filter(id=>REGIONS[id].win&&REGIONS[id].prov===pv&&id!==c.host),into=ins.find(id=>!c.wit.some(w=>w.r===id))||ins[0];enterRegion(into,arriveAt(into).x,arriveAt(into).y);P.reg=REG;
     return{t,m:m.map(x=>x.l),svg:/gymk on/.test(html)&&/gyroute|gypulse/.test(html),pvhtml:pvInfo(pv).includes('기연 소문'),inside:gytMarks().length,pv}},ci);
   ok(`성만 앎 → 성 ${r2.pv} 표시·길 ${r2.svg}, 맵 화살표 ${r2.m.join()}, 그 성 안에선 ${r2.inside}개`,r2.t&&r2.t.pv===r2.pv&&!r2.t.reg&&r2.svg&&r2.pvhtml&&r2.m.length===1&&r2.inside===0);
   // 3. 증인을 들음 → 그 맵까지 길, 그 맵에선 그 사람 머리 위

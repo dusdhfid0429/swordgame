@@ -19,7 +19,7 @@ function GL(o,X){
   const t=X?X.t:0;o.glow=true;o.el=!!(X&&X.art.elc);o.w=(o.w||2)*(1+.3*t);o.max=o.life;if(X&&X.art&&!o.c2)o.c2=X.art.c2;fx.push(o);   // c2: 심법 보조색 (g_fxcol.js, v215)
   if(t>=2&&qsGlow(X,QS.fx.g2))fx.push({...o,col:o.c2||o.col,life:o.life*1.5,max:o.life*1.5,w:o.w*2.2,dim:o.c2&&isDark(o.col)?.22:.35,r:o.r&&o.r*1.08});   // 잔광은 보조색 (마기는 검은 기운 둘레에 옅게)
   if(t>=3&&qsGlow(X,QS.fx.g3))fx.push({...o,col:'255,215,120',life:o.life*1.2,max:o.life*1.2,w:o.w*.6,dim:.8,r:o.r&&o.r*.92});
-  runHooks('glFx',o,X);   // 심법 속성 재질 (r_elfx.js, v165)
+  runHooks('glFx',o,X,i0);   // 심법 속성 재질 (r_elfx.js, v165)
   tagCast(X,i0);
 }
 // v211 (사용자 2026-10-30 "권각 무공에 검기·검강이 나와 이상하다. 무기 형태를 기본으로, 찌르면 찌르는 모양 휘두르면 휘두르는 모양"):
