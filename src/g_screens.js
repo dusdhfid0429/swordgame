@@ -183,6 +183,7 @@ function pickAt(ev){
   // pick by screen position against each thing's body (feet at p, body ~50px up)
   let best=null,bd=26;const test=(o,kind,h=34)=>{const p=toScreen(o.x,o.y),d=Math.hypot(p.x-sx,(p.y-h)-sy);if(d<bd){bd=d;best={kind,o}}};
   for(const n of npcsHere())test(n,'npc',n.board?20:36);for(const m of mobs)if(m.hp>0)test(m,m.d.villager||peaceful(m)?'vil':'mob',m.d.beast?14*m.d.size:36);
+  if(P.spouse&&typeof cpEnsure==='function'){const c=cpEnsure();if(c&&!c.sc)test(c,'sp',36)}   // 배우자를 눌러도 가족 창 (2026-11-30)
   if(best)return best;
   const g=toGrid(ev.clientX-r.left,ev.clientY-r.top);
   for(const n of nodes)if(Math.hypot(n.x-g.x,n.y-g.y)<.6&&(n.t!=='chest'||!P.chest))return{kind:'node',o:n,g};
@@ -199,6 +200,7 @@ C.addEventListener('pointerdown',ev=>{
   P.target=null;
   const go=(x,y)=>{P.path=findPath(Math.floor(P.x),Math.floor(P.y),Math.floor(x),Math.floor(y))};
   if(h.kind==='npc'){if(forceAtk&&(typeof npcCanOut==='function'?npcCanOut(h.o):h.o.hq)){const e=typeof npcOut==='function'?npcOut(h.o):masterOut(h.o);if(e){P.target=e;P.repath=0;P.path=null;return}}if(dist(h.o,P)<1.7)openNpc(h.o);else{P.talk=h.o;go(h.o.x,h.o.y)}return}
+  if(h.kind==='sp'){if(dist(h.o,P)<1.7)familyTalk();else{P.goal={x:h.o.x,y:h.o.y,spouse:1};go(h.o.x,h.o.y)}return}
   if(h.kind==='node'){const t={node:h.o};if(dist(h.o,P)<1.3)interact(t);else{P.goal={x:h.o.x,y:h.o.y,...t};go(h.o.x,h.o.y)}return}
   if(h.kind==='plot'){const c={x:h.o.x+.5,y:h.o.y+.5},t={plot:h.o};if(dist(c,P)<1.3)interact(t);else{P.goal={...c,...t};go(c.x,c.y)}return}
   if(h.kind==='house'){const d=houseDoor();if(dist(d,P)<1.4)openHouse();else{P.goal={x:d.x,y:d.y,house:1};go(d.x,d.y)}return}

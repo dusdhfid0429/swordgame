@@ -15,10 +15,10 @@ const cpLine=(k,o={})=>pick(CPD.line[k]).replace(/\{s\}/g,P.spouse.name).replace
 // 장원을 사면 배우자는 장원으로 거처를 옮긴다 (동훈님 2026-11-30 "장원을 사면 아내는 장원으로 이동하게 되는걸로 하자"). 폐허 옛터는 고친 뒤에.
 // 그 뒤로 배우자는 장원 맵 본채 앞에 있고 개봉 집에는 없다(집·창고는 그대로 쓴다)
 const cpEst=()=>{const e=typeof estOf==='function'&&estOf();return e&&(!e.ruin||e.fixed)?estId(e.town):null};
-const cpHere=id=>{const e=cpEst();return e?id===e:id==='gaebong'||id===HOME_ID};
+const cpHere=id=>{const e=cpEst();return e?id===e||id===estHomeId():id==='gaebong'||id===HOME_ID};   // 장원이면 마당과 본채 안(부부 거처)
 function cpEstSpot(){const S=estSize(),b=S&&S.builds.find(q=>q.k==='main');if(!b)return{x:20.5,y:20};const q={x:b.x+1.3,y:b.y+b.h+.9};return walkAt(q.x,q.y)?q:{x:b.x+b.w/2-1,y:b.y+b.h+1.4}}
 let CP_KEEP=false;
-function cpHome(){if(cpEst()&&REG===cpEst())return cpEstSpot();if(REG===HOME_ID)return{x:HOME.spouse[0],y:HOME.spouse[1]};if(G.house&&G.house.built)return spousePos();const[x,y]=CPD.inn;return{x,y}}
+function cpHome(){if(cpEst()&&REG===cpEst())return cpEstSpot();if(cpEst()&&estHomeIn())return{x:ESTATE.home.spouse[0],y:ESTATE.home.spouse[1]};if(REG===HOME_ID)return{x:HOME.spouse[0],y:HOME.spouse[1]};if(G.house&&G.house.built)return spousePos();const[x,y]=CPD.inn;return{x,y}}
 const cpOn=()=>!!(P&&P.spouse&&cpHere(REG)&&P.hp>0);
 function cpEnsure(){if(!cpOn()){CP=null;return null}if(!CP){const h=cpHome();CP={x:h.x,y:h.y,fx:0,fy:1,mode:'home',idle:0,t:0}}return CP}
 function cpGain(k){const s=cpS(),a=CPD.acts[k],y=cpYr();s.seen=y;if(s.cd[k]===y)return 0;s.cd[k]=y;const v=Math.min(a.bond,100-s.bond);s.bond+=v;return v}
@@ -142,4 +142,4 @@ hook('drawList',list=>{if(!playing||!P)return;const c=cpEnsure();
   if(CPFX.length)list.push({L:LY.TOP,d:99970,f:()=>{for(const f of CPFX)cpHeartDraw(f)}})});
 // 거처를 옮길 때 한 번 알린다 (장원을 사거나 옛터를 고친 순간, 또는 장원이 있는 저장을 불러온 뒤 처음)
 hook('tick',()=>{if(!P||!P.spouse||P.spouse.est||!cpEst())return;P.spouse.est=1;CP=null;const t=estTownName(estOf().town);
-  log(josa(`${P.spouse.name}이(가) ${t} 장원 본채로 거처를 옮겼다. 이제 장원에서 기다린다.`),'xp');showBanner('거처를 옮기다',`${P.spouse.name} · ${t} 장원`)});
+  log(josa(`${P.spouse.name}이(가) ${t} 장원 본채로 거처를 옮겼다. 이제 장원에서 기다리고, 본채 안 침상·궤짝 곁에서 쉬거나 창고를 쓸 수 있다.`),'xp');showBanner('거처를 옮기다',`${P.spouse.name} · ${t} 장원`)});

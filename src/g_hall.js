@@ -54,7 +54,8 @@ function hallFurnish(c,mid){const kit=c.kit||'hall',W=N,H=NH;
   case'hall':put('seat',mid,2);put('desk',mid-1,2);put('desk',mid+1,2);wallL('shelf',2);wallR('rack',2);floor('table');if(c.ochre){put('altar',mid-2,2);put('altar',mid+2,2)}break;
   case'library':back('shelf',3,1);back('shelf',3,-1);wallL('shelf',4);wallR('shelf',4);put('desk',mid,2);put('table',3,F-1);put('table',W-4,F-1);break;
   case'drill':wallL('rack',3);wallR('rack',3);back('rack',2,1);back('rack',2,-1);put('chest',L,H-3);put('chest',R,H-3);break;
-  case'home':for(const[k,x,y]of GD.HOME.furn)put(k,x,y);break;   // 내 집 (g_home.js, data/home.json)
+  case'home':for(const[k,x,y]of GD.HOME.furn)put(k,x,y);break;
+  case'esthome':for(const[k,x,y]of GD.ESTATE.home.furn)put(k,x,y);break;   // 장원 본채 = 문주 부부 거처 (g_estate3.js)   // 내 집 (g_home.js, data/home.json)
   case'room':wallL('bed',2);wallR('bed',2);put('bed',L,H-3);put('bed',R,H-3);put('table',mid,F-1);put('jar',3,F-1);break}
   // 마교 전각은 검은 벽이라 가구도 어둡게 그린다 (drawFurn 의 mg)
 }

@@ -15,20 +15,20 @@
 const ESTATE=GD.ESTATE;
 const estId=town=>'est_'+town;
 const estOf=()=>P&&P.sect==='own'&&P.own&&P.own.est?P.own.est:null;
-const estSize=()=>{const e=estOf();return e?ESTATE.size[e.size]:null};
+const estSize=()=>{const e=estOf();return e?(typeof hsSize==='function'?hsSize(e):ESTATE.size[e.size]):null};   // 하우징 배치가 있으면 그 배치 (g_housing.js)
 const estTowns=()=>Object.keys(REGIONS).filter(id=>REGIONS[id].city&&!id.startsWith('in_')&&REGIONS[id].stage);
 const estTownName=id=>{const R=REGIONS[id];return R?String(R.name).replace(/ 성도$/,'').replace(/^성도부$/,'성도'):''};
 const estDis=()=>P&&P.own?(P.own.dis=P.own.dis||[]):[];
 const estNamed=()=>!!(P&&P.sect==='own'&&P.own&&P.own.named);
 // 장원 맵과 전각을 만든다 (한 생에 하나)
-function estBuild(){const e=estOf();if(!e)return null;const id=estId(e.town);const key=e.town+':'+e.size+(e.ruin&&!e.fixed?':ruin':'');if(REGIONS[id]&&REGIONS[id].estKey===key)return REGIONS[id];
-  for(const k of Object.keys(REGIONS))if(k.startsWith('est_')||k.startsWith('in_est_'))delete REGIONS[k];
-  const T=REGIONS[e.town],S=ESTATE.size[e.size],th=T&&T.stage&&T.stage.th||'manor',ru=e.ruin&&!e.fixed,nm=e.ruin&&SECTS[e.ruin]?`${SECTS[e.ruin].n} 옛터`:`${estTownName(e.town)} ${S.n}`;   // 멸문 폐허 인수 (g_estate3.js): 복구 전엔 낡은 건물
-  const c={id,name:nm,th,seed:5300+e.town.length*41+Object.keys(ESTATE.size).indexOf(e.size)*7,yard:S.yard,yardG:4,fence:S.fence,deco:S.deco,lamps:S.lamps,builds:S.builds.map(b=>ru&&b.form!=='gatehouse'?{...b,form:'ruin'}:{...b})};
+function estBuild(){const e=estOf();if(!e)return null;const id=estId(e.town);const key=e.town+':'+e.size+(e.ruin&&!e.fixed?':ruin':'')+(e.lay&&e.lay.size===e.size?':'+e.lay.v:'');if(REGIONS[id]&&REGIONS[id].estKey===key)return REGIONS[id];
+  for(const k of Object.keys(REGIONS))if(k.startsWith('est_')||k.startsWith('in_est_'))delete REGIONS[k];if(typeof GROUND!=='undefined')delete GROUND[id];/* 같은 id로 다시 지으면 옛 바닥 그림이 남는다 (증축·복구·꾸미기) */
+  const T=REGIONS[e.town],S=estSize(),th=T&&T.stage&&T.stage.th||'manor',ru=e.ruin&&!e.fixed,nm=e.ruin&&SECTS[e.ruin]?`${SECTS[e.ruin].n} 옛터`:`${estTownName(e.town)} ${S.n}`;   // 멸문 폐허 인수 (g_estate3.js): 복구 전엔 낡은 건물
+  const c={id,name:nm,th,seed:5300+e.town.length*41+Object.keys(ESTATE.size).indexOf(e.size)*7,yard:S.yard,yardG:S.yardG??4,fence:S.fence,deco:S.deco,lamps:S.lamps,builds:S.builds.map(b=>ru&&b.form!=='gatehouse'?{...b,form:'ruin'}:{...b})};
   const R={name:nm,theme:th,size:40,h:40,stage:c,est:e.town,estKey:key,gen:()=>genStage(c),bake:()=>bakeHQ(th),zone:(x,y)=>x>=S.yard[0]&&x<=S.yard[2]&&y>=S.yard[1]&&y<=S.yard[3]?`${estName()} 마당`:`${nm} 앞길`,
     spawns:[],bosses:[],npcs:[{id:'est_steward',estSteward:1,n:'장원 집사',x:S.steward[0],y:S.steward[1],pal:'keeper'}],
     gates:[{x:20.5,y:38.6,to:e.town,tx:ESTATE.gate[0],ty:ESTATE.gate[1]+1.6,label:REGIONS[e.town]?REGIONS[e.town].name:'고을'}]};
-  REGIONS[id]=R;c.builds.forEach((b,i)=>{if(b.door)hallAdd(id,i,b,b.n,[],{kit:b.kit})});return R}
+  REGIONS[id]=R;c.builds.forEach((b,i)=>{if(b.door)hallAdd(id,i,b,b.n,[],{kit:b.k==='main'?'esthome':b.kit})});return R}
 const estName=()=>estNamed()?P.sectName:`${P.name} 장원`;
 // 고을의 장원 출입구: 내 장원이 있는 고을에만 둔다 (다른 생·다른 저장의 것은 걷어 낸다)
 hook('loadRegion',c=>{if(!P)return;const e=estOf();

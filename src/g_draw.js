@@ -253,6 +253,9 @@ function draw(){
   for(const f of fx)if(!f.glow){const gnd=!f.z&&(f.t==='ring'||f.t==='warn');list.push({x:f.x,y:f.y,L:gnd?LY.BACK:LY.FX,d:f.x+f.y+(gnd?-5:.1),f:()=>atZ(f,()=>drawFx2(f))})}
   // 소팅 레이어(v122, 참고 게임의 Map→Map_Fx→Entity_Back→Entity→Fx→Overhead→Top 구조): 레이어 먼저, 같은 레이어 안에서는 x+y(깊이) 순
   runHooks('drawList',list);   // drawList: 그릴 목록에 더 얹기 (g_academy.js 과제 표시)
+  // 2026-11-30 (동훈님 "케릭터가 건물앞에 있지만 묻혀"): 넓은 전각의 앞면(남쪽·동쪽) 쪽에 선 인물은 x+y가 전각 깊이보다 작아도 전각보다 나중에 그린다. 주인공은 전각을 흐리게 하는 기존 방식 그대로
+  {const BL=list.filter(o=>o.b);if(BL.length)for(const o of list){if(o.x==null||o.b||(o.L??LY.ENT)!==LY.ENT||Math.abs(o.d-o.x-o.y)>.1||(o.x===P.x&&o.y===P.y))continue;
+    for(const q of BL){const b=q.b;if(o.d>=q.d||!(o.y>=b.y+b.h||o.x>=b.x+b.w)||o.x<b.x-.5||o.y<b.y-.5)continue;o.d=q.d+.01}}}
   list.sort((a,b)=>((a.L??LY.ENT)-(b.L??LY.ENT))||(a.d-b.d)).forEach(o=>o.f());
   terrSky();   // v155: 구름·모래바람·아지랑이
   // weather (v121: 전각 안에서는 비·눈·흐림·폭염 연출을 그리지 않는다, 사용자 버그 보고 2026-10-16)
