@@ -10,9 +10,9 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   ok(`세월 넘기기 줄: 마디 전 ${r.a} → 마디 끝 ${r.b}, ${r.y}년`,!r.a&&r.b&&r.y===4);
   await p.tap('#qtrack [data-md]');await p.waitForTimeout(150);
   r=await p.evaluate(()=>({panel,id:panelArg&&panelArg.id,ways:[...document.querySelectorAll('[data-act^="mdgo:"]')].map(b=>b.dataset.act.slice(5))}));
-  ok(`누르면 카드 (${r.panel}/${r.id}), 길 ${r.ways}`,r.id==='madi'&&r.ways.join()==='pg,roam,work');
-  r=await p.evaluate(()=>{P.simId=P.simId;const s0={age:P.age,oe:pillarVal('oe'),ne:baseQi(),silver:P.silver,lives:G.lives};act('mdgo:pg');return{s0,age:P.age,oe:pillarVal('oe'),ne:baseQi(),panel,id:panelArg&&panelArg.id,txt:$('wbody').textContent,feat:P.feats.some(f=>f.includes('폐관 수련'))}});
-  ok(`폐관 수련으로 ${Math.floor(r.s0.age)}→${Math.floor(r.age)}세, 외공 ${r.s0.oe}→${r.oe}, 내공 ${r.s0.ne}→${r.ne}, 결과 카드 ${/그해 강호에서는/.test(r.txt)}, 행적 ${r.feat}`,Math.round(r.age-r.s0.age)===4&&r.oe>r.s0.oe&&/그해 강호에서는/.test(r.txt)&&r.feat&&r.id==='madi');
+  ok(`누르면 카드 (${r.panel}/${r.id}), 길 ${r.ways}`,r.id==='madi'&&r.ways.join()==='roam,work');
+  r=await p.evaluate(()=>{P.simId=P.simId;const s0={age:P.age,oe:pillarVal('oe'),ne:baseQi(),silver:P.silver,lives:G.lives};act('mdgo:roam');return{s0,age:P.age,oe:pillarVal('oe'),ne:baseQi(),panel,id:panelArg&&panelArg.id,txt:$('wbody').textContent,feat:P.feats.some(f=>f.includes('강호 유랑'))}});
+  ok(`강호 유랑으로 ${Math.floor(r.s0.age)}→${Math.floor(r.age)}세, 외공 ${r.s0.oe}→${r.oe}, 내공 ${r.s0.ne}→${r.ne}, 결과 카드 ${/그해 강호에서는/.test(r.txt)}, 행적 ${r.feat}`,Math.round(r.age-r.s0.age)===4&&r.oe>r.s0.oe&&/그해 강호에서는/.test(r.txt)&&r.feat&&r.id==='madi');
   await p.evaluate(()=>act('mdok'));r=await p.evaluate(()=>({panel,paused}));ok(`다시 길을 나선다 → 창 닫힘 ${r.panel===null}`,r.panel===null&&!r.paused);
   // 싸움 중·비무 중엔 못 넘긴다, 수련기 마디 과제가 남아도
   r=await p.evaluate(()=>{const m=mkMob('산적',P.x+1,P.y);m.aggro=true;mobs.push(m);const a=mdYears();mobs.pop();m.hp=0;return a});

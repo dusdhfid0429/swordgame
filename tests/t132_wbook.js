@@ -15,7 +15,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   // 2. 검 대성 셋 + 창 완본 + 초식 다 익힌 봉(숙련 0) → 검 창안 묶음, 넷이면 모자람
   const r2=await p.evaluate(()=>{for(let i=0;i<3;i++){const id='정검'+i;P.arts[ARTS[id].id]={p:100,f:ARTS[id].forms.map(()=>true)}}
     const g0=mkGroups().length;const bo='정봉2';P.arts[bo]={p:0,f:ARTS[bo].forms.map(()=>true)};P.cur=ARTS['정검0'].id;
-    const g=mkGroups();return{g0,g:g.map(x=>x.cls+x.g+':'+x.ids.length+'+'+x.subs.length),rows:(openTrain(),TRN.innerText.includes('다른 병기 2개'))}});
+    const g=mkGroups();return{g0,g:g.map(x=>x.cls+x.g+':'+x.ids.length+'+'+x.subs.length),rows:(mkRows().includes('다른 병기 2개'))}});
   ok(`검 셋 + 완본 하나면 묶음 ${r2.g0}개, 봉(초식 다 익힘) 더하면 ${r2.g.join(',')}, 수련 창에 표시 ${r2.rows}`,r2.g0===0&&r2.g.join()==='검0:3+2'&&r2.rows);
   // 3. 같은 병기는 여전히 숙련 100: 창 무공을 숙련 50으로 익혀도 검 묶음엔 안 들어간다 / 다섯 중 셋은 같은 병기여야
   const r3=await p.evaluate(()=>{const s=P.arts[ARTS['정검2'].id];s.p=99;const g=mkGroups().length;s.p=100;return g});
