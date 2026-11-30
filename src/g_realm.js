@@ -31,15 +31,6 @@ function pgPlace(){
   return null}
 const pgCost=()=>0;   // v248: 폐관에 활력은 들지 않는다. 벽은 화두로 채운 깨달음으로 깬다 (g_hwadu.js)
 const pgYears=()=>.5+.5*realmIdx();
-// v296 나눠 하는 폐관: 쌓은 해 P.pgAcc={r:노리는 경지,y:해}. 경지가 바뀌면 처음부터
-const pgAccY=()=>P.pgAcc&&P.pgAcc.r===realmIdx()+1?P.pgAcc.y:0;
-const pgLeft=()=>Math.max(0,Math.round((pgYears()-pgAccY())*1000)/1000);
-// 이번에 문을 걸어 잠글 해: 남은 해, 그 안에 사건이 닥치면 그 나이까지, 천하대전 중이면 다음 결전의 해까지
-function pgSeg(){const left=pgLeft();let y=left,why='',at=null;
-  if(typeof storyDueIn==='function'){const a=storyDueIn(left);if(a!=null&&a-realAge()<y){y=a-realAge();why='ev';at=a}}
-  if(typeof warOn==='function'&&warOn()){const n=Math.floor(P.age)+1-P.age;if(n<y){y=n;why='war';at=Math.floor(realAge())+1}}
-  return{y:Math.max(.001,y),left,why,at}}
-const pgYrTxt=y=>{const m=Math.round(y*12);return m<12?`${Math.max(1,m)}달`:m%12?`${Math.floor(m/12)}년 ${m%12}달`:`${m/12}년`};
 const hobeop=()=>inOwnSect()||inAcad()||!!P.hob||allies.some(a=>a.kind!=='pet'&&a.kind!=='yasu'&&a.hp>0);
 // v153 (사용자): 호법을 은자로 고용한다. 다음 한 번의 폐관을 지킨다 (PG_HOB.cost[다음 경지])
 const hobCost=()=>GD.PG_HOB.cost[Math.min(GD.PG_HOB.cost.length-1,realmIdx()+1)];
@@ -54,13 +45,12 @@ function pgChance(pill){const r=realmIdx()+1;if(r>=RANKS.length)return 0;const h
 function pgWhy(){if(realmIdx()>=RANKS.length-1)return'더 오를 경지가 없다';if(!atWall())return'아직 벽에 닿지 않았다';
   if(inCombat())return'싸움 중';if(!pgPlace())return'문파·내 집·산 정상에서만';if(P.inj>0)return'경맥이 아직 상해 있다';
   if(hwSolved()<1)return'화두를 하나도 풀지 못했다';
-  // v296 (사용자 2026-11-30): 사건·천하대전이 다가와도 폐관은 막지 않는다. 그때까지만 하고 잠시 출관한다 (pgSeg). 이미 열린 사건만 먼저 정하게 한다 (폐관 중 흘러가 버리지 않게)
-  if(typeof PS==='function'&&P.story){const s=PS();if(s&&s.open)return'먼저 정세창에서 강호의 사건을 정하라'}if(typeof talmaWhy==='function'){const w=talmaWhy(realmIdx()+1);if(w)return w}return''}
-function pgSegTxt(){const g=pgSeg(),acc=pgAccY(),tot=pgYears();let t=acc>0?`남은 ${pgYrTxt(g.left)} (${pgYrTxt(acc)}/${pgYrTxt(tot)} 함)`:pgYrTxt(tot);
-  if(g.why)t+=` · ${g.why==='ev'?`${g.at}세 강호의 사건`:'다음 결전'} 전에 ${pgYrTxt(g.y)}만 하고 잠시 출관`;return t}
+  // 폐관 중 흐른 해에 천하대전이 지나가거나 강호의 사건이 저절로 정해지지 않게 막는다
+  if(typeof warOn==='function'&&warOn())return'천하대전 중이다';
+  if(typeof storyDueIn==='function'){const a=storyDueIn(pgYears());if(a!=null)return`${a}세에 강호에 일이 생긴다. 그 뒤에 폐관하라`}if(typeof talmaWhy==='function'){const w=talmaWhy(realmIdx()+1);if(w)return w}return''}
 function pgRow(){if(!atWall())return'';const why=pgWhy(),r=realmIdx()+1,pill=(P.mats.소환단||0)>0,busy=trnBusy&&trnBusy.k.startsWith('pg');
-  return `<div class="trow"><div class="tname"><b>폐관수련</b> <span class="num gold">${rk(r)}</span><small>${pgPlace()||'안전한 곳 필요'} · ${pgSegTxt()} · 깨달음 ${Math.round(hwRate()*100)}% · 성공 ${Math.round(pgChance()*100)}%${hobeop()?' · 호법':''}</small></div>
-    <button type="button" class="btn tbtn${busy?' busy':''}" data-tr="pg"${why||trnBusy?' disabled':''}>${why||(pgSeg().why?`폐관 ${pgAccY()>0?'이어 가기':'들기'} · ${pgYrTxt(pgSeg().y)}`:hwFull()?`벽 깨기 · ${Math.round(pgChance()*100)}%`:`무릅쓰고 벽 깨기 · ${Math.round(pgChance()*100)}%`)}<i class="tcd"></i></button>
+  return `<div class="trow"><div class="tname"><b>폐관수련</b> <span class="num gold">${rk(r)}</span><small>${pgPlace()||'안전한 곳 필요'} · ${pgYears()}년 · 깨달음 ${Math.round(hwRate()*100)}% · 성공 ${Math.round(pgChance()*100)}%${hobeop()?' · 호법':''}</small></div>
+    <button type="button" class="btn tbtn${busy?' busy':''}" data-tr="pg"${why||trnBusy?' disabled':''}>${why||(hwFull()?`벽 깨기 · ${Math.round(pgChance()*100)}%`:`무릅쓰고 벽 깨기 · ${Math.round(pgChance()*100)}%`)}<i class="tcd"></i></button>
     ${pill&&!why&&pgChance()<1?`<button type="button" class="btn tbtn" data-tr="pg2"${trnBusy?' disabled':''}>소환단 먹고 · 후유증 가볍게<i class="tcd"></i></button>`:''}
     ${!hobeop()&&pgPlace()?`<button type="button" class="btn tbtn" data-tr="hob"${trnBusy||P.silver<hobCost()?' disabled':''}>호법 고용 · 은자 ${hobCost()}</button>`:''}</div>`}
 function pgStart(k){
@@ -71,13 +61,8 @@ function pgStart(k){
 // v241: 폐관이 끝나는 동안(세월이 흐르며 뜨는 정세 배너 포함) 알림을 붙잡는다. 벽을 깼으면 돌파 연출이 끝난 뒤 한 장으로, 아니면 바로 내보낸다
 function pgFinish(pill){if(typeof brkHoldBegin==='function')brkHoldBegin();try{pgFinish0(pill)}finally{if(typeof BRKS!=='undefined'&&!BRKS)brkHoldFlush(false)}}
 function pgFinish0(pill){P.qiTraining=false;const why=pgWhy();if(why){log(`폐관수련이 끊겼습니다: ${why}.`,'info');return}
-  const r=realmIdx()+1,g=pgSeg(),acc=pgAccY(),yrs=pgYears();
-  if(g.why&&g.y<g.left-1e-6){   // v296: 사건·결전 앞에서 잠시 출관한다. 쌓은 해는 남는다
-    if(!passYears(g.y+1e-9))return;const done=Math.round((acc+g.y)*1000)/1000;P.pgAcc={r,y:done};
-    log(`${g.why==='ev'?`${g.at}세, 강호에 일이 생겨`:'천하대전의 결전이 바뀌어'} 잠시 출관했습니다. 폐관 ${pgYrTxt(done)}/${pgYrTxt(yrs)}. 남은 ${pgYrTxt(yrs-done)}은 수련 창에서 이어 갑니다.`,'sys');
-    if(typeof showBanner==='function')showBanner('잠시 출관',`폐관 ${pgYrTxt(done)}/${pgYrTxt(yrs)} · 이어서 할 수 있다`);return}
-  const ch=pgChance(pill),soft=!!pill||hobeop();if(pill)P.mats.소환단--;P.hob=0;
-  if(!passYears(g.y))return;P.pgAcc=null;
+  const r=realmIdx()+1,ch=pgChance(pill),yrs=pgYears(),soft=!!pill||hobeop();if(pill)P.mats.소환단--;P.hob=0;
+  if(!passYears(yrs))return;
   if((typeof srnd==='function'?srnd():Math.random())<ch){P.realm=r;P.wallN=null;recalc();P.qi=P.maxQi;P.hp=P.maxHp;const bf=brkFx(r);if(!bf)fx.push({t:'lvl',x:P.x,y:P.y,z:P.z||0,life:2});shake=Math.max(shake,.25);   // 경지마다 다른 돌파 연출 (r_fx.js, v163)
     log(`${yrs}년의 폐관 끝에 벽을 깨고 ${rk(r)}의 경지에 올랐습니다.`,'xp');if(bf)log(bf.d,'xp');showBanner('벽을 깨다',`${rk(r)}의 경지${bf?' · '+bf.n:''}`);
     feat(`폐관수련으로 ${rk(r)}의 경지에 올랐다`);P.hw=null;wallCheck();realmGain(r);if(typeof talmaGain==='function')talmaGain(r);runHooks('pgDone',true);return}
