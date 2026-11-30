@@ -65,7 +65,7 @@ const realmIdx=()=>P.realm??qiRealm();
 // 주화입마로 경맥이 상하면 한동안 공격력과 운기조식 회복이 떨어진다
 const injMul=()=>P.inj>0?(P.injS>=2?.7:.85):1;
 const realmName=()=>rk(realmIdx());   // 화경·현경은 심법 계열마다 이름이 다르다 (g_realmfx.js)
-const moveSpd=()=>(3+P.st.agi*.04+gear('spd'))*(1+pv('spd')+simTv('spd')/100)*(typeof ggSpdMul==='function'?ggSpdMul():1)*(P.ride?1.8:P.run?1.55:1)*(P.poison>0?.85:1)*(P.weakT>0?.8:1)*(P.binsa?GD.DANGER.binsa.sp:1)*(typeof magiSpd==='function'?magiSpd():1);   // 혈마단 뒤 30초 둔화 (g_magyo2.js)
+const moveSpd=()=>(3+P.st.agi*.04+gear('spd'))*(1+pv('spd')+simTv('spd')/100)*(typeof ggSpdMul==='function'?ggSpdMul():1)*(P.ride?1.8:P.run?1.55:1)*(P.poison>0?.85:1)*(P.weakT>0?.8:1)*(P.binsa?GD.DANGER.binsa.sp:1)*(typeof magiSpd==='function'?magiSpd():1)*(typeof cpSpdMul==='function'?cpSpdMul():1);   // 혈마단 뒤 30초 둔화 (g_magyo2.js)
 const cdMul=()=>1-Math.min(.35,P.st.agi*.01);
 // 내공은 운기조식(P.medit) 중에만 찬다(g_life.js). 아래 배율(운기 효율 패시브·순환 특색·경지)도 모두 운기조식 회복량에만 걸린다
 const qiRegen=()=>(2+baseQi()*.025)*(P.medit?5:1)*(1+pv('qreg')+simTv('qreg')/100)*(typeof jnQiMul==='function'?jnQiMul():1)*injMul()*realmQiMul()*(P.thirst?.5:1);   // 마교 영약 중독의 갈증 (g_magyo2.js)
@@ -296,7 +296,7 @@ function onKill(e){
   gainPas(2);
   fx.push({t:'puff',x:e.x,y:e.y,life:.6});if(P.target===e)P.target=null;
   if(e.duel){duelEnd(true,e);return}
-  const d=e.d,fam=P.spouse?1.1:1;let v=Math.round((d.xp||0)*fam*(1+P.children.length*.03)*(1+GD.KILL_VIT.per*(e.realm||0))*(e.realm!=null&&!d.boss&&!d.elite&&!d.beast&&MOB_TIER[e.kind]!=='e'?GD.KILL_VIT.n||1:1));   // v153: 경지 높은 적일수록 활력이 크다. v198: 졸개는 n배
+  const d=e.d,fam=cpFam();let v=Math.round((d.xp||0)*fam*(1+P.children.length*.03)*(1+GD.KILL_VIT.per*(e.realm||0))*(e.realm!=null&&!d.boss&&!d.elite&&!d.beast&&MOB_TIER[e.kind]!=='e'?GD.KILL_VIT.n||1:1));   // v153: 경지 높은 적일수록 활력이 크다. v198: 졸개는 n배
   if(d.villager){v=P.side==='사'?8:0;P.evil+=P.side==='정'?20:8;log('양민이 죽었습니다. 무거운 악업이 쌓였습니다.','dmg')}
   gainVit(v);P.kills++;if(d.good){P.good+=d.good*(P.side==='정'?2:1)}if(d.fame){P.fame+=d.fame;P.bosses++;feat(`${e.kind}을(를) 쓰러뜨렸다`)}
   if(v)log(`${e.name}을(를) 처치했습니다. 활력 +${v}`,'xp');

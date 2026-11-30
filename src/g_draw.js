@@ -239,7 +239,7 @@ function draw(){
   for(const m of lmHints())list.push({L:LY.OVER,d:9999,f:()=>drawLmName(m)});
   if(REGION().edges)for(const h of pvEdgeHints())list.push({d:h.x+h.y-.4,f:()=>drawEdgeHint(h)});
   for(const n of NPCF)if(vis(n.x,n.y))list.push({x:n.x,y:n.y,d:n.x+n.y,f:()=>drawFighter(n,false)});
-  if(REG==='gaebong'&&P.spouse&&G.house&&G.house.built){const s=spousePos();list.push({d:s.x+s.y,f:()=>drawFighter({npc:1,n:P.spouse.name,...s,d:{pal:'spouse'},fx:0,fy:1,hp:1,maxHp:1,bob:3,swing:0,wind:0,stun:0,hit:0,sp:0},false)})}
+  // v295 배우자는 g_couple.js drawList 가 그린다 (집이 없어도 개봉에 산다)
   for(const c of corpses)if(vis(c.x,c.y))list.push({x:c.x,y:c.y,L:LY.BACK,d:c.x+c.y-.05,f:()=>drawCorpse(c)});
   if(REGION().dead&&REGION().gore)for(const b of REGION().gore)if(b.k==='body'&&vis(b.x,b.y))list.push({L:LY.BACK,d:b.x+b.y-.05,f:()=>drawBody(b)});
   for(const e of mobs)if(vis(e.x,e.y))list.push({x:e.x,y:e.y,d:e.x+e.y,f:()=>e.d.beast?drawBeast(e):e.ghost?drawGhost(e):drawFighter(e,false)});
