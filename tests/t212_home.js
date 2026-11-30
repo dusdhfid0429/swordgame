@@ -23,7 +23,7 @@ const path=require('path');
   await p.evaluate(()=>useNearest());await p.waitForFunction(()=>REG===HOME_ID&&!P.traveling,null,{timeout:6000}).catch(()=>{});await p.waitForTimeout(500);
   const r2=await p.evaluate(()=>({reg:REG,name:REGION().name,walk:walkAt(P.x,P.y),floor:map[Math.floor(P.y)][Math.floor(P.x)].g,furn:objs.flat().filter(o=>o&&o!=='wall'&&o!=='pillar'&&o!=='screen').length,beds:objs.flat().filter(o=>o==='bed').length,mobs:mobs.length,zone:$('zone').textContent}));
   ok(`집 쓰기 → ${r2.reg} (${r2.name}, ${r2.zone}) 가구 ${r2.furn} 침상 ${r2.beds} 몹 ${r2.mobs} (가까운 것 ${lab})`,r2.reg==='home_gaebong'&&r2.walk&&r2.floor===13&&r2.beds===2&&r2.furn>=8&&r2.mobs===0);
-  await p.screenshot({path:shot('t211_home_inside')});
+  await p.screenshot({path:shot('t212_home_inside')});
   // 3b) 배우자도 집 안에서 기다리고, 곁에 가면 '가족'
   await p.waitForTimeout(300);
   const rs=await p.evaluate(()=>{const c=cpEnsure();if(!c)return{c:false};const at=Math.hypot(c.x-HOME.spouse[0],c.y-HOME.spouse[1]);P.x=c.x-.6;P.y=c.y+.4;const t=nearestThing();return{c:true,at,t:t&&Object.keys(t)[0],walk:walkAt(c.x,c.y)}});
@@ -31,7 +31,7 @@ const path=require('path');
   // 4) 집 안 침상 곁에서 쓰면 쉬기·창고 창
   const r3=await p.evaluate(()=>{P.x=8.5;P.y=6.5;P.hp=1;const t=nearestThing();useNearest();return{t:!!(t&&t.house),panel,rest:!!document.querySelector('[data-act="rest"]'),place:pgPlace()}});
   ok(`침상 곁 → 창 ${r3.panel} 쉬기 단추 ${r3.rest} · 폐관 자리 ${r3.place}`,r3.t&&r3.panel==='house'&&r3.rest&&r3.place==='내 집');
-  await p.screenshot({path:shot('t211_home_panel')});
+  await p.screenshot({path:shot('t212_home_panel')});
   await p.evaluate(()=>act('rest'));
   const r4=await p.evaluate(()=>({hp:P.hp===P.maxHp,reg:REG}));
   ok(`집 안에서 쉬기: 생명 가득 ${r4.hp}, 그대로 집 안 ${r4.reg}`,r4.hp&&r4.reg==='home_gaebong');

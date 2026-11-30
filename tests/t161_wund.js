@@ -12,7 +12,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
     return{cap,m0,b0,m1:wuMul('검'),b1:wuMul('암'),over:wuOf('도'),mo:wuMul('도'),none:wuMul('없음')}});
   ok(`이해도 0: 검 ${a.m0}·암기 ${a.b0}, 상한 ${a.cap}에서 1 (${a.m1}/${a.b1}), 넘쳐도 ${a.over}·${a.mo}`,a.cap===50&&a.m0===.85&&a.b0===.75&&a.m1===1&&a.b1===1&&a.over===50&&a.mo===1&&a.none===1);
   const g=await p.evaluate(()=>{P.wu={};for(let i=0;i<100;i++){wuGain('검');wuGain('단');wuGain('편')}const r={k:P.wu.검,d:P.wu.단,p:P.wu.편,am:P.wu.암||0};
-    P.wu={};for(let i=0;i<5000;i++)wuGain('검',1,true);r.dm=P.wu.검;for(let i=0;i<20000;i++)wuGain('검');r.top=P.wu.검;return r});
+    P.wu={};for(let i=0;i<5000;i++)wuGain('검',1,true);r.dm=P.wu.검;P.wuS={검:3};for(let i=0;i<20000;i++)wuGain('검');r.top=P.wu.검;return r});
   ok(`같은 100번: 검 ${g.k.toFixed(1)} > 단도 ${g.d.toFixed(1)} = 절편 ${g.p.toFixed(1)}, 암기는 따로 ${g.am}`,g.k>g.d&&Math.abs(g.d/g.k-.7)<.03&&g.d===g.p&&g.am===0);
   ok(`목인장으로는 ${g.dm}까지, 실전으로는 경지 상한 ${g.top}까지`,g.dm===10&&g.top===50);
   const h=await p.evaluate(()=>{P.wu={검:0};const id=Object.keys(ARTS).find(k=>ARTS[k].cls==='검'&&!ARTS[k].base&&!P.arts[k]);P.arts[id]={p:0,f:ARTS[id].forms.map((f,i)=>i===0)};P.cur=id;P.eq.weapon=mkWeapon('검',1,0);recalc();
