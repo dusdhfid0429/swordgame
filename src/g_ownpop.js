@@ -3,7 +3,7 @@
 // - 인원(ownPop) = 제자 수 + 문주 1. 문파 인원표(popCard)에 '내 문파' 줄로 나온다(순위 안이면 그 자리, 아니면 맨 아래).
 // - 세력 힘 몫(ownStr) = (제자마다 1+(단계-1)×lvK + 문주 lead+경지×leadRealm) × (1+개파 무공 artQ·고급 hiQ) × (공인 recog) × mul.
 //   facStrength(f)가 P.own.fac 세력에 더한다(기준값에는 넣지 않아 그만큼 세력 힘이 오른다). 제자가 들고 나거나 해가 바뀌면 popSync.
-// 테스트 tests/t206_ownpop.js
+// 테스트 tests/t214_ownpop.js
 const OWNP=ESTATE.pow;
 const ownOn=()=>!!(P&&P.sect==='own'&&P.own&&P.own.named&&estOf());
 const ownPop=()=>ownOn()?estDis().length+1:0;
