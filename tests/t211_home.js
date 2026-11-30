@@ -18,12 +18,16 @@ const path=require('path');
     return{built:G.house.built,g:!!g,at:g&&dist(g,d)<.01,walk:walk(Math.floor(d.x),Math.floor(d.y))}});
   ok(`집 지음 · 앞문 출입구 ${r1.g} 자리 ${r1.at} 걸을 수 있음 ${r1.walk}`,r1.built&&r1.g&&r1.at&&r1.walk);
   // 3) 집 앞에서 '집'을 쓰면 집 안으로
-  await p.evaluate(()=>{closePanels();const d=houseDoor();P.x=d.x;P.y=d.y+.9;P.path=null;P.gateLock=1});
+  await p.evaluate(()=>{closePanels();P.spouse={name:'설화',bond:50};const d=houseDoor();P.x=d.x;P.y=d.y+.9;P.path=null;P.gateLock=1});
   const lab=await p.evaluate(()=>{const t=nearestThing();return t&&t.house?(typeof useLabel==='function'?'':'house'):(t?Object.keys(t)[0]:'none')});
   await p.evaluate(()=>useNearest());await p.waitForFunction(()=>REG===HOME_ID&&!P.traveling,null,{timeout:6000}).catch(()=>{});await p.waitForTimeout(500);
   const r2=await p.evaluate(()=>({reg:REG,name:REGION().name,walk:walkAt(P.x,P.y),floor:map[Math.floor(P.y)][Math.floor(P.x)].g,furn:objs.flat().filter(o=>o&&o!=='wall'&&o!=='pillar'&&o!=='screen').length,beds:objs.flat().filter(o=>o==='bed').length,mobs:mobs.length,zone:$('zone').textContent}));
   ok(`집 쓰기 → ${r2.reg} (${r2.name}, ${r2.zone}) 가구 ${r2.furn} 침상 ${r2.beds} 몹 ${r2.mobs} (가까운 것 ${lab})`,r2.reg==='home_gaebong'&&r2.walk&&r2.floor===13&&r2.beds===2&&r2.furn>=8&&r2.mobs===0);
   await p.screenshot({path:shot('t211_home_inside')});
+  // 3b) 배우자도 집 안에서 기다리고, 곁에 가면 '가족'
+  await p.waitForTimeout(300);
+  const rs=await p.evaluate(()=>{const c=cpEnsure();if(!c)return{c:false};const at=Math.hypot(c.x-HOME.spouse[0],c.y-HOME.spouse[1]);P.x=c.x-.6;P.y=c.y+.4;const t=nearestThing();return{c:true,at,t:t&&Object.keys(t)[0],walk:walkAt(c.x,c.y)}});
+  ok(`배우자 집 안에 ${rs.c} (자리에서 ${rs.at&&rs.at.toFixed(1)}칸) 곁에서 쓰면 ${rs.t}`,rs.c&&rs.at<1&&rs.walk&&rs.t==='spouse');
   // 4) 집 안 침상 곁에서 쓰면 쉬기·창고 창
   const r3=await p.evaluate(()=>{P.x=8.5;P.y=6.5;P.hp=1;const t=nearestThing();useNearest();return{t:!!(t&&t.house),panel,rest:!!document.querySelector('[data-act="rest"]'),place:pgPlace()}});
   ok(`침상 곁 → 창 ${r3.panel} 쉬기 단추 ${r3.rest} · 폐관 자리 ${r3.place}`,r3.t&&r3.panel==='house'&&r3.rest&&r3.place==='내 집');
@@ -35,10 +39,10 @@ const path=require('path');
   const r5=await p.evaluate(()=>{saveGame(true);const d=loadGame();return{reg:d.P.reg}});
   ok(`저장된 자리 ${r5.reg}`,r5.reg==='home_gaebong');
   // 6) 앞문으로 걸어 나오면 개봉 집 앞
-  await p.evaluate(()=>{closePanels();P.gateLock=0;const g=REGION().gates[0];P.x=g.x;P.y=g.y-1.2;P.path=[{x:g.x,y:g.y}]});
+  await p.evaluate(()=>{closePanels();cpScene('walk');P.gateLock=0;const g=REGION().gates[0];P.x=g.x;P.y=g.y-1.2;P.path=[{x:g.x,y:g.y}]});
   await p.waitForFunction(()=>REG==='gaebong'&&!P.traveling,null,{timeout:8000}).catch(()=>{});await p.waitForTimeout(400);
-  const r6=await p.evaluate(()=>({reg:REG,d:dist(houseDoor(),P),walk:walkAt(P.x,P.y)}));
-  ok(`앞문으로 나옴 ${r6.reg} 집 앞까지 ${r6.d.toFixed(1)}칸`,r6.reg==='gaebong'&&r6.d<2.5&&r6.walk);
+  const r6=await p.evaluate(()=>({reg:REG,d:dist(houseDoor(),P),walk:walkAt(P.x,P.y),cp:CP&&CP.mode,cd:CP?dist(CP,P):99}));
+  ok(`앞문으로 나옴 ${r6.reg} 집 앞까지 ${r6.d.toFixed(1)}칸 · 손잡은 배우자 ${r6.cp} ${r6.cd.toFixed(1)}칸`,r6.reg==='gaebong'&&r6.d<2.5&&r6.walk&&r6.cp==='walk'&&r6.cd<2);
   // 7) 집이 없어진 뒤(새 생) 집 안 저장 자리는 개봉으로
   const r7=await p.evaluate(()=>{G.house=null;loadRegion(HOME_ID);const a=REG;loadRegion('gaebong');return{a,g:REGION().gates.filter(g=>g.home).length}});
   ok(`집 없으면 집 안 대신 ${r7.a}, 집 출입구 ${r7.g}`,r7.a==='gaebong'&&r7.g===0);

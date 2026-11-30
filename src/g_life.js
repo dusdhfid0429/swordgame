@@ -258,7 +258,8 @@ function nearestThing(r=1.6){
   for(const p of plots)consider({plot:p},Math.hypot(p.x+.5-P.x,p.y+.5-P.y));
   for(const n of npcsHere())consider({npc:n},dist(n,P)*.9);
   if(typeof cvNearTalk==='function')for(const n of cvNearTalk())consider({npc:n},dist(n,P)*.9);   // 쉬는 표행의 표사
-  if(REG===HOME_ID&&G.house&&G.house.built)consider({house:1},homeUseDist());   // 내 집 안 침상·궤짝 (g_home.js)
+  if(REG===HOME_ID&&G.house&&G.house.built){consider({house:1},homeUseDist());   // 내 집 안 침상·궤짝 (g_home.js)
+    if(P.spouse&&typeof cpEnsure==='function'){const s=cpEnsure();if(s&&!s.sc)consider({spouse:1},dist(s,P)*.9)}}
   if(REG==='gaebong'){
   if(G.house&&G.house.built){const h=houseDoor();consider({house:1},dist(h,P))}
   if(P.spouse&&typeof cpEnsure==='function'){const s=cpEnsure();if(s&&!s.sc)consider({spouse:1},dist(s,P)*.9)}}
