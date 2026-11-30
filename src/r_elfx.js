@@ -43,20 +43,21 @@ function elPart(k,e){const R=Math.random,a=R()*6.283,q={...e,k,r:R(),rot:R()*6.2
     case'smoke':q.L=.7+R()*.5;q.vx=(R()-.5)*24;q.vy=-(30+R()*40);q.s=6+R()*6;break}
   q.s*=EL_HARM.size;return q}
 // 무공 이펙트 하나(o)에 속성 재질을 덧입힌다. X 가 없거나(경지 효과 등) 속성 표에 없으면 그냥 둔다
-function elFx(o,X,el){el=el||(X&&X.el)||(X&&X.art&&typeof artEl==='function'?artEl(X.art):null);const E=EL_FX[el];if(!E||ELFX_SKIP[o.t])return;
+function elFx(o,X,el){if(typeof mhOn==='function'&&mhOn(X))return;   // 화산파 무공은 불길 대신 매화 꽃잎 (g_maehwa.js)
+  el=el||(X&&X.el)||(X&&X.art&&typeof artEl==='function'?artEl(X.art):null);const E=EL_FX[el];if(!E||ELFX_SKIP[o.t])return;
   const t=X?X.t:0,base=((SWEEP[o.t]?EL_FX_N.sweep:EL_FX_N.burst)+EL_FX_N.tier*t)*(X&&X.lite?GD.FOE_FX.part:1),ps=[];   // 두목 아닌 적은 입자 절반 (v216)
   for(const[k,m,c0]of E.parts){const n=Math.max(1,Math.round(base*m)),col=elCol(c0,X);for(const e of elEmit(o,n))ps.push({...elPart(k,e),col})}
   const L=Math.max(...ps.map(q=>q.d+q.L));fx.push({t:'el',el,glow:true,dim:1,x:o.x,y:o.y,z:o.z,ps,life:L,max:L,col:'255,255,255',c2:X&&X.art&&X.art.c2})}
 hook('glFx',(o,X)=>elFx(o,X));
 // 투사체 꼬리: 날아가는 동안 조금씩 속성 입자를 흘린다
-hook('tick',dt=>{for(const q of projs){if(!q.X||!q.X.art||!q.X.key||q.X.bare)continue;   // 내공 없는 맨 화살·암기는 속성 꼬리 없이 (g_bare.js)
+hook('tick',dt=>{for(const q of projs){if(!q.X||!q.X.art||!q.X.key||q.X.bare||(typeof mhOn==='function'&&mhOn(q.X)))continue;   // 내공 없는 맨 화살·암기는 속성 꼬리 없이 (g_bare.js)
   q.elT=(q.elT||0)-dt;if(q.elT>0)continue;q.elT=.06;
   const el=artEl(q.X.art),E=EL_FX[el];if(!E)continue;const ps=[];
   for(const[k,m,c0]of E.parts){if(k==='crack'||k==='ripple')continue;const n=Math.max(1,Math.round(EL_FX_N.trail*m)),col=elCol(c0,q.X);
     for(let i=0;i<n;i++)ps.push({...elPart(k,{ox:(Math.random()-.5)*8,oy:-24+(Math.random()-.5)*8,gy:0,d:0}),col})}
   const L=Math.max(...ps.map(p=>p.L));fx.push({t:'el',el,glow:true,dim:1,x:q.x,y:q.y,ps,life:L,max:L,col:'255,255,255',c2:q.X.art.c2});fxPw(fx[fx.length-1],q.X,false)}
   // v215: 적의 무공 연사(초식)도 그 적 심법의 속성 꼬리를 흘린다 (foeX, g_life.js)
-  for(const q of eprojs){const X=q.X;if(!X||!X.el)continue;q.elT=(q.elT||0)-dt;if(q.elT>0)continue;q.elT=.08;const E=EL_FX[X.el];if(!E)continue;const ps=[];
+  for(const q of eprojs){const X=q.X;if(!X||!X.el||(typeof mhOn==='function'&&mhOn(X)))continue;q.elT=(q.elT||0)-dt;if(q.elT>0)continue;q.elT=.08;const E=EL_FX[X.el];if(!E)continue;const ps=[];
     for(const[k,m,c0]of E.parts){if(k==='crack'||k==='ripple')continue;const n=Math.max(1,Math.round(EL_FX_N.trail*m)),col=elCol(c0,X);
       for(let i=0;i<n;i++)ps.push({...elPart(k,{ox:(Math.random()-.5)*8,oy:-24+(Math.random()-.5)*8,gy:0,d:0}),col})}
     const L=Math.max(...ps.map(p=>p.L));fx.push({t:'el',el:X.el,glow:true,dim:1,x:q.x,y:q.y,ps,life:L,max:L,col:'255,255,255',c2:X.art.c2})}});

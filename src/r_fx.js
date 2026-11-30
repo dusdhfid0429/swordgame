@@ -192,6 +192,7 @@ function drawGlow2(f){
   else if(f.t==='brk')drawBrk(f);
   else if(f.t==='bt')drawBT(f);   // 화경 이후 병기 기운 (g_blade.js)
   else if(f.t==='el')drawEl(f);
+  else if(f.t==='mh')drawMh(f);   // 화산파 매화 꽃잎 (g_maehwa.js)
   else if(f.t==='dag')drawDag(f);   // 손에 쥔 비도 (g_amgi.js)   // 속성 재질 (r_elfx.js)
   else drawGlow(f);
   ctx.globalAlpha=1;
