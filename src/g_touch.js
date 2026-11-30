@@ -116,7 +116,7 @@ const NODEL={herb:'채집',ore:'채광',wood:'벌목',fish:'낚시',chest:'열�
 function ctxPick(){
   if(P.perch)return{l:'내려가기',fn:()=>perchDrop()};
   const t=nearestThing();
-  if(t){if(t.npc)return{l:'대화',fn:()=>openNpc(t.npc)};if(t.house)return{l:'집',fn:openHouse};if(t.spouse)return{l:'가족',fn:familyTalk};
+  if(t){if(t.npc)return{l:'대화',fn:()=>openNpc(t.npc)};if(t.house)return{l:REG===HOME_ID?'집':'들어가기',fn:openHouse};if(t.spouse)return{l:'가족',fn:familyTalk};
     if(t.plot)return{l:'농사',fn:()=>interact(t)};return{l:NODEL[t.node.t]||'행동',fn:()=>interact(t)}}
   const b=P.target&&P.target.hp>0&&P.target.d.beast&&P.target.d.tame&&dist(P.target,P)<3.2?P.target:null;
   if(b)return{l:'길들이기',fn:()=>tame(b)};

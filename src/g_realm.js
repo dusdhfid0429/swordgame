@@ -26,7 +26,7 @@ const inOwnSect=()=>!!(P.sect&&P.sect!=='own'&&sectRegs(P.sect).includes(REG));
 function pgPlace(){
   if(inOwnSect())return SECTS[P.sect].n+' 후산';
   if(inAcad())return acadOf(P.side).n+' 폐관실';   // 무관 (g_academy.js)
-  if(REG==='gaebong'&&G.house&&G.house.built&&dist(houseDoor(),P)<6)return'내 집';
+  if(G.house&&G.house.built&&(REG===HOME_ID||REG==='gaebong'&&dist(houseDoor(),P)<6))return'내 집';   // 집 안 (g_home.js)
   const R=REGIONS[REG];if(R&&R.lm&&R.lm.t==='m'&&P.y<=9.5)return R.name+' 정상';
   return null}
 const pgCost=()=>0;   // v248: 폐관에 활력은 들지 않는다. 벽은 화두로 채운 깨달음으로 깬다 (g_hwadu.js)
