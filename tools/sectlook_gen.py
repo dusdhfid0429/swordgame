@@ -219,14 +219,18 @@ FORT_SMALL = {"small": {"bs": [{"form": "loghall", "txt": 0}, {"form": "log"}, {
 
 # ---------------- 도관 (도가 대문파): 기본 틀(지금 배치) 위에 패루·태극 마당·향로·단약 화로, 문파마다 나무 ----------------
 import copy
-def dao_big(D, trees=(), extra=None):
+# 바닥 문양: 태극은 무당만 (사용자 2026-11-30). 다른 도문은 문파 특색 문양 (그림은 r_bform.js DECAL_DRAW)
+DAO_MARK = {"hwasan": "plum", "kunlun": "cloud", "kongtong": "bagua", "jeomchang": "sun", "cheongseong": "pine", "jongnam": "sword",
+            "hyeongsan": "cloud", "cheonsan": "snow", "taesan": "sun", "jeonjin": "stars", "gomyo": "moon", "seolsan": "snow",
+            "jangbaek": "pine", "mosan": "bagua", "nabu": "lotus", "haenam": "wave"}
+def dao_big(D, trees=(), extra=None, mark="bagua"):
     T = copy.deepcopy(D['SECTMAP']['tiers']['big']['maps'])
     hq, out, bk = T['hq'], T['outer'], T['back']
     for m in (hq, out, bk):
         m['builds'].append({"k": "dorm", "x": 19, "y": m['yard'][3], "w": 4, "h": 1, "form": "paifang", "pass": [20, 21]})
-    hq['decal'] = [[20.5, 14.5, "taiji", 3]]
+    hq['decal'] = [[20.5, 14.5, mark, 3]]
     hq['deco'] = pts("censer", (20, 9)) + pts("furnace", (15, 19), (25, 19)) + [[x, y, t] for t, (x, y) in zip(list(trees) * 4, ((9, 14), (31, 14), (9, 20), (31, 20)))]
-    out['decal'] = [[20.5, 17.5, "taiji", 2]]
+    out['decal'] = [[20.5, 17.5, mark, 2]]
     out['deco'] = pts("censer", (20, 12)) + grid("dummy", [13, 27], [14, 18]) + [[x, y, t] for t, (x, y) in zip(list(trees) * 4, ((8, 12), (32, 12), (8, 20), (32, 21)))]
     bk['deco'] = pts("furnace", (24, 8)) + [[x, y, t] for t, (x, y) in zip(list(trees) * 4, ((13, 14), (16, 15), (24, 15), (27, 6)))]
     if extra: extra(T)
@@ -243,7 +247,7 @@ def jongnam_x(T):
     out['builds'] = [b for b in out['builds'] if not (b['k'] == 'dorm' and b.get('form') != 'paifang') and b['k'] != 'kitchen'] + [
         B("simu", 9, 15, 5, 3, door=1, fl=1), B("gwan0", 13, 23, 5, 3, door=1), B("kitchen", 30, 20, 3, 2), B("dorm", 30, 24, 3, 2)]
     out['deco'] = pts("censer", (20, 10)) + grid("dummy", [14, 16, 24, 26], [13, 15, 17, 19]) + pts("rack", (13, 11), (27, 11)) + pts("pine", (8, 12), (32, 12), (32, 21))
-    out['decal'] = [[20.5, 16.5, "taiji", 2]]
+    out['decal'] = [[20.5, 16.5, "sword", 2]]
     bk['builds'] += [B("store", 31, 21, 3, 2, form="ruin"), B("pav", 9, 26, 2, 2, kind="pavilion")]
     bk['deco'] += pts("stone", (30, 24), (34, 22), (8, 29)) + pts("pine", (11, 29), (33, 19))
 JONGNAM_KINDS = {
@@ -286,8 +290,8 @@ def daeroe(D):
     return {"mid": T}
 
 # 도가 소문파: 패루·태극 마당·향로, 문파 나무
-def dao_small(tree, **o):
-    return {"small": dict({"gate": "paifang", "decal": [[20.5, 12.5, "taiji", 2]], "deco": pts("censer", (20, 10)) + pts("furnace", (15, 14)) + pts(tree, (13, 15), (27, 15), (13, 5), (27, 5))}, **o)}
+def dao_small(tree, mark="bagua", **o):
+    return {"small": dict({"gate": "paifang", "decal": [[20.5, 12.5, mark, 2]], "deco": pts("censer", (20, 10)) + pts("furnace", (15, 14)) + pts(tree, (13, 15), (27, 15), (13, 5), (27, 5))}, **o)}
 DAO_SMALL = {"hyeongsan": dao_small("maple"), "cheonsan": dao_small("pine"), "taesan": dao_small("pine", deco=pts("censer", (20, 10)) + pts("stone", (14, 13), (26, 13), (14, 5), (26, 5))),
              "jeonjin": dao_small("pine"), "gomyo": dao_small("maple"), "seolsan": dao_small("pine"), "jangbaek": dao_small("pine"),
              "mosan": dao_small("pine", deco=pts("furnace", (20, 10), (15, 14), (25, 14)) + pts("stone", (13, 5), (27, 5))), "nabu": dao_small("bamboo"), "haenam": dao_small("bamboo"),
@@ -305,11 +309,12 @@ for k, v in SMALL.items():
     L[k] = v
 L['fort'].update(FORT_SMALL)
 for k, t in DAO_TREES.items():
-    L[k] = dao_big(D, t, kongtong_x if k == 'kongtong' else jongnam_x if k == 'jongnam' else None)
+    L[k] = dao_big(D, t, kongtong_x if k == 'kongtong' else jongnam_x if k == 'jongnam' else None, DAO_MARK[k])
 D['SECTMAP']['kinds'].update(JONGNAM_KINDS)
 D['SECTMAP']['names']['jongnam'] = {"simu": "시무관", "gwan0": "현무관", "gwan1": "은하관", "gwan2": "유운관"}
 L['emei'] = emei(D); L['podal'] = podal(D); L['daeroe'] = daeroe(D)
 for k, v in DAO_SMALL.items():
+    if k in DAO_MARK: v['small']['decal'] = [[20.5, 12.5, DAO_MARK[k], 2]]
     L[k] = v
 L['buddha'] = {"titles": {"지객 장로": "지객승", "호법": "호법승", "장문 집사": "시자승", "장경각 서동": "사미승", "장경각 관리 제자": "장경각 지전", "수묘 제자": "탑원 사미", "의원": "약사승", "외원 집사": "원주승"}}
 for f in (namgung, moyong, paeng, jegal, dang, sama, hwangbo):

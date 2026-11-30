@@ -333,9 +333,50 @@ function drawProp(k,i,j){const r=rng(i*37+j*101+k.length),c=scr(i+.5,j+.5);
   case'torch':bfTorch(scr(i+.5,j+.5),1);{const p=scr(i+.5,j+.5);ctx.fillStyle='#5a544c';ctx.beginPath();ctx.ellipse(p[0],p[1],5,2.5,0,0,7);ctx.fill()}break;
   }}
 
-// ---- 바닥 무늬 (막지 않는다): 맵 c.decal [[x,y,종류,반지름]] — 태극 마당 ----
+// ---- 바닥 무늬 (막지 않는다): 맵 c.decal [[x,y,종류,반지름]] ----
+// 태극(taiji)은 무당파만 쓴다 (사용자 2026-11-30: 다른 도문 맵의 태극이 어색). 다른 도문은 문파마다 제 문양:
+//  plum 매화(화산)·sword 칠성검(종남)·cloud 구름(곤륜·형산)·bagua 팔괘(공동·모산)·sun 해(점창 사일·태산 일출)·pine 소나무(청성 송풍·장백)
+//  stars 북두칠성(전진 천강북두진)·moon 초승달(고묘)·snow 눈꽃(천산·설산)·lotus 연꽃(나부)·wave 물결(해남). 문파별 배정은 tools/sectlook_gen.py DAO_MARK
+const DECAL_INK='#2a2a2e',DECAL_STONE='#e8e2d2';
+function decalPetal(ctx,a,r0,r1,w){ctx.save();ctx.rotate(a);ctx.beginPath();ctx.moveTo(0,-r0);ctx.bezierCurveTo(w,-r0-(r1-r0)*.3,w*1.1,-r1,0,-r1);ctx.bezierCurveTo(-w*1.1,-r1,-w,-r0-(r1-r0)*.3,0,-r0);ctx.fill();ctx.restore()}
+const DECAL_DRAW={
+  taiji(ctx,R){ctx.fillStyle=DECAL_INK;ctx.beginPath();ctx.arc(0,0,R,-Math.PI/2,Math.PI/2);ctx.arc(0,R/2,R/2,Math.PI/2,-Math.PI/2,true);ctx.arc(0,-R/2,R/2,Math.PI/2,-Math.PI/2);ctx.fill();
+    ctx.fillStyle=DECAL_STONE;ctx.beginPath();ctx.arc(0,R/2,R/7,0,7);ctx.fill();ctx.fillStyle=DECAL_INK;ctx.beginPath();ctx.arc(0,-R/2,R/7,0,7);ctx.fill()},
+  plum(ctx,R){ctx.fillStyle='#b3455a';for(let q=0;q<5;q++){ctx.save();ctx.rotate(q/5*Math.PI*2);ctx.beginPath();ctx.arc(0,-R*.5,R*.36,0,7);ctx.fill();ctx.restore()}
+    ctx.fillStyle='#f3d7a0';ctx.beginPath();ctx.arc(0,0,R*.24,0,7);ctx.fill();ctx.strokeStyle='#7a2a38';ctx.lineWidth=2;
+    for(let q=0;q<10;q++){const a=q/10*Math.PI*2;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*R*.3,Math.sin(a)*R*.3);ctx.stroke();ctx.fillStyle='#7a2a38';ctx.beginPath();ctx.arc(Math.cos(a)*R*.32,Math.sin(a)*R*.32,2.5,0,7);ctx.fill()}},
+  sword(ctx,R){ctx.fillStyle=DECAL_INK;ctx.beginPath();ctx.moveTo(0,-R*.86);ctx.lineTo(R*.08,-R*.7);ctx.lineTo(R*.08,R*.3);ctx.lineTo(-R*.08,R*.3);ctx.lineTo(-R*.08,-R*.7);ctx.closePath();ctx.fill();
+    ctx.fillRect(-R*.3,R*.3,R*.6,R*.08);ctx.fillRect(-R*.05,R*.38,R*.1,R*.3);ctx.beginPath();ctx.arc(0,R*.74,R*.08,0,7);ctx.fill();
+    ctx.strokeStyle=DECAL_STONE;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-R*.7);ctx.lineTo(0,R*.26);ctx.stroke();
+    const st=[[-.62,-.38],[-.5,-.12],[-.6,.12],[-.42,.32],[.5,-.3],[.62,-.02],[.48,.24]];for(const[x,y]of st){ctx.beginPath();ctx.arc(x*R,y*R,R*.055,0,7);ctx.fill()}},
+  cloud(ctx,R){ctx.strokeStyle=DECAL_INK;ctx.lineCap='round';ctx.lineWidth=Math.max(3,R*.09);
+    const swirl=(x,y,r,d)=>{ctx.beginPath();for(let t=0;t<=1.0001;t+=.04){const a=d*(t*Math.PI*3.2)-Math.PI/2,rr=r*(1-t*.78);const px=x+Math.cos(a)*rr,py=y+Math.sin(a)*rr;t?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.stroke()};
+    swirl(-R*.36,-R*.08,R*.34,1);swirl(R*.36,-R*.08,R*.34,-1);swirl(0,R*.34,R*.3,1);
+    ctx.beginPath();ctx.moveTo(-R*.7,-R*.08);ctx.quadraticCurveTo(-R*.8,R*.4,-R*.3,R*.34);ctx.moveTo(R*.7,-R*.08);ctx.quadraticCurveTo(R*.8,R*.4,R*.3,R*.34);ctx.stroke();ctx.lineCap='butt'},
+  bagua(ctx,R){ctx.strokeStyle=DECAL_INK;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,R*.3,0,7);ctx.stroke();
+    ctx.fillStyle=DECAL_INK;ctx.beginPath();ctx.arc(0,0,R*.12,0,7);ctx.fill();
+    const tri=[[1,1,1],[1,1,0],[1,0,1],[1,0,0],[0,0,0],[0,0,1],[0,1,0],[0,1,1]],L=R*.34,h=R*.07;
+    for(let q=0;q<8;q++){ctx.save();ctx.rotate(q/8*Math.PI*2);for(let k=0;k<3;k++){const y=-R*(.48+k*.15);if(tri[q][k])ctx.fillRect(-L/2,y-h/2,L,h);else{ctx.fillRect(-L/2,y-h/2,L*.42,h);ctx.fillRect(L*.08,y-h/2,L*.42,h)}}ctx.restore()}},
+  sun(ctx,R){ctx.fillStyle='#a8742a';for(let q=0;q<12;q++)decalPetal(ctx,q/12*Math.PI*2,R*.42,R*.9,R*.1);
+    ctx.beginPath();ctx.arc(0,0,R*.4,0,7);ctx.fill();ctx.strokeStyle=DECAL_STONE;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,R*.28,0,7);ctx.stroke()},
+  pine(ctx,R){ctx.fillStyle=DECAL_INK;ctx.fillRect(-R*.06,R*.3,R*.12,R*.42);
+    for(let k=0;k<3;k++){const y=-R*.72+k*R*.34,w=R*(.28+k*.17);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y+R*.4);ctx.quadraticCurveTo(0,y+R*.3,-w,y+R*.4);ctx.closePath();ctx.fill()}},
+  stars(ctx,R){const st=[[-.62,-.42],[-.36,-.36],[-.14,-.18],[.08,-.02],[.16,.32],[.56,.38],[.62,.04]];
+    ctx.strokeStyle=DECAL_INK;ctx.lineWidth=2;ctx.beginPath();st.forEach(([x,y],i)=>i?ctx.lineTo(x*R,y*R):ctx.moveTo(x*R,y*R));ctx.lineTo(st[3][0]*R,st[3][1]*R);ctx.stroke();
+    ctx.fillStyle=DECAL_INK;for(const[x,y]of st){ctx.beginPath();for(let q=0;q<10;q++){const a=q/10*Math.PI*2-Math.PI/2,r=q%2?R*.05:R*.12;ctx.lineTo(x*R+Math.cos(a)*r,y*R+Math.sin(a)*r)}ctx.closePath();ctx.fill()}},
+  moon(ctx,R){ctx.fillStyle=DECAL_INK;ctx.beginPath();ctx.arc(0,0,R*.72,0,7);ctx.arc(R*.3,-R*.14,R*.6,0,7,true);ctx.fill('evenodd');
+    for(const[x,y,r]of[[.42,-.5,.05],[.58,.3,.04],[.2,.6,.035]]){ctx.beginPath();ctx.arc(x*R,y*R,r*R,0,7);ctx.fill()}},
+  snow(ctx,R){ctx.strokeStyle=DECAL_INK;ctx.lineCap='round';ctx.lineWidth=Math.max(2.5,R*.07);
+    for(let q=0;q<6;q++){ctx.save();ctx.rotate(q/6*Math.PI*2);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-R*.8);
+      for(const t of[.4,.62]){ctx.moveTo(0,-R*t);ctx.lineTo(R*.18,-R*(t+.16));ctx.moveTo(0,-R*t);ctx.lineTo(-R*.18,-R*(t+.16))}ctx.stroke();ctx.restore()}ctx.lineCap='butt'},
+  lotus(ctx,R){ctx.fillStyle='#5a6e5a';for(let q=0;q<8;q++)decalPetal(ctx,q/8*Math.PI*2+Math.PI/8,R*.2,R*.86,R*.2);
+    ctx.fillStyle=DECAL_STONE;for(let q=0;q<8;q++)decalPetal(ctx,q/8*Math.PI*2+Math.PI/8,R*.3,R*.7,R*.09);
+    ctx.fillStyle='#5a6e5a';ctx.beginPath();ctx.arc(0,0,R*.22,0,7);ctx.fill()},
+  wave(ctx,R){ctx.strokeStyle=DECAL_INK;ctx.lineWidth=Math.max(2.5,R*.07);
+    for(let row=0;row<3;row++){const y=-R*.4+row*R*.4;for(let k=-2;k<=2;k++){const x=k*R*.34+(row%2)*R*.17;if(Math.hypot(x,y)>R*.78)continue;
+      for(const rr of[.17,.1]){ctx.beginPath();ctx.arc(x,y,R*rr,Math.PI,0);ctx.stroke()}}}}
+};
 function drawDecals(){const R=REGION(),D=R.stage&&R.stage.decal||R.decal;if(!D||R.dead)return;for(const[x,y,k,rr=2]of D){const p=scr(x,y,typeof gH==='function'?gH(x,y):0);if(p[0]<-200||p[0]>W+200||p[1]<-120||p[1]>H+120)continue;
-  if(k==='taiji'){const R=rr*TW/2*.98,ry=R/2;ctx.save();ctx.translate(p[0],p[1]);ctx.scale(1,.5);ctx.globalAlpha=.85;
-    ctx.fillStyle='#e8e2d2';ctx.beginPath();ctx.arc(0,0,R,0,7);ctx.fill();ctx.fillStyle='#2a2a2e';ctx.beginPath();ctx.arc(0,0,R,-Math.PI/2,Math.PI/2);ctx.arc(0,R/2,R/2,Math.PI/2,-Math.PI/2,true);ctx.arc(0,-R/2,R/2,Math.PI/2,-Math.PI/2);ctx.fill();
-    ctx.fillStyle='#e8e2d2';ctx.beginPath();ctx.arc(0,R/2,R/7,0,7);ctx.fill();ctx.fillStyle='#2a2a2e';ctx.beginPath();ctx.arc(0,-R/2,R/7,0,7);ctx.fill();
-    ctx.strokeStyle='#5a5448';ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,R+3,0,7);ctx.stroke();ctx.lineWidth=2;for(let q=0;q<8;q++){const a=q/8*Math.PI*2;ctx.beginPath();ctx.moveTo(Math.cos(a)*(R+8),Math.sin(a)*(R+8));ctx.lineTo(Math.cos(a)*(R+18),Math.sin(a)*(R+18));ctx.stroke()}ctx.restore()}}}
+  const f=DECAL_DRAW[k];if(!f)continue;const r=rr*TW/2*.98;ctx.save();ctx.translate(p[0],p[1]);ctx.scale(1,.5);ctx.globalAlpha=.85;
+  ctx.fillStyle=DECAL_STONE;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();f(ctx,r);
+  ctx.strokeStyle='#5a5448';ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,r+3,0,7);ctx.stroke();ctx.lineWidth=2;for(let q=0;q<8;q++){const a=q/8*Math.PI*2;ctx.beginPath();ctx.moveTo(Math.cos(a)*(r+8),Math.sin(a)*(r+8));ctx.lineTo(Math.cos(a)*(r+18),Math.sin(a)*(r+18));ctx.stroke()}ctx.restore()}}
