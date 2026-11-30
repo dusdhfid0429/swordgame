@@ -257,6 +257,7 @@ function nearestThing(r=1.6){
   for(const n of nodes)if(n.t!=='chest'||!P.chest)consider({node:n},dist(n,P));
   for(const p of plots)consider({plot:p},Math.hypot(p.x+.5-P.x,p.y+.5-P.y));
   for(const n of npcsHere())consider({npc:n},dist(n,P)*.9);
+  if(typeof cvNearTalk==='function')for(const n of cvNearTalk())consider({npc:n},dist(n,P)*.9);   // 쉬는 표행의 표사
   if(REG==='gaebong'){
   if(G.house&&G.house.built){const h=houseDoor();consider({house:1},dist(h,P))}
   if(P.spouse&&G.house&&G.house.built){const s=spousePos();consider({spouse:1},dist(s,P))}}

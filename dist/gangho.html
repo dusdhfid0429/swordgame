@@ -2304,6 +2304,7 @@ function nearestThing(r=1.6){
   for(const n of nodes)if(n.t!=='chest'||!P.chest)consider({node:n},dist(n,P));
   for(const p of plots)consider({plot:p},Math.hypot(p.x+.5-P.x,p.y+.5-P.y));
   for(const n of npcsHere())consider({npc:n},dist(n,P)*.9);
+  if(typeof cvNearTalk==='function')for(const n of cvNearTalk())consider({npc:n},dist(n,P)*.9);   // 쉬는 표행의 표사
   if(REG==='gaebong'){
   if(G.house&&G.house.built){const h=houseDoor();consider({house:1},dist(h,P))}
   if(P.spouse&&G.house&&G.house.built){const s=spousePos();consider({spouse:1},dist(s,P))}}
@@ -10120,7 +10121,13 @@ function cvRestMode(cv){if((cv.q&&!cv.q.hired)||cv.raiding||cv.robbed||cv.hate)r
 const cvTalkers=cv=>cv.mem.filter(m=>m.hp>0&&m.cvRole!=='cart').slice(0,3);
 function cvTalkTap(e){const cv=e&&e.cv;if(!cv||e.cvRole==='cart'||cv.robbed)return false;
   if(!cv.rest){addText(e.x,e.y,'길을 재촉하는 중','#e8dcc0');return true}
-  const n={id:'cvtalk',cvm:e,n:e.name,x:e.x,y:e.y};if(dist(e,P)<1.9)openNpc(n);else{P.talk=n;P.path=findPath(Math.floor(P.x),Math.floor(P.y),Math.floor(e.x),Math.floor(e.y))}return true}
+  const n=cvTalkNpc(e);if(dist(e,P)<1.9)openNpc(n);else{P.talk=n;P.path=findPath(Math.floor(P.x),Math.floor(P.y),Math.floor(e.x),Math.floor(e.y))}return true}
+
+const CV_TALKN=new WeakMap();   // 몹 객체에 붙이지 않는다 (저장·맵 기억 때 순환 참조가 생기지 않게)
+function cvTalkNpc(e){let n=CV_TALKN.get(e);if(!n){n={id:'cvtalk',cvm:e,n:e.name};CV_TALKN.set(e,n)}n.x=e.x;n.y=e.y;return n}
+
+
+function cvNearTalk(){const L=[];if(typeof CVS==='undefined')return L;for(const cv of CVS)if(cv.rest&&!cv.robbed)for(const m of cvTalkers(cv))L.push(cvTalkNpc(m));return L}
 function cvTalkLine(e){const cv=e.cv,key='cv:'+cv.name+':'+e.name;
   const g=typeof gycRumorFor==='function'&&Math.random()<.7?gycRumorFor(CARV.rest.boost,key):null;if(g){gyclHearRumor(g);return g.txt}
   const t=Math.random()<.5&&cvRumor();return t||CARV.rest.talk[Math.floor(Math.random()*CARV.rest.talk.length)]}
