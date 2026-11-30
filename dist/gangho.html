@@ -2648,6 +2648,7 @@ function pArts(){
   return `<div class="row2"><span class="note">익힌 무공 ${capArts().length}/${artCap()} · 오성 ${P.wis}</span>${B('mode',P.mode==='auto'?'자동초식 → 수동':'수동초식 → 자동')}</div>
     ${wtabs('arts',[['무공',`${list}
     ${gyNote()}
+    ${typeof mkGuideHtml==='function'?mkGuideHtml():''}
     ${typeof gsHtml==='function'?gsHtml():''}`],['심법·보법',`${simArtsHtml()}
     ${ggArtsHtml()}
     ${bobArtsHtml()}
@@ -5655,7 +5656,9 @@ function realmCard(c){const ri=realmIdx(),r=ri+1,top=r>=RANKS.length,wall=atWall
 
 
 
-const MK_N=5,MK_TOP=3,MK_MAST=100,MK_REALM=5;   // 재료 수, 창안으로 닿는 최고 등급(절정), 재료 숙련(100), 경지(화경)
+const MK_N=5,MK_TOP=3,MK_MAST=100,MK_REALM=5;   // 재료 수, 창안으로 닿는 최고 등급(절정), 재료 숙련(100), 가장 높은 경지 조건(화경)
+
+const MK_REALMS=[2,4,MK_REALM];
 const MK_GYW=[0,1,.7,.45];   // 기연에서 만날 확률 = GY_P × 등급 가중(중승 1, 상승 .7, 절정 .45)
 const MK_PRE={금:['파천','벽력','금강','섬광'],목:['청풍','유성','송학','춘뢰'],수:['한월','유수','창해','빙백'],화:['열양','적염','화룡','삼매'],토:['태산','반석','후토','황룡']};
 const MK_SUF={검:'검법',도:'도법',창:'창법',봉:'봉법',권:'권법',궁:'궁술',암:'암기술',예:'예도법'};
@@ -5690,7 +5693,7 @@ function mkGroups(){const by={};
     if(need>MK_SUB)continue;const subs=need>0?mkSubs(cls,g).filter(x=>!ids.includes(x.art)).slice(0,need):[];if(subs.length<need)continue;out.push({cls,g,ids,subs})}
   return out}
 const mkSrcN=grp=>[...grp.ids.map(i=>ARTS[i].n),...(grp.subs||[]).map(x=>x.pc?pcName(x):ARTS[x.art].n+(x.it?' 완본':''))];
-const mkCost=g=>100+60*g,mkYears=g=>2+g,mkRealm=g=>MK_REALM;
+const mkCost=g=>100+60*g,mkYears=g=>2+g,mkRealm=g=>MK_REALMS[Math.min(g,MK_REALMS.length-1)];
 
 const mkYrs=g=>{const f=mkYears(g);return typeof pgwGap==='function'?Math.min(f,pgwGap()):f};
 function mkChance(g){let c=.85;if(hobeop())c+=.1;if(realmIdx()>mkRealm(g))c+=.05;return Math.min(.95,c)}
@@ -16190,7 +16193,7 @@ const pgwYrTxt=y=>{const m=Math.round(y*12);return m<12?`${Math.max(1,m)}달`:m%
 function pgwWhy(){if(!P)return'';if(inCombat())return'싸움 중';if(G.duel)return'비무 중';if(!pgPlace())return'문파·내 집·산 정상에서만';return''}
 
 function pgwRow(){const why=pgwWhy();
-  return `<div class="trow"><div class="tname"><b>폐관</b><small>${pgPlace()||'문파·내 집·산 정상'} · 깊은 수련 · 심마 시련 · 화두 참구 · 참오·창안</small></div>
+  return `<div class="trow"><div class="tname"><b>폐관</b><small>${pgPlace()||'문파·내 집·산 정상'} · 깊은 수련 · 심마 시련 · 화두 참구 · 참오·창안${typeof mkReady==='function'&&mkReady()?' · <b class="gold">창안 가능</b>':''}</small></div>
     <button type="button" class="btn tbtn" data-tr="pgw"${why||trnBusy?' disabled':''}>${why||'폐관 들기'}</button></div>`}
 function pgwOpen(v='home'){if(!P||!playing)return;const why=pgwWhy();if(why){log(`폐관에 들 수 없습니다: ${why}.`,'info');return}pgwView=v;pgwLast=null;openPanel('npc',{id:'pgw',n:'폐관'})}
 
@@ -16260,7 +16263,7 @@ function chamoHtml(){const g=typeof mkGroups==='function'?mkGroups():[],books=P.
     return `<div class="it"><div><b>무공 창안</b> <small class="num gold">${AGR[gr]} → ${AGR[gr+1]}</small><span>${CLASS[cls].n} · ${mkSrcN({ids,subs}).join('·')}를 잊고 심득을 모은다 · ${pgwYrTxt(y)}${y<mkYears(gr)-1e-6?` (다음 일 앞까지라 ${pgwYrTxt(mkYears(gr))}에서 줄었다)`:''} · 성공 ${Math.round(mkChance(gr)*100)}%</span></div><div class="ib">${B(`pgwmk:${cls}:${gr}`,why||`창안 · 활력 ${mkCost(gr)}`,{d:!!why||!!trnBusy,pri:!why})}</div></div>`}).join('');
   const bk=books.map(it=>{const a=ARTS[it.art];return `<div class="it"><div><b>${esc(it.name||a.n)}</b><span>${AGR[Math.min(3,a.grade||0)]} · ${chOpts(it).map(o=>o.n).join('·')}</span></div><div class="ib">${chOpts(it).map(o=>B(`chdo:${it.id}:${o.k}`,o.n,{d:!!o.why,t:o.why||o.d})).join(' ')}</div></div>`}).join('');
   return `<p class="note">${esc(PGW.chamo.d)}</p>
-    <div class="card"><h4>무공 창안 <small class="dim">세월이 흐른다</small></h4>${mk?`<div class="list">${mk}</div>`:`<p class="note">같은 병기·같은 등급의 숙련 100 무공 다섯(또는 완본·창안 조각으로 둘까지 대신)을 모으면 창안할 수 있다.</p>`}</div>
+    <div class="card"><h4>무공 창안 <small class="dim">세월이 흐른다</small></h4>${mk?`<div class="list">${mk}</div>`:`<p class="note">같은 병기·같은 등급의 숙련 100 무공 다섯(또는 완본·창안 조각으로 둘까지 대신)을 모으면 창안할 수 있다. 지금 진척:</p>${typeof mkPlanHtml==='function'?mkPlanHtml(3):''}${typeof mkChecks==='function'?mkChecks():''}`}</div>
     <div class="card"><h4>참오 <small class="dim">세월이 흐르지 않는다</small></h4>${bk?`<div class="list">${bk}</div>`:'<p class="note">행낭에 참오할 무공서가 없다.</p>'}</div>`}
 function mkGoPg(cls,g){if(pgwWhy())return;closePanels();if(typeof startTrain==='function')startTrain(`mk:${cls}:${g}`)}
 
@@ -16283,6 +16286,61 @@ hook('sectAct',c=>{const a=c.a;if(!/^pgw/.test(a))return;c.done=true;c.r=true;
   else if(a==='pgwshim'){shimGo();c.r=false}
   else if(a==='pgwhwa')hwaGo(c.x);
   else if(a==='pgwmk'){mkGoPg(c.x,+c.y);c.r=false}});
+
+
+
+
+
+
+
+
+const mkSrcOk=a=>!!a&&!a.base&&!a.gy&&(a.grade||0)<MK_TOP;
+
+function mkPlan(){const by={};
+  for(const id of learnedArts()){const a=ARTS[id],s=A(id);if(!mkSrcOk(a)||!s)continue;const k=a.cls+':'+(a.grade||0);
+    const o=by[k]=by[k]||{cls:a.cls,g:a.grade||0,done:[],doing:[]};(s.p>=MK_MAST?o.done:o.doing).push(id)}
+  const L=Object.values(by);
+  for(const o of L){o.subs=Math.min(MK_SUB,mkSubs(o.cls,o.g).filter(x=>{const id=/** @type {any} */(x).art;return !o.done.includes(id)&&!o.doing.includes(id)}).length);
+    o.have=Math.min(MK_N,o.done.length+Math.min(o.subs,Math.max(0,MK_N-o.done.length)));
+    o.ready=mkGroups().some(q=>q.cls===o.cls&&q.g===o.g)}
+  return L.sort((x,y)=>(y.ready-x.ready)||(y.have-x.have)||(y.done.length+y.doing.length-x.done.length-x.doing.length)||(y.g-x.g))}
+const mkGrpN=o=>`${CLASS[o.cls].n} ${AGR[o.g]}`;
+function mkPlanRow(o){const pct=Math.round(o.have/MK_N*100),need=MK_N-o.have;
+  const tail=o.ready?`<b class="good">다섯이 갖춰졌다 → ${AGR[o.g+1]} 무공</b>`
+    :`숙련 100 ${o.done.length}/${MK_N}${o.doing.length?` · 익히는 중 ${o.doing.map(i=>`${ARTS[i].n} ${Math.floor(A(i).p)}`).join(', ')}`:''}${o.subs?` · 대신 ${o.subs}`:''}${need>o.doing.length?` · ${need-o.doing.length}개 더 배워야`:''}`;
+  return `<div class="it"><div><b>${mkGrpN(o)}</b> <small class="num gold">${o.have}/${MK_N}</small><span>${tail}</span><div class="mbar"><i style="width:${pct}%"></i></div></div><div class="ib"></div></div>`}
+function mkPlanHtml(n=3){const L=mkPlan().slice(0,n);
+  return L.length?`<div class="list">${L.map(mkPlanRow).join('')}</div>`
+    :`<p class="note">아직 재료가 될 무공이 없다. 기본 무공·기연 무공은 재료가 되지 않는다. 문파·은거기인·비급으로 같은 병기 무공을 배워 숙련 100까지 올린다.</p>`}
+
+function mkChecks(){const L=mkPlan(),best=L[0],g=best?best.g:0,place=pgPlace(),ok=(on,n,d)=>`<li>${on?'<b class="good">●</b>':'<span class="dim">○</span>'} <b>${n}</b> ${d}</li>`;
+  return `<ul class="blist">${[
+    ok(best&&best.ready,'재료',best?`${mkGrpN(best)} ${best.have}/${MK_N}`:`같은 병기·같은 등급 무공 ${MK_N}개를 숙련 ${MK_MAST}까지`),
+    ok(realmIdx()>=mkRealm(g),'경지',`${rk(mkRealm(g))} 이상 (지금 ${rk(realmIdx())})`),
+    ok(P.vit>=mkCost(g),'활력',`${mkCost(g)} (지금 ${P.vit})`),
+    ok(!!place,'장소',place?`${place}에 있다`:'내 문파 후산·내 집·산 정상·무관 폐관실')].join('')}</ul>`}
+const mkReady=()=>mkGroups().length>0;
+
+function mkGuideHtml(){if(!P||!mkPlan().length&&!(typeof openOf==='function'&&openOf('mk')))return'';
+  const rdy=mkReady(),place=pgPlace(),why=rdy?mkWhy(mkGroups()[0].g):'';
+  const btn=rdy&&place?B('mkgo','폐관에서 창안',{pri:!why}):'';
+  return `<div class="card" id="mkguide"><h4>무공 창안 <small class="dim">무공 다섯으로 한 단계 높은 무공을 만든다</small></h4>
+    ${chip('① 같은 병기·등급 다섯 숙련 100')} ${chip('② 경지 '+MK_REALMS.map((r,g)=>AGR[g]+' '+rk(r)).join('·'))} ${chip('③ 폐관 → 참오·창안')}
+    ${mkChecks()}
+    ${rdy?(place?`<div class="row2"><span class="note">${why?`<span class="bad">${why}</span>`:'수련 창 → 폐관 들기 → 참오·창안에서 시작한다.'}</span>${btn}</div>`
+      :`<p class="note gold">재료가 갖춰졌다. 내 문파 후산·내 집·산 정상으로 가서 수련 창의 '폐관 들기' → '참오·창안'을 고른다.</p>`):''}
+    ${fold('mkplan','재료 진척 · 대신할 수 있는 것',`${mkPlanHtml(4)}${briefList([['대신','다섯 가운데 '+MK_SUB+'자리까지는 다른 병기 같은 등급의 완본, 초식을 다 익힌 다른 병기 무공, 창안 조각으로 채울 수 있다.'],['잃는 것','재료 무공 다섯은 잊는다. 세월 '+mkYears(0)+'~'+mkYears(2)+'년이 흐르고(다음 정세 사건 앞까지만), 실패하면 재료는 남고 경맥을 다친다.']])}`)}</div>`}
+hook('sectAct',c=>{if(c.a!=='mkgo')return;c.done=true;c.r=true;pgwOpen('chamo')});
+
+let mkSeenT=0;
+hook('tick',dt=>{if(!P||!playing||(mkSeenT-=dt)>0)return;mkSeenT=2;P.mkSeen=P.mkSeen||{};
+  for(const q of mkGroups()){const k=q.cls+':'+q.g;if(P.mkSeen[k])continue;P.mkSeen[k]=1;
+    const ok=realmIdx()>=mkRealm(q.g);
+    log(`무공 창안 재료가 갖춰졌다: ${CLASS[q.cls].n} ${AGR[q.g]} 다섯. ${ok?'문파 후산·내 집·산 정상에서 수련 창 → 폐관 들기 → 참오·창안.':`${rk(mkRealm(q.g))}에 오르면 폐관에서 창안할 수 있다.`} (무공 창 '무공 창안' 칸)`,'xp');
+    if(ok)showBanner('무공 창안 가능',`${CLASS[q.cls].n} ${AGR[q.g]} 다섯 → ${AGR[q.g+1]} 무공`)}});
+
+{const t0=todoOf;todoOf=p=>{if(p==='arts'&&P&&mkReady()&&realmIdx()>=mkRealm(mkGroups()[0].g)&&!(typeof acadOn==='function'&&acadOn())){const pl=pgPlace();
+  return pl?{t:'무공 창안 재료가 갖춰졌다. 폐관에 들어 새 무공을 만든다.',b:['mkgo','폐관에서 창안']}:{t:'무공 창안 재료가 갖춰졌다. 내 문파 후산·내 집·산 정상에서 폐관에 든다.'}}return t0(p)}}
 
 
 

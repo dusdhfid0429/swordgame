@@ -9,7 +9,9 @@
 // - 등록(사용자 2026-10-12): 문파 제자가 창안하면 그 문파 무공 목록에 들어가(제자·무인이 쓰고 총관이 비급을 판다), 무소속이면 등급별 확률로 기연에서 만나는 무공이 된다.
 //   이름만 다르고 구성(초식 출처·필살기)이 같은 무공이 이미 등록돼 있으면 새것이 그 자리를 갈음한다(옛것은 익힌 사람에게만 남는다).
 // 설계: docs/세력_문파_설계.md 23장. 테스트: tests/t46_create.js
-const MK_N=5,MK_TOP=3,MK_MAST=100,MK_REALM=5;   // 재료 수, 창안으로 닿는 최고 등급(절정), 재료 숙련(100), 경지(화경)
+const MK_N=5,MK_TOP=3,MK_MAST=100,MK_REALM=5;   // 재료 수, 창안으로 닿는 최고 등급(절정), 재료 숙련(100), 가장 높은 경지 조건(화경)
+// 동훈님 2026-11-30 (결정 카드 '등급마다 다르게'): 재료 등급마다 경지 조건이 다르다. 하승→중승 일류, 중승→상승 초절정(사용자 정정), 상승→절정 화경
+const MK_REALMS=[2,4,MK_REALM];
 const MK_GYW=[0,1,.7,.45];   // 기연에서 만날 확률 = GY_P × 등급 가중(중승 1, 상승 .7, 절정 .45)
 const MK_PRE={금:['파천','벽력','금강','섬광'],목:['청풍','유성','송학','춘뢰'],수:['한월','유수','창해','빙백'],화:['열양','적염','화룡','삼매'],토:['태산','반석','후토','황룡']};
 const MK_SUF={검:'검법',도:'도법',창:'창법',봉:'봉법',권:'권법',궁:'궁술',암:'암기술',예:'예도법'};
@@ -44,7 +46,7 @@ function mkGroups(){const by={};
     if(need>MK_SUB)continue;const subs=need>0?mkSubs(cls,g).filter(x=>!ids.includes(x.art)).slice(0,need):[];if(subs.length<need)continue;out.push({cls,g,ids,subs})}
   return out}
 const mkSrcN=grp=>[...grp.ids.map(i=>ARTS[i].n),...(grp.subs||[]).map(x=>x.pc?pcName(x):ARTS[x.art].n+(x.it?' 완본':''))];
-const mkCost=g=>100+60*g,mkYears=g=>2+g,mkRealm=g=>MK_REALM;
+const mkCost=g=>100+60*g,mkYears=g=>2+g,mkRealm=g=>MK_REALMS[Math.min(g,MK_REALMS.length-1)];
 // v296 (사용자 2026-11-30): 창안은 폐관의 '참오·창안'에서 한다. 세월을 쓰되 다음 정세 사건·마디 앞까지만 (모자라면 그만큼 줄인다, g_pgw.js pgwGap)
 const mkYrs=g=>{const f=mkYears(g);return typeof pgwGap==='function'?Math.min(f,pgwGap()):f};
 function mkChance(g){let c=.85;if(hobeop())c+=.1;if(realmIdx()>mkRealm(g))c+=.05;return Math.min(.95,c)}
