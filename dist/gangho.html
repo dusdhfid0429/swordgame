@@ -5656,7 +5656,9 @@ function realmCard(c){const ri=realmIdx(),r=ri+1,top=r>=RANKS.length,wall=atWall
 
 
 
-const MK_N=5,MK_TOP=3,MK_MAST=100,MK_REALM=5;   // 재료 수, 창안으로 닿는 최고 등급(절정), 재료 숙련(100), 경지(화경)
+const MK_N=5,MK_TOP=3,MK_MAST=100,MK_REALM=5;   // 재료 수, 창안으로 닿는 최고 등급(절정), 재료 숙련(100), 가장 높은 경지 조건(화경)
+
+const MK_REALMS=[2,4,MK_REALM];
 const MK_GYW=[0,1,.7,.45];   // 기연에서 만날 확률 = GY_P × 등급 가중(중승 1, 상승 .7, 절정 .45)
 const MK_PRE={금:['파천','벽력','금강','섬광'],목:['청풍','유성','송학','춘뢰'],수:['한월','유수','창해','빙백'],화:['열양','적염','화룡','삼매'],토:['태산','반석','후토','황룡']};
 const MK_SUF={검:'검법',도:'도법',창:'창법',봉:'봉법',권:'권법',궁:'궁술',암:'암기술',예:'예도법'};
@@ -5691,7 +5693,7 @@ function mkGroups(){const by={};
     if(need>MK_SUB)continue;const subs=need>0?mkSubs(cls,g).filter(x=>!ids.includes(x.art)).slice(0,need):[];if(subs.length<need)continue;out.push({cls,g,ids,subs})}
   return out}
 const mkSrcN=grp=>[...grp.ids.map(i=>ARTS[i].n),...(grp.subs||[]).map(x=>x.pc?pcName(x):ARTS[x.art].n+(x.it?' 완본':''))];
-const mkCost=g=>100+60*g,mkYears=g=>2+g,mkRealm=g=>MK_REALM;
+const mkCost=g=>100+60*g,mkYears=g=>2+g,mkRealm=g=>MK_REALMS[Math.min(g,MK_REALMS.length-1)];
 
 const mkYrs=g=>{const f=mkYears(g);return typeof pgwGap==='function'?Math.min(f,pgwGap()):f};
 function mkChance(g){let c=.85;if(hobeop())c+=.1;if(realmIdx()>mkRealm(g))c+=.05;return Math.min(.95,c)}
@@ -16309,7 +16311,7 @@ function mkGuideHtml(){if(!P||!mkPlan().length&&!(typeof openOf==='function'&&op
   const rdy=mkReady(),place=pgPlace(),why=rdy?mkWhy(mkGroups()[0].g):'';
   const btn=rdy&&place?B('mkgo','폐관에서 창안',{pri:!why}):'';
   return `<div class="card" id="mkguide"><h4>무공 창안 <small class="dim">무공 다섯으로 한 단계 높은 무공을 만든다</small></h4>
-    ${chip('① 같은 병기·등급 다섯 숙련 100')} ${chip('② '+rk(MK_REALM)+' 경지')} ${chip('③ 폐관 → 참오·창안')}
+    ${chip('① 같은 병기·등급 다섯 숙련 100')} ${chip('② 경지 '+MK_REALMS.map((r,g)=>AGR[g]+' '+rk(r)).join('·'))} ${chip('③ 폐관 → 참오·창안')}
     ${mkChecks()}
     ${rdy?(place?`<div class="row2"><span class="note">${why?`<span class="bad">${why}</span>`:'수련 창 → 폐관 들기 → 참오·창안에서 시작한다.'}</span>${btn}</div>`
       :`<p class="note gold">재료가 갖춰졌다. 내 문파 후산·내 집·산 정상으로 가서 수련 창의 '폐관 들기' → '참오·창안'을 고른다.</p>`):''}

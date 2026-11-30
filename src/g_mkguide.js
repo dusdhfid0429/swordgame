@@ -36,7 +36,7 @@ function mkGuideHtml(){if(!P||!mkPlan().length&&!(typeof openOf==='function'&&op
   const rdy=mkReady(),place=pgPlace(),why=rdy?mkWhy(mkGroups()[0].g):'';
   const btn=rdy&&place?B('mkgo','폐관에서 창안',{pri:!why}):'';
   return `<div class="card" id="mkguide"><h4>무공 창안 <small class="dim">무공 다섯으로 한 단계 높은 무공을 만든다</small></h4>
-    ${chip('① 같은 병기·등급 다섯 숙련 100')} ${chip('② '+rk(MK_REALM)+' 경지')} ${chip('③ 폐관 → 참오·창안')}
+    ${chip('① 같은 병기·등급 다섯 숙련 100')} ${chip('② 경지 '+MK_REALMS.map((r,g)=>AGR[g]+' '+rk(r)).join('·'))} ${chip('③ 폐관 → 참오·창안')}
     ${mkChecks()}
     ${rdy?(place?`<div class="row2"><span class="note">${why?`<span class="bad">${why}</span>`:'수련 창 → 폐관 들기 → 참오·창안에서 시작한다.'}</span>${btn}</div>`
       :`<p class="note gold">재료가 갖춰졌다. 내 문파 후산·내 집·산 정상으로 가서 수련 창의 '폐관 들기' → '참오·창안'을 고른다.</p>`):''}
