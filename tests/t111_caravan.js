@@ -98,7 +98,8 @@ const cv=cvSpawn('sang');damage(cv.cart,1,0,0,P);damage(cv.cart,1e6,0,0,P);
   const r15=await p.evaluate(()=>{P.quests=[{...QUESTS.find(q=>q.kind==='escort'),have:0}];runHooks('tick',.05);const q=P.quests[0];return{reg:q.reg,dg:q.dg,txt:questWhere(q)}});
   ok(`의뢰판 호위: ${r15.reg}`,r15.reg==='pv_henan'&&r15.txt.includes('하남'));
   // 11. 성 지도에서 시간이 지나면 행렬이 저절로 지나간다
-  const r16=await p.evaluate(()=>{P.quests=[];enterRegion('pv_henan',24.5,24.5);mobs=[];cvT=0;const rnd=Math.random;let n=0;for(let t=0;t<6&&!CVS.length;t++){cvT=0;runHooks('tick',.05)}n=CVS.length;return n});
+  const r16=await p.evaluate(()=>{P.quests=[];enterRegion('pv_henan',24.5,24.5);mobs=[];cvT=0;let n=0;const ch=CARV.spawn.chance;CARV.spawn.chance=1;   // 2026-11-30: 나올 확률(0.6)에 6번이라 CI에서 가끔 0 → 확률만 1로 두고 저절로 나오는지 본다
+    try{for(let t=0;t<6&&!CVS.length;t++){cvT=0;runHooks('tick',.05)}}finally{CARV.spawn.chance=ch}n=CVS.length;return n});
   ok(`성 지도에 행렬이 저절로 나타남 (${r16})`,r16===1);
   await p.waitForTimeout(400);await p.screenshot({path:shot('t111_caravan')});
   console.log(errs.length?'ERRORS\n'+errs.join('\n'):'no console errors');await b.close();
