@@ -56,19 +56,19 @@ function pgRow(){if(!atWall())return'';const why=pgWhy(),r=realmIdx()+1,pill=(P.
 function pgStart(k){
   if(trnBusy||P.hp<=0)return;const why=pgWhy();if(why){log(`폐관수련을 할 수 없습니다: ${why}.`,'info');return}
   P.path=null;P.target=null;P.medit=false;P.chan=null;P.qiTraining=true;
-  log(`${pgPlace()}에서 문을 걸어 잠그고 폐관에 들었습니다.`,'sys');trnBusy={k,t:0,dur:TRN_DUR[k]};renderTrain()}
+  log(`${pgPlace()}에서 문을 걸어 잠그고 폐관에 들었습니다.`,'sys');trnBusy={k,t:0,dur:TRN_DUR[k]};if(typeof progPgStart==='function')progPgStart();renderTrain()}
 // 폐관을 마친다: 세월이 흐르고, 벽을 깨거나 주화입마에 빠진다
 // v241: 폐관이 끝나는 동안(세월이 흐르며 뜨는 정세 배너 포함) 알림을 붙잡는다. 벽을 깼으면 돌파 연출이 끝난 뒤 한 장으로, 아니면 바로 내보낸다
 function pgFinish(pill){if(typeof brkHoldBegin==='function')brkHoldBegin();try{pgFinish0(pill)}finally{if(typeof BRKS!=='undefined'&&!BRKS)brkHoldFlush(false)}}
 function pgFinish0(pill){P.qiTraining=false;const why=pgWhy();if(why){log(`폐관수련이 끊겼습니다: ${why}.`,'info');return}
   const r=realmIdx()+1,ch=pgChance(pill),yrs=pgYears(),soft=!!pill||hobeop();if(pill)P.mats.소환단--;P.hob=0;
   if(!passYears(yrs))return;
-  if(Math.random()<ch){P.realm=r;P.wallN=null;recalc();P.qi=P.maxQi;P.hp=P.maxHp;const bf=brkFx(r);if(!bf)fx.push({t:'lvl',x:P.x,y:P.y,z:P.z||0,life:2});shake=Math.max(shake,.25);   // 경지마다 다른 돌파 연출 (r_fx.js, v163)
+  if((typeof srnd==='function'?srnd():Math.random())<ch){P.realm=r;P.wallN=null;recalc();P.qi=P.maxQi;P.hp=P.maxHp;const bf=brkFx(r);if(!bf)fx.push({t:'lvl',x:P.x,y:P.y,z:P.z||0,life:2});shake=Math.max(shake,.25);   // 경지마다 다른 돌파 연출 (r_fx.js, v163)
     log(`${yrs}년의 폐관 끝에 벽을 깨고 ${rk(r)}의 경지에 올랐습니다.`,'xp');if(bf)log(bf.d,'xp');showBanner('벽을 깨다',`${rk(r)}의 경지${bf?' · '+bf.n:''}`);
     feat(`폐관수련으로 ${rk(r)}의 경지에 올랐다`);P.hw=null;wallCheck();realmGain(r);if(typeof talmaGain==='function')talmaGain(r);runHooks('pgDone',true);return}
   qiDeviation(r,soft);if(typeof talmaFail==='function')talmaFail(r);runHooks('pgDone',false)}   // pgDone: 폐관을 마친 뒤 (붙든 떨어지든, g_suryeon.js)
 // 주화입마: 가벼우면 내공 일부를 잃고 경맥이 상한다. 무거우면 기본기도 깎인다. 초절정 이상의 벽에서는 목숨을 잃을 수도 있다.
-function qiDeviation(r,soft){const roll=Math.random(),death=r>=4&&!soft?.05:0;   // v248: 호법이 지키거나 소환단을 먹었으면 죽지 않고 가볍게 끝난다
+function qiDeviation(r,soft){const roll=typeof srnd==='function'?srnd():Math.random(),death=r>=4&&!soft?.05:0;   // v248: 호법이 지키거나 소환단을 먹었으면 죽지 않고 가볍게 끝난다
  fx.push({t:'ring',x:P.x,y:P.y,life:.6,max:.6,col:'220,60,60'});shake=Math.max(shake,.3);
   if(roll<death){log('기혈이 역류하여 주화입마에 빠졌습니다. 심맥이 끊어졌습니다.','dmg');feat(`${rk(r)}의 벽 앞에서 주화입마로 쓰러졌다`);die('주화입마');return}
   // 무거운 주화입마의 몫: 기본 30%(죽음 몫 포함), 마공 45%·사공 35%·도가 20% (죽음을 뺀 나머지 중)

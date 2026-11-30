@@ -22,7 +22,7 @@ let qtrackKey='';
 $('qtrack').addEventListener('click',e=>{if(!playing||!P)return;if(e.target.closest('[data-iny]')){openPanel('npc',{id:'iny',n:'인연'});return}if(e.target.closest('[data-md]')){mdOpen();return}openPanel(e.target.closest('[data-story]')?'story':'quest')});   // v220: 인연·세월 넘기기 줄 (g_madi.js)
 function questTrack(){const el=$('qtrack');if(!el)return;const qs=P.quests||[];
   const rows=qs.map(q=>{const pr=questProg(q),have=pr.have,done=pr.done,g=qGoal(q),what=q.kind==='kill'?g.plain+' 처치':g.plain+' '+g.v;return{n:q.n,s:`${q.n.includes(what)?'':what+' '}<b>${have}/${q.cnt}</b>`,done}});
-  const ac=acadTrackHtml()+(typeof sryTrackHtml==='function'?sryTrackHtml():'')+(typeof sabuTrackHtml==='function'?sabuTrackHtml():'')+(typeof imkTrackHtml==='function'?imkTrackHtml():'')+(typeof hwTrackHtml==='function'?hwTrackHtml():''),md=typeof mdTrackHtml==='function'?mdTrackHtml():'';   // 무관 과제 (g_academy.js)
+  const ac=acadTrackHtml()+(typeof sryTrackHtml==='function'?sryTrackHtml():'')+(typeof sabuTrackHtml==='function'?sabuTrackHtml():'')+(typeof imkTrackHtml==='function'?imkTrackHtml():'')+(typeof hwTrackHtml==='function'?hwTrackHtml():'')+(typeof pevTrackHtml==='function'?pevTrackHtml():''),md=typeof mdTrackHtml==='function'?mdTrackHtml():'';   // 무관 과제 (g_academy.js)
   // v149: 정세(사건 선택·정세 임무)는 맨 위, 남은 시간과 함께. 정세 임무는 아래 일반 임무 줄에서 뺀다
   const sr=typeof storyRows==='function'?storyRows():[],sq=new Set(sr.map(r=>r.q).filter(Boolean)),rest=rows.filter((r,i)=>!sq.has(qs[i]));
   const st=sr.map(r=>`<div class="sq${r.done?' done':''}" data-story="1">${esc(r.n)}${r.prog?` <b>${r.prog}</b>`:''}${r.left!=null?` · <i>${r.lbl} ${fmtLeft(r.left)}</i>`:''}</div>`).join('');
@@ -221,7 +221,7 @@ function pLife(){
 function pHist(){
   const h=G.history.slice().reverse();
   return (P&&playing&&typeof loreVerTxt==='function'?`<div class="card"><h4>이번 생의 강호</h4><p class="note">${loreVerTxt()}</p></div>`:'')+(h.length?h.map(e=>`<div class="card"><div class="row2"><h4>제${e.life}생 ${esc(e.name)}</h4><span class="tag">${e.status} · ${e.side==='정'?'정파':'사파'} · ${e.gg}</span></div>
-    <p>${e.age}세에 ${e.cause==='천수'?'천수를 누리고 눈을 감았다':e.cause==='좌화'?`${e.realm}에 이르러 스스로 좌화했다`:e.cause==='독'?'독에 쓰러졌다':'싸움에서 쓰러졌다'}. 경지 ${e.realm} · 명성 ${e.fame} · 선업 ${e.good} · 악업 ${e.evil} · 처치 ${e.kills}</p>
+    <p>${e.age}세에 ${e.cause==='천수'?'천수를 누리고 눈을 감았다':e.cause==='좌화'?`${e.realm}에 이르러 스스로 좌화했다`:e.cause==='은거'?'금분세수하고 강호를 떠났다':e.cause==='독'?'독에 쓰러졌다':'싸움에서 쓰러졌다'}. 경지 ${e.realm} · 명성 ${e.fame} · 선업 ${e.good} · 악업 ${e.evil} · 처치 ${e.kills}</p>
     ${e.arts.length?`<p>무공: ${e.arts.map(esc).join(', ')}</p>`:''}${e.sect?`<p>문파: ${esc(e.sect)}</p>`:''}${e.spouse?`<p>배우자 ${esc(e.spouse)}${e.children.length?' · 자식 '+e.children.map(esc).join(', '):''}</p>`:''}
     ${e.feats.length?`<p>${e.feats.map(f=>esc(josa(f))).join(' · ')}</p>`:''}</div>`).join(''):'<p class="note">아직 기록된 생이 없습니다. 한 생이 끝나면 이곳에 강호의 역사로 남는다.</p>');
 }

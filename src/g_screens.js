@@ -73,6 +73,7 @@ box.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||b.d
   else if(s==='diffopen'){CR.diffOpen=1;renderCreate()}
   else if(s.startsWith('diff:')){if(!G.lives)G.diff=+s.slice(5);renderCreate()}
   else if(s.startsWith('heir:')){const c=G.heir.children[+s.slice(5)];CR.heir=c;CR.name=c.name;CR.status=Math.max(G.nextStatus??1,2);CR.side=G.heir.side;CR.opts=rollGG(CR.side);CR.gg=CR.opts[0];renderCreate()}
+  else if(s==='rbroll'){if(!CR.rr){CR.rr=1;CR.opts=rollGG(CR.side);CR.gg=CR.opts[0];renderCreate()}}   // v294 윤회록 근골 다시 굴리기 (g_prog.js)
   else if(s==='noheir'){CR.heir=null;CR.status=G.nextStatus??1;renderCreate()}
   else if(s==='start')beginLife();
   // v138 (사용자): 윤회하면 무관 튜토리얼을 건너뛸 수 있다. 건너뛰면 병기·심법을 고르는 창을 거쳐 바로 강호에서 시작
@@ -87,11 +88,11 @@ box.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||b.d
 let CR=null;
 const NAMES1=GD.NAMES1,NAMES2=GD.NAMES2;
 const rname=()=>pick(NAMES1)+pick(NAMES2)+(Math.random()<.6?pick(NAMES2):'');
-function rollGG(side){const n=STATUS[G.nextStatus??1].pick,idx=GEUNGOL[side].map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}return idx.slice(0,n).sort((a,b)=>a-b)}
+function rollGG(side){const n=STATUS[G.nextStatus??1].pick+(typeof rbPick==='function'?rbPick():0),idx=GEUNGOL[side].map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}return idx.slice(0,n).sort((a,b)=>a-b)}
 function showCreate(){
   scrEl.hidden=false;playing=false;paused=true;const st=G.nextStatus??1;
   // v143 (사용자 버그: 윤회했는데 무관 처음부터): 두 번째 생부터는 무관 건너뛰기가 기본으로 골라져 있고, 무관부터 하려면 따로 고른다
-  CR={name:rname(),side:'정',cls:'검',status:st,wis:Math.min(10,R1(3,7)+STATUS[st].wis+(G.wisCarry||0)),heir:null,amode:G.lives?'skip':'acad'};CR.opts=rollGG('정');CR.gg=CR.opts[0];renderCreate();
+  CR={name:rname(),side:'정',cls:'검',status:st,wis:Math.min(10,R1(3,7)+STATUS[st].wis+(G.wisCarry||0)+(typeof rbOn==='function'&&rbOn('wis')?1:0)),heir:null,amode:G.lives?'skip':'acad'};CR.opts=rollGG('정');CR.gg=CR.opts[0];renderCreate();
 }
 // 근골 한 줄 성격: 가장 높은 값(같은 값 둘이면 둘 다)의 형용사 + 효과. 고르면 even
 function ggTrait(g){const T=GD.GG_TRAIT,k=['str','end','agi','qi'],v=g.slice(1,5),mx=Math.max(...v),mn=Math.min(...v);if(mx-mn<=1)return T.even;
@@ -109,7 +110,7 @@ function renderCreate(){
     <p class="note">${SIDES[CR.side].d}</p>
     <div class="card"><h4>타고난 몸 <small class="dim">근골 · ${st.pick}가지 중 하나</small></h4>
       <div class="choice">${CR.opts.map(i=>{const g=gl[i];return `<button type="button" class="opt" data-s="gg:${i}" aria-pressed="${CR.gg===i}" title="근력 ${g[1]} · 지구력 ${g[2]} · 민첩력 ${g[3]} · 본원진기 ${g[4]}"><b>${g[0]}</b><span>${ggTrait(g)}</span></button>`}).join('')}</div></div>
-    ${typeof diffPickHtml==='function'?diffPickHtml():''}
+    ${typeof rbCreateHtml==='function'?rbCreateHtml():''}${typeof diffPickHtml==='function'?diffPickHtml():''}
     ${ACAD_OFF?`    <div class="card"><h4>처음 잡을 무기 <small class="dim">그 계열 화(火) 무공의 첫 초식 비급을 받는다</small></h4>
       <div class="choice">${CLS.map(c=>`<button type="button" class="opt" data-s="cls:${c}" aria-pressed="${CR.cls===c}"><b>${CLASS[c].n}</b><span>${CLASS[c].w} · ${CLASS[c].d}</span></button>`).join('')}</div></div>`:G.lives?`<div class="card"><h4>어디서 시작할까 <small class="dim">전생을 거친 몸이다</small></h4><div class="choice">
       <button type="button" class="opt" data-s="amode:skip" aria-pressed="${CR.amode==='skip'}"><b>무관 건너뛰기</b><span>병기·심법·보법만 골라 바로 강호에서 시작한다. 졸업 보상과 추천서는 없다.</span></button>
@@ -140,6 +141,7 @@ function beginLife(skip){
   allies=[];mobs=[];drops=[];projs=[];eprojs=[];fx=[];texts=[];sched=[];if(typeof pursueClear==='function')pursueClear();
   for(const b of builds.filter(b=>b.home)){for(let j=b.y;j<b.y+b.h;j++)for(let i=b.x;i<b.x+b.w;i++)objs[j][i]=null}builds=builds.filter(b=>!b.home);
   if(G.house&&G.house.built)buildHouse();
+  runHooks('lifeBegin');   // v294 윤회록 시작 해금 (g_prog.js)
   startPlay(true);
 }
 function startPlay(fresh){
@@ -160,8 +162,8 @@ function startPlay(fresh){
 }
 function showRebirth(e,cause){
   scrEl.hidden=false;const ns=STATUS[G.nextStatus];
-  box.innerHTML=josa(`<h2 class="title" style="font-size:46px">${cause==='천수'?'천수를 다하다':cause==='좌화'?'좌화하다':'쓰러지다'}</h2>
-   ${typeof lifeSum==='function'?lifeSum(e,cause):''}${typeof pastCard==='function'?pastCard():''}${e.arts.length?`<div class="card"><h4>익힌 무공</h4><p class="note">${e.arts.map(esc).join(', ')}</p></div>`:''}
+  box.innerHTML=josa(`<h2 class="title" style="font-size:46px">${cause==='천수'?'천수를 다하다':cause==='좌화'?'좌화하다':cause==='은거'?'강호를 떠나다':'쓰러지다'}</h2>
+   ${typeof lifeSum==='function'?lifeSum(e,cause):''}${typeof pastCard==='function'?pastCard():''}${typeof rbCard==='function'?rbCard():''}${e.arts.length?`<div class="card"><h4>익힌 무공</h4><p class="note">${e.arts.map(esc).join(', ')}</p></div>`:''}
    <div class="card"><h4>윤회의 수레바퀴</h4><p>업보에 따라 다음 생은 <b class="gold">${ns.n}</b>(으)로 태어난다. 보상 활력 <b class="gold">${G.bonusVit}</b> (다음 생에서 생일마다 다섯 번 나눠 받음)${G.bonusParts?` · 이번 생에 얻은 활력 ${G.bonusParts.earned}의 ${Math.round(G.bonusParts.share*100)}% ${G.bonusParts.fromVit} + 명성·선업·경지·나이 ${G.bonusParts.deed}`:''}${G.wisCarry?`, 선업으로 오성 +${G.wisCarry}`:''}.</p>
    <p>${G.heir?`자식 ${G.heir.children.map(c=>esc(c.name)).join(', ')}(으)로 이어 살 수 있다.`:'이어 살 자식이 없어 집과 창고는 남에게 넘어갔다.'} 이 생은 강호사에 기록되었다.</p></div>
    <div class="center"><button class="btn pri" type="button" data-s="rebirth">다시 태어나기</button></div>`);
