@@ -56,6 +56,14 @@ function estStewardDlg(){const S=estSize(),D=estDis();if(!S)return '<p class="no
     ${typeof estUpHtml==='function'?estUpHtml():''}${typeof kpHtml==='function'?kpHtml():''}${typeof estArtsHtml==='function'?estArtsHtml():''}${typeof estAppsHtml==='function'?estAppsHtml(full):''}
     <h4 style="margin:0">제자 <small class="dim">${D.length}/${S.cap} · 동행 ${go}/${ESTATE.follow} · 월봉 해마다 은자 ${ESTATE.wage*D.length}</small></h4><div class="list">${rows||'<p class="note">아직 제자가 없습니다.</p>'}</div>`}
 hook('npcDlg',c=>{if(c.html!=null)return;if(c.n.estate)c.html=estateDlg(c.n);else if(c.n.estSteward)c.html=estStewardDlg()});
+// 개봉 토지 관리인 (동훈님 2026-11-30 "개봉에 집을 산 경우에 개파를 해도 장원을 살수가 없어"): 개봉은 고을 맵이 아니라 장원 터가 없고,
+// 개봉 토지 관리인(id 'land')은 집터만 팔아 집을 지은 뒤엔 할 말이 없었다. 문파를 세웠으면 집과 상관없이 하남 고을(정주·낙양·여남) 장원과 옛터를 이어서 판다
+function estGaebongHtml(){if(!P||P.sect!=='own')return'';const e=estOf();
+  if(e)return `<h4 style="margin:8px 0 0">장원</h4><p class="note">"문주님 장원은 ${estTownName(e.town)} 북쪽 길 끝에 있지요."</p>`;
+  const T=estTowns().filter(t=>provOf(t)==='henan');if(!T.length)return'';
+  const rows=T.map(t=>`<div class="it"><div><b>${estTownName(t)} 북쪽 장원 터</b><span>${Object.values(ESTATE.size).map(S=>`${S.n} ${S.price}`).join(' · ')} · 그 고을 관아에서도 판다</span></div><div class="ib">${Object.keys(ESTATE.size).map(k=>{const w=estWhy(k);return B('ebuy:'+t+':'+k,w?ESTATE.size[k].n+' · '+w:ESTATE.size[k].n,{d:!!w})}).join('')}</div></div>`+(typeof estRuinRows==='function'?estRuinRows(t):'')).join('');
+  return `<h4 style="margin:8px 0 0">문파를 열 장원</h4><p class="note">"개봉 성안엔 장원을 들일 땅이 없소. 하남 고을의 장원 터를 대신 거간해 드리지. 집은 집대로 두셔도 되오."</p><div class="list">${rows}</div>`}
+hook('npcDlg',c=>{if(c.html!=null||c.n.id!=='land'||!P||P.sect!=='own')return;c.html=pNpcBase(c.n)+estGaebongHtml()});
 function estHyeon(){if(!estOf()||estNamed()||P.silver<ESTATE.hyeon||(estOf().ruin&&!estOf().fixed))return false;const v=prompt('현판에 새길 문파 이름',P.name[0]+'가장');if(!v||!v.trim())return false;
   P.silver-=ESTATE.hyeon;P.sectName=v.trim().slice(0,10);P.own.named=1;const R=REGIONS[estId(P.own.est.town)];
   if(typeof estApps==='function')estApps(ESTATE.apps.first);log(`장원 대문에 '${P.sectName}' 현판을 걸었습니다. 입문하려는 이들이 벌써 대문 앞에 왔습니다.`,'xp');showBanner('개파',P.sectName);feat(`${P.sectName}의 현판을 걸었다`);return true}
@@ -106,7 +114,7 @@ hook('afterLoad',()=>{if(!P||P.sect!=='own')return;if(!P.own)P.own={legacy:1,nam
 function estOwnHtml(){const e=estOf(),S=estSize(),D=estDis(),tag=typeof foundTag==='function'?foundTag():'';
   const head=`${estNamed()?`<b>${esc(P.sectName)}</b>의 문주`:'개파 준비 중'}${tag?` <small class="dim">${tag}</small>`:''}`;
   const steps=[['사문 정리',true],['장원 마련',!!e],['현판',estNamed()],['제자',D.length>0],['개파대전',!!P.own.recog]].map(([n,o],i)=>`${o?'<b class="good">●</b>':'<span class="dim">○</span>'} ${i+1} ${n}`).join(' · ');
-  const now=!e?'성도·고을 관아의 토지 관리인에게서 장원을 산다.':!estNamed()?`${estTownName(e.town)} 장원의 집사에게 현판을 건다.`:`${estTownName(e.town)} ${S.n} · 제자 ${D.length}/${S.cap} · 동행 ${D.filter(d=>d.go).length}/${ESTATE.follow}. 제자는 장원 집사에게서 받는다.`;
+  const now=!e?'성도·고을 관아나 개봉의 토지 관리인에게서 장원을 산다.':!estNamed()?`${estTownName(e.town)} 장원의 집사에게 현판을 건다.`:`${estTownName(e.town)} ${S.n} · 제자 ${D.length}/${S.cap} · 동행 ${D.filter(d=>d.go).length}/${ESTATE.follow}. 제자는 장원 집사에게서 받는다.`;
   return `<div class="row2"><span class="note">${head}<br>${steps}<br>${now}</span>${e&&REG!==estId(e.town)?B('goto:'+e.town,`${estTownName(e.town)} 가기 · 은자 ${CITY_FEE}`,{d:P.silver<CITY_FEE||REG===e.town}):''}</div>`}
 // 인물창 제자 칸 (g_ui.js)
 function estDisCard(){const D=estDis();if(!D.length)return '';const S=estSize();
