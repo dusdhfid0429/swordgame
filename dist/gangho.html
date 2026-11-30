@@ -2122,7 +2122,7 @@ function updateP(dt){
           chase={e,x:P.x,y:P.y}}
         P.repath-=dt}}
     if(P.talk&&dist(P.talk,P)<1.7){const n=P.talk;P.talk=null;P.path=null;openNpc(n)}
-    if(P.goal&&dist(P.goal,P)<1.3){const g=P.goal;P.goal=null;P.path=null;interact(g)}
+    if(P.goal&&dist(P.goal,P)<1.3){const g=P.goal;P.goal=null;P.path=null;if(g.spouse)familyTalk();else interact(g)}
     if(P.path&&P.path.length>1){const a=P.path[0],b=P.path[1];if(Math.hypot(b.x-P.x,b.y-P.y)<Math.hypot(b.x-a.x,b.y-a.y))P.path.shift()}
     let left=sp;while(left>1e-4&&P.path&&P.path.length){const n=P.path[0],dx=n.x-P.x,dy=n.y-P.y,l=Math.hypot(dx,dy);
       if(l<1e-3){P.path.shift();continue}P.fx=dx/l;P.fy=dy/l;const m=Math.min(l,left);P.x+=P.fx*m;P.y+=P.fy*m;left-=m;P.moving=true;if(m>=l)P.path.shift()}
@@ -2314,11 +2314,10 @@ function nearestThing(r=1.6){
   for(const p of plots)consider({plot:p},Math.hypot(p.x+.5-P.x,p.y+.5-P.y));
   for(const n of npcsHere())consider({npc:n},dist(n,P)*.9);
   if(typeof cvNearTalk==='function')for(const n of cvNearTalk())consider({npc:n},dist(n,P)*.9);   // 쉬는 표행의 표사
-  if(REG===HOME_ID&&G.house&&G.house.built){consider({house:1},homeUseDist());   // 내 집 안 침상·궤짝 (g_home.js)
-    if(P.spouse&&typeof cpEnsure==='function'){const s=cpEnsure();if(s&&!s.sc)consider({spouse:1},dist(s,P)*.9)}}
-  if(REG==='gaebong'){
-  if(G.house&&G.house.built){const h=houseDoor();consider({house:1},dist(h,P))}
-  if(P.spouse&&typeof cpEnsure==='function'){const s=cpEnsure();if(s&&!s.sc)consider({spouse:1},dist(s,P)*.9)}}
+  if(REG===HOME_ID&&G.house&&G.house.built){consider({house:1},homeUseDist())}   // 내 집 안 침상·궤짝 (g_home.js)
+  if(REG==='gaebong'&&G.house&&G.house.built){const h=houseDoor();consider({house:1},dist(h,P))}
+
+  if(P.spouse&&typeof cpEnsure==='function'){const s=cpEnsure();if(s&&!s.sc)consider({spouse:1},dist(s,P)*.9)}
   return best;
 }
 function useNearest(){
@@ -5164,6 +5163,7 @@ function pickAt(ev){
 
   let best=null,bd=26;const test=(o,kind,h=34)=>{const p=toScreen(o.x,o.y),d=Math.hypot(p.x-sx,(p.y-h)-sy);if(d<bd){bd=d;best={kind,o}}};
   for(const n of npcsHere())test(n,'npc',n.board?20:36);for(const m of mobs)if(m.hp>0)test(m,m.d.villager||peaceful(m)?'vil':'mob',m.d.beast?14*m.d.size:36);
+  if(P.spouse&&typeof cpEnsure==='function'){const c=cpEnsure();if(c&&!c.sc)test(c,'sp',36)}   // 배우자를 눌러도 가족 창 (2026-11-30)
   if(best)return best;
   const g=toGrid(ev.clientX-r.left,ev.clientY-r.top);
   for(const n of nodes)if(Math.hypot(n.x-g.x,n.y-g.y)<.6&&(n.t!=='chest'||!P.chest))return{kind:'node',o:n,g};
@@ -5180,6 +5180,7 @@ C.addEventListener('pointerdown',ev=>{
   P.target=null;
   const go=(x,y)=>{P.path=findPath(Math.floor(P.x),Math.floor(P.y),Math.floor(x),Math.floor(y))};
   if(h.kind==='npc'){if(forceAtk&&(typeof npcCanOut==='function'?npcCanOut(h.o):h.o.hq)){const e=typeof npcOut==='function'?npcOut(h.o):masterOut(h.o);if(e){P.target=e;P.repath=0;P.path=null;return}}if(dist(h.o,P)<1.7)openNpc(h.o);else{P.talk=h.o;go(h.o.x,h.o.y)}return}
+  if(h.kind==='sp'){if(dist(h.o,P)<1.7)familyTalk();else{P.goal={x:h.o.x,y:h.o.y,spouse:1};go(h.o.x,h.o.y)}return}
   if(h.kind==='node'){const t={node:h.o};if(dist(h.o,P)<1.3)interact(t);else{P.goal={x:h.o.x,y:h.o.y,...t};go(h.o.x,h.o.y)}return}
   if(h.kind==='plot'){const c={x:h.o.x+.5,y:h.o.y+.5},t={plot:h.o};if(dist(c,P)<1.3)interact(t);else{P.goal={...c,...t};go(c.x,c.y)}return}
   if(h.kind==='house'){const d=houseDoor();if(dist(d,P)<1.4)openHouse();else{P.goal={x:d.x,y:d.y,house:1};go(d.x,d.y)}return}
@@ -17337,6 +17338,9 @@ function draw(){
   for(const f of fx)if(!f.glow){const gnd=!f.z&&(f.t==='ring'||f.t==='warn');list.push({x:f.x,y:f.y,L:gnd?LY.BACK:LY.FX,d:f.x+f.y+(gnd?-5:.1),f:()=>atZ(f,()=>drawFx2(f))})}
 
   runHooks('drawList',list);   // drawList: 그릴 목록에 더 얹기 (g_academy.js 과제 표시)
+
+  {const BL=list.filter(o=>o.b);if(BL.length)for(const o of list){if(o.x==null||o.b||(o.L??LY.ENT)!==LY.ENT||Math.abs(o.d-o.x-o.y)>.1||(o.x===P.x&&o.y===P.y))continue;
+    for(const q of BL){const b=q.b;if(o.d>=q.d||!(o.y>=b.y+b.h||o.x>=b.x+b.w)||o.x<b.x-.5||o.y<b.y-.5)continue;o.d=q.d+.01}}}
   list.sort((a,b)=>((a.L??LY.ENT)-(b.L??LY.ENT))||(a.d-b.d)).forEach(o=>o.f());
   terrSky();   // v155: 구름·모래바람·아지랑이
 

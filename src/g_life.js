@@ -66,7 +66,7 @@ function updateP(dt){
           chase={e,x:P.x,y:P.y}}
         P.repath-=dt}}
     if(P.talk&&dist(P.talk,P)<1.7){const n=P.talk;P.talk=null;P.path=null;openNpc(n)}
-    if(P.goal&&dist(P.goal,P)<1.3){const g=P.goal;P.goal=null;P.path=null;interact(g)}
+    if(P.goal&&dist(P.goal,P)<1.3){const g=P.goal;P.goal=null;P.path=null;if(g.spouse)familyTalk();else interact(g)}
     if(P.path&&P.path.length>1){const a=P.path[0],b=P.path[1];if(Math.hypot(b.x-P.x,b.y-P.y)<Math.hypot(b.x-a.x,b.y-a.y))P.path.shift()}
     let left=sp;while(left>1e-4&&P.path&&P.path.length){const n=P.path[0],dx=n.x-P.x,dy=n.y-P.y,l=Math.hypot(dx,dy);
       if(l<1e-3){P.path.shift();continue}P.fx=dx/l;P.fy=dy/l;const m=Math.min(l,left);P.x+=P.fx*m;P.y+=P.fy*m;left-=m;P.moving=true;if(m>=l)P.path.shift()}
@@ -258,11 +258,10 @@ function nearestThing(r=1.6){
   for(const p of plots)consider({plot:p},Math.hypot(p.x+.5-P.x,p.y+.5-P.y));
   for(const n of npcsHere())consider({npc:n},dist(n,P)*.9);
   if(typeof cvNearTalk==='function')for(const n of cvNearTalk())consider({npc:n},dist(n,P)*.9);   // 쉬는 표행의 표사
-  if(REG===HOME_ID&&G.house&&G.house.built){consider({house:1},homeUseDist());   // 내 집 안 침상·궤짝 (g_home.js)
-    if(P.spouse&&typeof cpEnsure==='function'){const s=cpEnsure();if(s&&!s.sc)consider({spouse:1},dist(s,P)*.9)}}
-  if(REG==='gaebong'){
-  if(G.house&&G.house.built){const h=houseDoor();consider({house:1},dist(h,P))}
-  if(P.spouse&&typeof cpEnsure==='function'){const s=cpEnsure();if(s&&!s.sc)consider({spouse:1},dist(s,P)*.9)}}
+  if(REG===HOME_ID&&G.house&&G.house.built){consider({house:1},homeUseDist())}   // 내 집 안 침상·궤짝 (g_home.js)
+  if(REG==='gaebong'&&G.house&&G.house.built){const h=houseDoor();consider({house:1},dist(h,P))}
+  // 배우자: 사는 곳(개봉·집·장원)이면 어디서든 '가족' (2026-11-30 장원에서 말을 못 걸던 것 고침)
+  if(P.spouse&&typeof cpEnsure==='function'){const s=cpEnsure();if(s&&!s.sc)consider({spouse:1},dist(s,P)*.9)}
   return best;
 }
 function useNearest(){
