@@ -16,7 +16,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');const C=require('../d
   ok(`가까이서 쓰기 → 부부 창 (${r.id}), 단추 ${r.n}`,r.spouse&&r.id==='couple'&&r.n>=7);
   await shot('1_부부창');
   // 안아 주기: 장면이 돌고 정이 오르고 하트가 뜬다
-  r=await p.evaluate(()=>new Promise(res=>{const b0=P.spouse.bond;act('cpdo:hug');setTimeout(()=>res({k:CP.sc&&CP.sc.k,b:P.spouse.bond-b0,fx:CPFX.length}),900)}));
+  r=await p.evaluate(()=>new Promise(res=>{const b0=P.spouse.bond;act('cpdo:hug');let fx=0;const t0=Date.now(),w=()=>{fx=Math.max(fx,CPFX.length);if(fx>0&&Date.now()-t0>=900||Date.now()-t0>4000)res({k:CP.sc&&CP.sc.k,b:P.spouse.bond-b0,fx});else setTimeout(w,50)};w()}));   // 느린 CI: 하트가 뜰 때까지 지켜본다 (고정 900ms면 장면 박자가 늦어 0)
   ok(`안아 주기: 장면 ${r.k}, 정 +${r.b}, 하트 ${r.fx}`,r.k==='hug'&&r.b===C.acts.hug.bond&&r.fx>0);
   await shot('2_안아주기');
   await p.waitForTimeout(2200);
