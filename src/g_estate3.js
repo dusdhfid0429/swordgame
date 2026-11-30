@@ -45,3 +45,10 @@ function estRuinFix(){const e=estOf();if(!e||!e.ruin||e.fixed||estRuinWhy())retu
 hook('newYear',()=>{estUpDone()});
 hook('sectAct',c=>{if(!/^(eup|esend|eruin|efix)$/.test(c.a))return;c.done=true;c.r=true;
   if(c.a==='eup')estUp();else if(c.a==='esend')estSend(c.x);else if(c.a==='eruin')estRuinBuy(c.x,c.y);else estRuinFix()});
+// ---- 역참에서 장원으로 바로 (동훈님 2026-11-30 "장원을 구매후 역참에서 장원으로 바로 이동 추가해줘") ----
+// 역참 마부 창 맨 위 '내 문파' 칸에 장원 줄. 삯은 문파 본산과 같은 POST_FEE, 내리는 곳은 장원 대문 앞(고을에서 들어올 때와 같은 자리)
+function estPostRow(){const e=estOf();if(!e)return'';const id=estId(e.town),here=REG===id;
+  return `<h4 style="margin:0">내 문파</h4><div class="list"><div class="it"><div>${esc(estName())}<span>${estTownName(e.town)} 북쪽 · ${ESTATE.size[e.size].n}${e.ruin&&!e.fixed?' · 고치는 중':''}</span></div><div class="ib">${here?'<small class="dim">여기</small>':B('goto:'+id,`가기 · 은자 ${POST_FEE}`,{d:P.silver<POST_FEE})}</div></div></div>`}
+{const pd=postDlg;postDlg=function(){const h=pd(),r=estPostRow();if(!r)return h;const i=h.indexOf('</p>');return i<0?r+h:h.slice(0,i+4)+r+h.slice(i+4)}}
+{const pg=postGo;postGo=function(id){const e=estOf();if(!e||id!==estId(e.town))return pg(id);if(REG===id)return;estBuild();
+  if(P.silver<POST_FEE){log('은자가 모자랍니다.','info');return}P.silver-=POST_FEE;closePanels();log(`역참 말을 타고 ${estName()}(으)로 갑니다. (은자 -${POST_FEE})`,'sys');travel({to:id,tx:20.5,ty:36.2})}}
