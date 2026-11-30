@@ -204,7 +204,7 @@ function pAlly(){
   const dis=(typeof estDisCard==='function'?estDisCard():'')+allies.filter(a=>a.kind==='disciple'&&!a.did).map(a=>`<div class="it"><div><b>${esc(a.name)}</b> <small class="dim">제자 ${a.lv}단계</small><span>생명 ${Math.ceil(a.hp)}/${a.maxHp} · 공격 ${a.atk}</span></div><div class="ib">${B('pmode:'+allies.indexOf(a),a.mode==='wait'?'따라와':'기다려')}</div></div>`).join('');
   return `<div class="card"><h4>길들인 짐승 <small class="dim">${allies.filter(a=>a.kind==='pet').length}/5</small></h4><div class="list">${pets}</div></div>
     <div class="card"><h4>제자 <small class="dim">${P.sect==='own'?esc(P.sectName):'문파를 세우면 받을 수 있다'}</small></h4><div class="list">${dis||'<p class="note">제자가 없습니다.</p>'}</div></div>
-    <div class="card"><h4>가족</h4><p>${P.spouse?`배우자 <b class="gold">${esc(P.spouse.name)}</b> · 가족 유대로 활력 +10%${G.house&&G.house.built?' · 집에서 기다린다':''}`:'혼인하지 않았다. 매파 할멈을 찾아가라.'}</p>
+    <div class="card"><h4>가족</h4><p>${P.spouse?`배우자 <b class="gold">${esc(P.spouse.name)}</b> · 금슬 ${cpTier(cpS().bond)} (정 ${cpS().bond}) · 활력 +${Math.round((cpFam()-1)*100)}% · ${G.house&&G.house.built?'집에서':'객잔 옆 거리에서'} 기다린다`:'혼인하지 않았다. 매파 할멈을 찾아가라.'}</p>
       <p>${P.children.length?'자식 '+P.children.map(c=>`${esc(c.name)} (${c.age}세)`).join(', ')+' · 죽은 뒤 자식으로 이어 살면 집과 창고, 은자 절반을 물려받는다.':'자식이 없다.'}</p>
       <p>문파 ${P.sect==='own'?esc(P.sectName)+' (문주'+(typeof foundTag==='function'&&foundTag()?' · '+foundTag():'')+')':P.sect?esc(sectName())+' '+(rankName()||'제자'):'없음'}</p></div>`;
 }
@@ -296,7 +296,7 @@ function pNpcBase(n){
     if(P.spouse)return `<p class="note">"${esc(P.spouse.name)}와(과) 금슬이 좋다고 소문이 자자하오. 자식 복도 있기를."</p>`;
     const ok=P.age>=18&&P.silver>=200&&P.fame>=20;
     return `<p class="note">"짝을 찾으시오? 열여덟이 넘고, 은자 200에, 이름이 조금은 알려져야(명성 20) 좋은 집안과 맺어 줄 수 있소."</p>
-      <p class="note">혼인하면 가족 유대로 활력을 10% 더 얻고, 해마다 자식이 생길 수 있다. 자식은 다음 생으로 이어 살 몸이 된다.</p>
+      <p class="note">혼인하면 가족 유대로 활력을 5~15% 더 얻고(정이 깊을수록), 해마다 자식이 생길 수 있다. 자식은 다음 생으로 이어 살 몸이 된다.</p>
       <div class="row2"><span class="note">${P.age<18?'아직 어리다':''}</span>${B('marry','혼례 올리기 · 은자 200',{pri:1,d:!ok})}</div>`}
   if(n.id==='board'){
     const act=P.quests.map((q,i)=>`<div class="it"><div>${q.n}<span>${q.kind==='give'?`${q.mat} ${P.mats[q.mat]||0}/${q.cnt} 납품`:`${qGoal(q).w} ${qGoal(q).v} ${q.have||0}/${q.cnt}${q.fail?' · 실패':''}`} · 은자 ${q.silver} · 활력 ${q.vit} · 명성 ${q.fame}</span></div><div class="ib">${B('qdone:'+i,'보상 받기',{pri:1,d:!questProg(q).done||!!(q.pyo||q.cvLive)})}${B('qdrop:'+i,'포기')}</div></div>`).join('');
@@ -375,7 +375,7 @@ function act(s){
     case'sleep':if(P.silver>=10){P.silver-=10;P.hp=P.maxHp;P.qi=P.maxQi;P.poison=0;P.tdok=0;if(typeof nsRest==='function')nsRest();saveGame();log('객잔에서 하룻밤 묵었습니다.','sys');closePanels();return}break;
     case'rumor':log(`객잔 주인: "${pick(TIPS)}"`,'info');break;
     case'repair':{const w=P.eq.weapon,c=Math.ceil((w.maxDur-w.dur)*.6);if(P.silver>=c){P.silver-=c;w.dur=w.maxDur;log('무기를 고쳤습니다.','sys')}break}
-    case'marry':{if(P.monk){log('출가한 몸이라 혼례를 올리지 못한다.','info');return}const v=prompt('배우자의 이름',pick(['연화','소혜','설아','월향','진운','하령','유경','백란']));if(!v)return;P.silver-=200;P.spouse={name:v.trim().slice(0,8)};
+    case'marry':{if(P.monk){log('출가한 몸이라 혼례를 올리지 못한다.','info');return}const v=prompt('배우자의 이름',pick(['연화','소혜','설아','월향','진운','하령','유경','백란']));if(!v)return;P.silver-=200;P.spouse={name:v.trim().slice(0,8),bond:GD.COUPLE.bond0,cd:{},seen:Math.floor(P.age)};
       log(`${P.spouse.name}와(과) 혼례를 올렸습니다.`,'xp');showBanner('혼례',`${P.name} · ${P.spouse.name}`);feat(`${P.spouse.name}와(과) 혼인했다`);break}
     case'qtake':{const q={...G.board[n],have:0},m=worldMul('board');if(m!==1)q.silver=Math.round(q.silver*m);P.quests.push(q)}G.board.splice(n,1);break;
     case'qdrop':P.quests.splice(n,1);break;
@@ -385,7 +385,7 @@ function act(s){
     case'build':P.mats.목재-=10;P.mats.광석-=6;P.silver-=150;G.house.built=true;buildHouse();log('집을 지었습니다.','xp');feat(`집을 지었다`);break;
     case'teach':{if(typeof sbPathArt==='function'&&sbPathArt(art().id)){log(`[${art().n}]의 초식은 사부 ${sbPathArt(art().id).n}에게 직접 받는다.`,'info');break}const a2=art(),s2=A(a2.id),fi=a2.forms.findIndex((f,i)=>!s2.f[i]&&s2.p>=f.req);if(fi>=0&&typeof kinBlock==='function'&&kinBlock(a2,fi)){log(`[${a2.forms[fi].n}]은(는) ${kinBlock(a2,fi)} 받는다.`,'info');break}if(fi>=0){s2.f[fi]=true;P.taught=Math.floor(realAge());log(`사부에게서 [${a2.forms[fi].n}]을(를) 전수받았습니다.`,'xp');if(allLearned(a2.id))log(`필살기 [${a2.ult.n}]을(를) 쓸 수 있습니다.`,'xp')}break}
     case'sbuy':{const fi=+y,price=40*(fi+1);if(P.silver>=price){P.silver-=price;P.bag.push(mkBook(x,fi));log('비급을 샀습니다. 행낭에서 읽으세요.','sys')}break}
-    case'rest':P.hp=P.maxHp;P.qi=P.maxQi;P.poison=0;P.tdok=0;if(typeof nsRest==='function')nsRest();saveGame();log('집에서 쉬었습니다.','sys');if(P.spouse)familyTalk();closePanels();return;
+    case'rest':P.hp=P.maxHp;P.qi=P.maxQi;P.poison=0;P.tdok=0;if(typeof nsRest==='function')nsRest();saveGame();log('집에서 쉬었습니다.','sys');if(P.spouse&&typeof cpGain==='function'){cpGain('sit');log(josa(`${P.spouse.name}이(가) 곁을 지켰다.`),'sys')}closePanels();return;
     case'putm':for(const[k,v]of Object.entries(P.mats))if(v>0&&!CONSUME[k]&&k!=='비도'){G.storage.mats[k]=(G.storage.mats[k]||0)+v;P.mats[k]=0}break;
     case'takem':for(const[k,v]of Object.entries(G.storage.mats)){addMat(k,v);G.storage.mats[k]=0}break;
     case'put':{const i=P.bag.findIndex(i=>i.id===n);if(i>=0&&G.storage.bag.length<STORE_MAX)G.storage.bag.push(P.bag.splice(i,1)[0]);break}

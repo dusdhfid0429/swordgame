@@ -60,7 +60,7 @@ function heroFrame(){
   if(P.satk<=0&&P.runT<=0&&typeof trnBusy!=='undefined'){const ng=typeof ngProg==='function'?ngProg():-1,b=trnBusy,tk=ng>=0?'neigong':b&&!/^(pg|mk)/.test(b.k)?b.k:null;
     if(tk){const c=trainClip(tk);if(c)return clipOut(c,c.span?Math.min(.999,ng>=0?ng:b.t/b.dur)*clipFrames(c).length:time*(c.fps||6),lk)}}
   // 운기조식·폐관·창안: 가부좌 (v159 train2 시트, 없으면 v123 핸드오프 시트)
-  if((P.medit||P.qiTraining)&&P.satk<=0&&P.runT<=0){const c=heroClip('medit',w);if(c&&c.a!=='hero'&&c.a!=='body')return clipOut(c,time*(c.fps||6),lk)}
+  if((P.medit||P.qiTraining||P.cpSit)&&P.satk<=0&&P.runT<=0){const c=heroClip('medit',w);if(c&&c.a!=='hero'&&c.a!=='body')return clipOut(c,time*(c.fps||6),lk)}
   // 폐관 폭포 자세, 창안 장대 위 (P.qiTraining이 아닐 때)
   if(typeof trnBusy!=='undefined'&&trnBusy&&P.satk<=0&&P.runT<=0){const tk=trnBusy.k.startsWith('pg')?'pg':trnBusy.k.startsWith('mk')?'mk':trnBusy.k,c=trainClip(tk);if(c)return clipOut(c,time*(c.fps||6),lk)}
   // 보법: g_bob이 만든 장 배열(seq). 미끄러지는 동안은 무조건, 수습 중에는 공격이 없을 때

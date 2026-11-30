@@ -450,6 +450,14 @@ body{--gut:16px;--gl:calc(var(--gut) + env(safe-area-inset-left,0px));--gr:calc(
 @keyframes pageIn{from{opacity:.3;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.touch .win{animation:none}}
 .hgt{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}.hgt th,.hgt td{padding:3px 4px;border-bottom:1px solid rgba(200,180,140,.15);text-align:left;vertical-align:middle}.hgt th{color:#9a8f7a;font-weight:400}.hgt tr.me td{background:rgba(215,180,90,.12)}.hgt td small{display:block}.hgt .btn{padding:3px 8px;min-height:30px}
+/* v295 부부 교감 (g_couple.js): 정 막대, 함께 밤 보내기 화면 전환 */
+.cpbar{height:6px;margin:4px 0 6px;border-radius:3px;background:#2a1d22;overflow:hidden}.cpbar i{display:block;height:100%;background:linear-gradient(90deg,#c24a6a,#ff9ab8)}
+#cpnight{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:#000;opacity:0;pointer-events:none;transition:opacity .9s,background 1.2s}
+#cpnight.on{opacity:1;pointer-events:auto}#cpnight.morn{background:#2b1f14}
+#cpnight div{text-align:center;padding:0 24px}#cpnight p{color:#e8d8c0;font-size:15px;line-height:1.7;margin:14px 0 0}
+#cpnight .cpl{display:inline-block;width:14px;height:20px;border-radius:7px 7px 4px 4px;background:radial-gradient(circle at 50% 60%,#ffd27a,#c2601c 70%);box-shadow:0 0 28px 10px rgba(255,170,80,.35);animation:cpl 2.6s forwards}
+#cpnight.morn .cpl{background:radial-gradient(circle,#fff2c8,#f0b860);box-shadow:0 0 60px 30px rgba(255,220,150,.4);border-radius:50%;width:22px;height:22px;animation:none}
+@keyframes cpl{0%{opacity:1}70%{opacity:1}100%{opacity:0;box-shadow:0 0 0 0 rgba(0,0,0,0)}}
 </style></head><body>
 <div id="app">
   <div id="stage">
