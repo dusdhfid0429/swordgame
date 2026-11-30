@@ -20,7 +20,7 @@ const pgwYrTxt=y=>{const m=Math.round(y*12);return m<12?`${Math.max(1,m)}달`:m%
 function pgwWhy(){if(!P)return'';if(inCombat())return'싸움 중';if(G.duel)return'비무 중';if(!pgPlace())return'문파·내 집·산 정상에서만';return''}
 // 수련 창 줄
 function pgwRow(){const why=pgwWhy();
-  return `<div class="trow"><div class="tname"><b>폐관</b><small>${pgPlace()||'문파·내 집·산 정상'} · 깊은 수련 · 심마 시련 · 화두 참구 · 참오·창안</small></div>
+  return `<div class="trow"><div class="tname"><b>폐관</b><small>${pgPlace()||'문파·내 집·산 정상'} · 깊은 수련 · 심마 시련 · 화두 참구 · 참오·창안${typeof mkReady==='function'&&mkReady()?' · <b class="gold">창안 가능</b>':''}</small></div>
     <button type="button" class="btn tbtn" data-tr="pgw"${why||trnBusy?' disabled':''}>${why||'폐관 들기'}</button></div>`}
 function pgwOpen(v='home'){if(!P||!playing)return;const why=pgwWhy();if(why){log(`폐관에 들 수 없습니다: ${why}.`,'info');return}pgwView=v;pgwLast=null;openPanel('npc',{id:'pgw',n:'폐관'})}
 // ---- 1. 깊은 수련 ----
@@ -90,7 +90,7 @@ function chamoHtml(){const g=typeof mkGroups==='function'?mkGroups():[],books=P.
     return `<div class="it"><div><b>무공 창안</b> <small class="num gold">${AGR[gr]} → ${AGR[gr+1]}</small><span>${CLASS[cls].n} · ${mkSrcN({ids,subs}).join('·')}를 잊고 심득을 모은다 · ${pgwYrTxt(y)}${y<mkYears(gr)-1e-6?` (다음 일 앞까지라 ${pgwYrTxt(mkYears(gr))}에서 줄었다)`:''} · 성공 ${Math.round(mkChance(gr)*100)}%</span></div><div class="ib">${B(`pgwmk:${cls}:${gr}`,why||`창안 · 활력 ${mkCost(gr)}`,{d:!!why||!!trnBusy,pri:!why})}</div></div>`}).join('');
   const bk=books.map(it=>{const a=ARTS[it.art];return `<div class="it"><div><b>${esc(it.name||a.n)}</b><span>${AGR[Math.min(3,a.grade||0)]} · ${chOpts(it).map(o=>o.n).join('·')}</span></div><div class="ib">${chOpts(it).map(o=>B(`chdo:${it.id}:${o.k}`,o.n,{d:!!o.why,t:o.why||o.d})).join(' ')}</div></div>`}).join('');
   return `<p class="note">${esc(PGW.chamo.d)}</p>
-    <div class="card"><h4>무공 창안 <small class="dim">세월이 흐른다</small></h4>${mk?`<div class="list">${mk}</div>`:`<p class="note">같은 병기·같은 등급의 숙련 100 무공 다섯(또는 완본·창안 조각으로 둘까지 대신)을 모으면 창안할 수 있다.</p>`}</div>
+    <div class="card"><h4>무공 창안 <small class="dim">세월이 흐른다</small></h4>${mk?`<div class="list">${mk}</div>`:`<p class="note">같은 병기·같은 등급의 숙련 100 무공 다섯(또는 완본·창안 조각으로 둘까지 대신)을 모으면 창안할 수 있다. 지금 진척:</p>${typeof mkPlanHtml==='function'?mkPlanHtml(3):''}${typeof mkChecks==='function'?mkChecks():''}`}</div>
     <div class="card"><h4>참오 <small class="dim">세월이 흐르지 않는다</small></h4>${bk?`<div class="list">${bk}</div>`:'<p class="note">행낭에 참오할 무공서가 없다.</p>'}</div>`}
 function mkGoPg(cls,g){if(pgwWhy())return;closePanels();if(typeof startTrain==='function')startTrain(`mk:${cls}:${g}`)}
 // ---- 창 ----
