@@ -11339,6 +11339,7 @@ const progFoe=()=>mobs.find(m=>m.hp>0&&m.aggro&&!(m.d&&m.d.villager)&&dist(m,P)<
 let progCalm=0,progFlee=null,progT=0;
 hook('tick',dt=>{if(!P||!playing)return;
   if(progFlee){const f=progFlee;progFlee=null;progFled(f);return}
+  if(acadOn())return;   // 무관에서는 쓰러져도 관주가 구한다 (g_academy.js)
   if((progT+=dt)<.5)return;progT=0;
   if(G.duel){if(P.fightMark){P.fightMark=null}return}   // 비무는 목숨을 걸지 않는다
   const e=P.binsa?null:progFoe(),m=P.fightMark;
