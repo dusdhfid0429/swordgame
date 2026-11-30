@@ -14,12 +14,14 @@ const {chromium}=require(process.env.PWPATH||'playwright');
     take();const t1=has();const i=P.quests.findIndex(o=>o.key===q.key);P.quests[i].have=999;if(q.kind!=='kill')P.mats[q.mat]=999;act('qdone:'+i);const gone=!has();
     take();const again=has();const html=sectDetail(s).includes('올해 마침');newYear();const after=(take(),has());return{t1,gone,again,html,after}});
   ok(`문파 임무 맡음 ${r1.t1}, 보고 ${r1.gone}, 그해 다시 맡기 ${r1.again}(막힘), 창에 '올해 마침' ${r1.html}, 새해엔 다시 ${r1.after}`,r1.t1&&r1.gone&&!r1.again&&r1.html&&r1.after);
-  // 2. 폐관: 천하대전 중이거나 폐관하는 해 안에 사건이 닥치면 막는다
+  // 2. storyDueIn: 다음 사건 나이 (세월 넘기기가 본다)
   const r2=await p.evaluate(()=>{P.quests=[];const due=SEV[0].age;P.age=due-.4;P.story=null;const w1=storyDueIn(1);
     G.war={life:P.lifeNo,plan:warPlan(),round:1,rounds:[],cur:{}};const wWar=storyDueIn(1)!=null||warOn();G.war=null;return{w1,due,wWar}});
   ok(`폐관 막기: ${r2.due}세 사건이 1년 안 → ${r2.w1}, 천하대전 중 ${r2.wWar}`,r2.w1===r2.due&&r2.wWar);
-  const r2b=await p.evaluate(()=>{const s=pgWhy.toString();return s.includes('warOn')&&s.includes('storyDueIn')});
-  ok(`폐관 조건에 천하대전·사건 확인이 들어 있다 ${r2b}`,r2b);
+  // v296 (사용자 2026-11-30): 벽 깨기는 세월이 흐르지 않아 사건·천하대전 중에도 막지 않는다
+  const r2b=await p.evaluate(()=>{const s=pgWhy.toString(),a0=P.age;P.age=SEV[0].age-.2;G.war={life:P.lifeNo,plan:warPlan(),round:1,rounds:[],cur:{}};const w=pgWhy();G.war=null;P.age=a0;
+    return{code:!s.includes('warOn')&&!s.includes('storyDueIn'),yrs:pgYears(),w}});
+  ok(`벽 깨기는 사건·천하대전에 막히지 않는다: 조건 ${r2b.code}, 흐르는 해 ${r2b.yrs}, 막힘 '${r2b.w}'`,r2b.code&&r2b.yrs===0&&!/사건|천하대전/.test(r2b.w));
   // 3. 반로환동 뒤: 임무 키는 살아온 해로 센다
   const r3=await p.evaluate(()=>{P.age=70.2;P.taught=70;const k0=sectMissions(SECTS.hwasan)[0].key;P.ban={from:70,yrs:45};P.age=25.2;
     return{real:Math.floor(realAge()),key:sectMissions(SECTS.hwasan)[0].key===k0,stage:lifeStage()}});

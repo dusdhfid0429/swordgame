@@ -48,7 +48,7 @@ const hwOpenX=x=>!x.done&&x.c<x.g;
 function hwAdd(id,v=1){const h=hwGet();if(!h)return;const x=h.l.find(q=>q.id===id);if(!x||!hwOpenX(x))return;const was=hwFull();
   x.c=Math.min(x.g,x.c+v);if(x.c<x.g)return;hwSolve(x);const d=hwDef(id),pct=Math.round(hwRate()*100);
   log(`화두 [${d.n}]을(를) 풀었다. 깨달음 ${pct}%${x.done?'':` · 한층 깊은 화두로 다시 열린다 (${x.g})`}`,'xp');addText(P.x,P.y-.7,`화두 · ${d.n}`,'#e8d08a');
-  if(!was&&hwFull()){const t=Math.round(hwTop(realmIdx()+1)*100);showBanner('깨달음이 차다',`${rk(realmIdx()+1)}의 벽 · 성공 ${t}%`);log(`깨달음이 찼다. 폐관에 들면 ${t}%로 벽을 깬다.${t<100?' 그래도 벽은 끝내 장담할 수 없다.':''}`,'xp')}
+  if(!was&&hwFull()){const t=Math.round(hwTop(realmIdx()+1)*100);showBanner('깨달음이 차다',`${rk(realmIdx()+1)}의 벽 · 성공 ${t}%`);log(`깨달음이 찼다. 벽 깨기에 나서면 ${t}%로 벽을 깬다.${t<100?' 그래도 벽은 끝내 장담할 수 없다.':''}`,'xp')}
   if(typeof questTrack==='function')questTrack();if(typeof renderTrain==='function')renderTrain()}
 hook('duelWon',()=>hwAdd('duel'));
 hook('kill',e=>{if(e.duel||!e.d||e.d.villager||e.d.passive||e.d.beast&&e.realm==null)return;const r=mobRealm(e),me=realmIdx();
@@ -61,10 +61,10 @@ hook('lifeDone',()=>hwAdd('life'));
 // ---- 화면 ----
 function hwListHtml(){const h=hwGet();if(!h)return'';const r=h.r+1,pct=Math.round(hwRate()*100),top=Math.round(hwTop(r)*100),per=Math.round(hwPer(r)*100),full=hwFull();
   return `<div class="card"><div class="row2"><h4>화두</h4><span class="num tag ${full?'good':''}">깨달음 ${pct}%</span></div>
-    <p class="note">${full?`깨달음이 찼다. 폐관 성공 ${top}% — 이 벽은 끝내 장담할 수 없다.`:`하나 풀 때마다 깨달음 +${per}% (${hwNeedN(r)}번 풀면 가득). 다 차도 성공은 ${top}%까지. 덜 차고 들면 주화입마를 무릅쓴다.`}</p>
+    <p class="note">${full?`깨달음이 찼다. 벽 깨기 성공 ${top}% — 이 벽은 끝내 장담할 수 없다.`:`하나 풀 때마다 깨달음 +${per}% (${hwNeedN(r)}번 풀면 가득). 다 차도 성공은 ${top}%까지. 덜 차고 들면 주화입마를 무릅쓴다.`}</p>
     <div class="list">${h.l.map(x=>{const d=hwDef(x.id),ok=x.done,rep=hwAt('rep',r)>1;return `<div class="it"><div>${ok?'<b class="good">'+d.n+'</b>':d.n}${x.k&&!ok?` <small class="good">${x.k}번 풂</small>`:''}<span>${d.d}</span></div><div class="ib"><b class="num ${ok?'good':'gold'}">${ok?'풀었다':x.c+'/'+x.g}</b></div></div>`}).join('')}</div></div>`}
 function hwTrackHtml(){if(!P||!P.hw||P.hw.r!==realmIdx()||!atWall())return'';const h=hwGet();if(!h)return'';const pct=Math.round(hwRate()*100);
-  if(hwFull())return `<h5>화두</h5><div class="sq done">깨달음이 찼다 · 폐관하러</div>`;
+  if(hwFull())return `<h5>화두</h5><div class="sq done">깨달음이 찼다 · 벽 깨러</div>`;
   const nx=h.l.filter(hwOpenX).slice(0,2).map(x=>`${hwDef(x.id).n} <b>${x.c}/${x.g}</b>`).join(' · ');
   return `<h5>화두 <small>${pct}%</small></h5><div class="sq">${nx}</div>`}
 // 시험·점검용: 화두 n번을 푼 것으로 친다 (생략하면 깨달음이 가득 찰 때까지)
