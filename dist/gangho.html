@@ -40,6 +40,8 @@ canvas#game{display:block;width:100%;height:100%;cursor:crosshair}
 .status{display:grid;gap:4px;align-content:start;font-size:12px;font-variant-numeric:tabular-nums;cursor:pointer}.status:hover{filter:brightness(1.15)}
 .who{font-family:var(--display);font-size:16px;display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
 .who span{color:var(--exp);font-family:var(--body);font-size:12px}
+.who #nm{min-width:0;overflow:hidden;text-overflow:ellipsis}.who #rank{flex-shrink:0}   /* v-byh: 이름이 길어도 칸 밖으로 안 넘침 */
+.byhl{font-size:11px;line-height:13px;color:var(--exp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:-2px}.byhl:empty{display:none}
 .sub{color:var(--paper-dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gauge{position:relative;height:15px;background:#000;border:1px solid #4a3c27;box-shadow:inset 0 1px 3px #000}
 .gauge i{position:absolute;inset:0 auto 0 0;width:100%}
@@ -427,6 +429,7 @@ body{--gut:16px;--gl:calc(var(--gut) + env(safe-area-inset-left,0px));--gr:calc(
 .touch .status .who{font-size:12px}.touch .status .who span{font-size:10px}.touch .status #nm{font-size:13px!important}
 .touch .status .gauge{height:11px}.touch .status .gauge b{line-height:10px;font-size:9px}.touch .status #res{font-size:9px}
 .touch .status .qsc{font-size:9px;line-height:10px}
+.touch .status .byhl{font-size:10px;line-height:11px;margin-top:-1px}
 .touch .pexp{width:34px;height:18px;font-size:10px}
 .touch #mini{width:88px;height:50px}
 .touch .zone{top:calc(var(--gt) + 54px);font-size:12px}.touch .zone small{font-size:10px}.touch #tcur{font-size:10px}
@@ -462,6 +465,7 @@ body{--gut:16px;--gl:calc(var(--gut) + env(safe-area-inset-left,0px));--gr:calc(
   <div class="panel">
     <div class="status" id="pstat" role="button" tabindex="0" title="인물 창 (K)">
       <div class="who"><span id="nm" style="color:var(--paper);font-family:var(--display);font-size:16px">무명</span><span id="rank">삼류</span></div>
+      <div class="byhl" id="byhl"></div>
       <div class="sub" id="sub"></div>
       <div class="gauge hp" id="hpgauge"><i id="hpg"></i><i id="hpb"></i><b id="hpt">HP</b></div>
       <div class="gauge mp"><i id="qib"></i><b id="qit">내공</b><button type="button" class="qsc" id="qsc" aria-haspopup="true" aria-expanded="false">12성</button><div class="qsr" id="qsr" role="group" aria-label="초식 내공 1성~12성" hidden></div></div>
@@ -2540,7 +2544,7 @@ const tip=(el,v)=>{if(el._ti!==v){el._ti=v;el.title=v}};
 const setW=(id,v)=>sty($(id),'width',clamp(v,0,1)*100+'%');
 function hud(){
   if(!P)return;const a=art(),s=A(a.id);
-  $t('nm',P.byh?`${P.dname||P.name} 「${P.byh}」`:(P.dname||P.name));   /* v257 출가하면 법명·도호 (g_samun.js) */$t('rank',`${realmName()} · ${facName()}`);
+  $t('nm',P.dname||P.name);$t('byhl',P.byh?`「${P.byh}」`:'');   /* 별호는 이름 아래 줄 (한 줄에 붙이면 166px 칸 밖으로 경지·세력이 밀려났다) */   /* v257 출가하면 법명·도호 (g_samun.js) */$t('rank',`${realmName()} · ${facName()}`);
   $t('sub',`${STATUS[P.status].n} · ${GEUNGOL[P.side][P.gg][0]} · 오성 ${P.wis} · ${Math.floor(P.age)}세${P.age<18?' (유아기)':''}${P.ban&&P.ban.yrs?` (살아온 해 ${Math.floor(realAge())}년)`:''}`);
   setW('hpb',P.hp/P.maxHp);setW('qib',P.qi/P.maxQi);setW('msb',s.p/100);
   if($('mag')){const ma=typeof isMa==='function'&&isMa();sty($('mag'),'display',ma?'':'none');if(ma){const tm=isTalma();$('mag').classList.toggle('tm',tm);setW('mab',(P.mara||0)/100);$t('mat',tm?`탈마 · 마성 ${Math.round(P.mara||0)}`:`마성 ${Math.round(P.mara||0)} · ${MARA_N[maraTier()]}${P.burst?' · 폭주':''}`)}}
