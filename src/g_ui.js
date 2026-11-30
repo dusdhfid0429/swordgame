@@ -308,7 +308,7 @@ function pNpcBase(n){
   if(n.id==='land'){const h=G.house;
     if(!h)return `<p class="note">"서쪽 농지 아래에 집터 두 곳이 남았소. 집이 있으면 쉬고, 창고에 물건을 맡기고, 자식에게 물려줄 수 있지."</p><div class="row2">${B('lot:0','동쪽 집터 · 은자 300',{d:P.silver<300})}${B('lot:1','서쪽 집터 · 은자 300',{d:P.silver<300})}</div>`;
     if(!h.built)return `<p class="note">집을 지으려면 목재 10, 광석 6, 은자 150이 드오.</p><p class="note">가진 것: 목재 ${P.mats.목재||0} · 광석 ${P.mats.광석||0} · 은자 ${P.silver}</p>${B('build','집 짓기',{pri:1,d:(P.mats.목재||0)<10||(P.mats.광석||0)<6||P.silver<150})}`;
-    return `<p class="note">"좋은 집을 지으셨구려."</p>`}
+    return `<p class="note">"좋은 집을 지으셨구려. 앞문으로 드나들면 되오."</p>`}
   return '';
 }
 const STORE_MAX=60;
@@ -321,9 +321,9 @@ function storageHtml(){
     <div class="card"><h4>행낭에서 맡기기</h4><div class="list">${P.bag.map(it=>`<div class="it"><div style="color:${itemCol(it)}">${esc(itemLabel(it))}</div><div class="ib">${B('put:'+it.id,'맡기기',{d:st.bag.length>=STORE_MAX})}</div></div>`).join('')||'<p class="note">행낭이 비어 있음</p>'}</div></div>`;
 }
 function pHouse(){
-  return `<div class="row2"><span class="note">집에서 쉬면 생명과 내공이 차고 기록된다. 창고는 자식에게 이어진다.</span>${B('rest','쉬기',{pri:1})}</div>${storageHtml()}`;
+  return `<div class="row2"><span class="note">집에서 쉬면 생명과 내공이 차고 기록된다. 창고는 자식에게 이어진다.${REG===HOME_ID?'':' 앞문으로 들어가면 집 안이다.'}</span>${B('rest','쉬기',{pri:1})}</div>${storageHtml()}`;
 }
-function openHouse(){openPanel('house')}
+function openHouse(){if(typeof homeEnter==='function'&&homeEnter())return;openPanel('house')}   // 밖에서 쓰면 집 안으로 (g_home.js)
 // one click handler for every window button
 // 창을 연 손가락 탭의 click이 막 열린 창의 버튼을 누르지 않게 (터치 버튼은 pointerdown에 창을 연다). 창 안에서 눌러 시작한 탭과 키보드는 그대로
 let wDown=0;$('wbody').addEventListener('pointerdown',()=>{wDown=performance.now()});
