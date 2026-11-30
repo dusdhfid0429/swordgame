@@ -30,7 +30,7 @@ hook('tick',dt=>{const c=P&&P.ultCast;if(!c)return;
   if(c.t>=c.dur)ultCastEnd()});
 // 강한 공격: 한 번에 최대 생명의 strong배 이상, 또는 평타의 heavyK배 넘는 큰 수(내려찍기·우두머리 수 등)
 const ultHeavy=c=>{const s=c.src||{},lost=c.hp0-P.hp;if(lost<=0)return false;if(lost>=P.maxHp*ULTC.strong)return true;return s.atk>0&&c.raw/s.atk>=ULTC.heavyK};
-hook('hurtDone',c=>{if(P&&P.ultCast&&P.hp>0&&ultHeavy(c))ultBreak()});
+hook('hurtDone',c=>{if(P&&P.ultCast&&P.hp>0&&ultHeavy(c)){if(typeof wsSteady==='function'&&wsSteady()){addText(P.x,P.y-.9,'흔들리지 않는다','#ffe6a0');return}ultBreak()}});   // v295 심X합일
 hook('loadRegion',()=>{if(P&&P.ultCast){P.ultCast=null;const el=document.getElementById('callout');if(el){el.classList.remove('on');coFxStop(el)}}});
 
 // ---- 연출 글자 둘레의 속성 기운 (화면 좌표 캔버스, 실제 시간) ----
