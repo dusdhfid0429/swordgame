@@ -11,7 +11,7 @@ function mkPlan(){const by={};
   for(const id of learnedArts()){const a=ARTS[id],s=A(id);if(!mkSrcOk(a)||!s)continue;const k=a.cls+':'+(a.grade||0);
     const o=by[k]=by[k]||{cls:a.cls,g:a.grade||0,done:[],doing:[]};(s.p>=MK_MAST?o.done:o.doing).push(id)}
   const L=Object.values(by);
-  for(const o of L){o.subs=Math.min(MK_SUB,mkSubs(o.cls,o.g).filter(x=>!o.done.includes(x.art)&&!o.doing.includes(x.art)).length);
+  for(const o of L){o.subs=Math.min(MK_SUB,mkSubs(o.cls,o.g).filter(x=>{const id=/** @type {any} */(x).art;return !o.done.includes(id)&&!o.doing.includes(id)}).length);
     o.have=Math.min(MK_N,o.done.length+Math.min(o.subs,Math.max(0,MK_N-o.done.length)));
     o.ready=mkGroups().some(q=>q.cls===o.cls&&q.g===o.g)}
   return L.sort((x,y)=>(y.ready-x.ready)||(y.have-x.have)||(y.done.length+y.doing.length-x.done.length-x.doing.length)||(y.g-x.g))}
