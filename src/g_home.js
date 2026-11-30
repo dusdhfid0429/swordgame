@@ -5,11 +5,12 @@
 const HOME=GD.HOME,HOME_ID=HOME.id;
 const homeBuilt=()=>!!(G.house&&G.house.built);
 const inHome=()=>REG===HOME_ID;
-hallRegion(HOME_ID,HOME.name,{w:HOME.w,h:HOME.h,seed:77,npcs:[],out:'gaebong',tx:4.5,ty:27.5,outName:'개봉',kit:'home'});
 // 개봉 집 앞문 출입구를 집 있음/없음에 맞춘다 (집을 지을 때, 개봉·집 안을 불러올 때)
-function homeSync(){const R=REGIONS.gaebong,I=REGIONS[HOME_ID];if(!R||!I)return;
+// 집 안 맵은 집이 있을 때만 있다 (집 없는 개봉에 들어가는 문 없이 나가는 문만 남지 않게)
+function homeSync(){const R=REGIONS.gaebong;if(!R)return;
   R.gates=R.gates.filter(g=>!g.home);
-  if(!homeBuilt())return;const d=houseDoor();
+  if(!homeBuilt()){if(REG!==HOME_ID)delete REGIONS[HOME_ID];return}const d=houseDoor();
+  const I=REGIONS[HOME_ID]||hallRegion(HOME_ID,HOME.name,{w:HOME.w,h:HOME.h,seed:77,npcs:[],out:'gaebong',tx:d.x,ty:d.y+1,outName:'개봉',kit:'home'});
   R.gates.push({x:d.x,y:d.y,to:HOME_ID,tx:Math.floor(HOME.w/2)+.5,ty:HOME.h-2.5,label:HOME.name,door:1,home:1,need:()=>homeBuilt()?null:'이제 내 집이 아니다.'});
   Object.assign(I.gates[0],{tx:d.x,ty:d.y+1})}
 hook('loadRegion',c=>{if(c.id===HOME_ID&&!homeBuilt())c.id='gaebong';if(c.id==='gaebong'||c.id===HOME_ID)homeSync()});
