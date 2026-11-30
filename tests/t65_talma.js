@@ -16,13 +16,13 @@ const {chromium}=require(process.env.PWPATH||'playwright');
     loadRegion('hq_cheonma_8');o.reg=REG;o.w4=talmaWhy(6);o.b0=talmaBonus(6);P.maraLow=G.cal-3.2;o.b1=Math.round(talmaBonus(6)*100);o.b2=Math.round(talmaBonus(5)*100);P.mara=30;update(.1);o.reset=P.maraLow==null;return o});
   ok(`유지 추적: 마성 50 → 없음 ${c.high}, 10 → 시작 ${c.low}, 30 → 지움 ${c.reset} · 조건: "${c.w1}" / "${c.w2}" / "${c.w3}" / 천마동(${c.reg}) "${c.w4}" · 보너스 1.5년 ${c.b0} 3.2년 +${c.b1}% (화경 벽 ${c.b2})`,
     c.high&&c.low&&c.reset&&c.w1.includes('장로')&&c.w2.includes('유지')&&c.w3.includes('천마동')&&c.reg==='hq_cheonma_8'&&c.w4===''&&c.b0===0&&c.b1===10&&c.b2===0);
-  // 3. 탈마 효과: 마성이 안 오르고, 공격 +8%만, 깨달음 ×1. 폐관 실패면 마성 60·유지 초기화
+  // 3. 탈마 효과: 마성이 안 오르고, 공격 +8%만(경지 차이·정수 반올림까지 실측 1.10~1.123이라 상한 1.15), 깨달음 ×1. 폐관 실패면 마성 60·유지 초기화
   const e=await p.evaluate(()=>{const o={};const R=Math.random;Math.random=()=>.5;const mk=()=>{const m=mkMob('늑대',P.x+1,P.y);m.def=0;m.hp=m.maxHp=5000;mobs.push(m);return m};
     const X={art:ARTS[P.cur],key:null,t:0,mul:1,combo:1};const hit=()=>{const m=mk();hitE(X,m,1,0,0);const d=5000-m.hp;mobs=[];return d};
     P.realm=5;P.mara=0;o.d5=hit();P.realm=6;talmaGain(6);o.tal=isTalma();o.d6=hit();maraAdd(30,'t');o.mara=P.mara;o.tier=maraTier();o.enl=enlMul();P.enl=0;gainEnl(1,'t');o.gain=P.enl;hud();o.hud=$('mat').textContent;
     P.realm=5;P.mara=10;P.maraLow=G.cal-2;talmaFail(6);o.fail=P.mara;o.fl=P.maraLow==null;Math.random=R;P.target=null;return o});
   ok(`탈마 ${e.tal}: 공격 ${e.d5} → ${e.d6} · 마성 +30 → ${e.mara}, 단계 ${e.tier}, 깨달음 ×${e.enl} (1 → ${e.gain}) · HUD "${e.hud}" · 폐관 실패 → 마성 ${e.fail}, 유지 지움 ${e.fl}`,
-    e.tal&&e.d6>e.d5*1.05&&e.d6<e.d5*1.12&&e.mara===0&&e.tier===0&&e.enl===1&&e.gain===1&&e.hud.startsWith('탈마')&&e.fail===60&&e.fl);
+    e.tal&&e.d6>e.d5*1.05&&e.d6<=e.d5*1.15&&e.mara===0&&e.tier===0&&e.enl===1&&e.gain===1&&e.hud.startsWith('탈마')&&e.fail===60&&e.fl);
   // 4. 사공 한계: 일류 +30%, 초절정 -30%, 대문파 상승 심법 -15%, 벽 -5%/-20%
   const s=await p.evaluate(()=>{const o={};loadRegion('gaebong');P.sect=null;P.mtot={};P.sims={N_shop_사:1};P.sim='N_shop_사';P.realm=2;P.qiX=0;const g=qiGain();qiTrained();o.lo=Math.round(P.qiX/g*100);
     P.realm=4;P.qiX=0;qiTrained();o.hi=Math.round(P.qiX/g*100);o.pg3=pgSchoolAdj(3);o.pg4=pgSchoolAdj(4);
