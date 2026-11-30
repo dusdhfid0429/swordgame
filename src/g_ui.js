@@ -171,6 +171,7 @@ function pArts(){
   return `<div class="row2"><span class="note">익힌 무공 ${capArts().length}/${artCap()} · 오성 ${P.wis}</span>${B('mode',P.mode==='auto'?'자동초식 → 수동':'수동초식 → 자동')}</div>
     ${wtabs('arts',[['무공',`${list}
     ${gyNote()}
+    ${typeof mkGuideHtml==='function'?mkGuideHtml():''}
     ${typeof gsHtml==='function'?gsHtml():''}`],['심법·보법',`${simArtsHtml()}
     ${ggArtsHtml()}
     ${bobArtsHtml()}
