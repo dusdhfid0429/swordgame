@@ -28,7 +28,7 @@ function estBuild(){const e=estOf();if(!e)return null;const id=estId(e.town);con
   const R={name:nm,theme:th,size:40,h:40,stage:c,est:e.town,estKey:key,gen:()=>genStage(c),bake:()=>bakeHQ(th),zone:(x,y)=>x>=S.yard[0]&&x<=S.yard[2]&&y>=S.yard[1]&&y<=S.yard[3]?`${estName()} 마당`:`${nm} 앞길`,
     spawns:[],bosses:[],npcs:[{id:'est_steward',estSteward:1,n:'장원 집사',x:S.steward[0],y:S.steward[1],pal:'keeper'}],
     gates:[{x:20.5,y:38.6,to:e.town,tx:ESTATE.gate[0],ty:ESTATE.gate[1]+1.6,label:REGIONS[e.town]?REGIONS[e.town].name:'고을'}]};
-  REGIONS[id]=R;c.builds.forEach((b,i)=>{if(b.door)hallAdd(id,i,b,b.n,[],{kit:b.kit})});return R}
+  REGIONS[id]=R;c.builds.forEach((b,i)=>{if(b.door)hallAdd(id,i,b,b.n,[],{kit:b.k==='main'?'esthome':b.kit})});return R}
 const estName=()=>estNamed()?P.sectName:`${P.name} 장원`;
 // 고을의 장원 출입구: 내 장원이 있는 고을에만 둔다 (다른 생·다른 저장의 것은 걷어 낸다)
 hook('loadRegion',c=>{if(!P)return;const e=estOf();

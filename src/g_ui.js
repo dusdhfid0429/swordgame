@@ -322,7 +322,7 @@ function storageHtml(){
     <div class="card"><h4>행낭에서 맡기기</h4><div class="list">${P.bag.map(it=>`<div class="it"><div style="color:${itemCol(it)}">${esc(itemLabel(it))}</div><div class="ib">${B('put:'+it.id,'맡기기',{d:st.bag.length>=STORE_MAX})}</div></div>`).join('')||'<p class="note">행낭이 비어 있음</p>'}</div></div>`;
 }
 function pHouse(){
-  return `<div class="row2"><span class="note">집에서 쉬면 생명과 내공이 차고 기록된다. 창고는 자식에게 이어진다.${REG===HOME_ID?'':' 앞문으로 들어가면 집 안이다.'}</span>${B('rest','쉬기',{pri:1})}</div>${storageHtml()}`;
+  return `<div class="row2"><span class="note">집에서 쉬면 생명과 내공이 차고 기록된다. 창고는 자식에게 이어진다.${REG===HOME_ID||typeof estHomeIn==='function'&&estHomeIn()?'':' 앞문으로 들어가면 집 안이다.'}</span>${B('rest','쉬기',{pri:1})}</div>${storageHtml()}`;
 }
 function openHouse(){if(typeof homeEnter==='function'&&homeEnter())return;openPanel('house')}   // 밖에서 쓰면 집 안으로 (g_home.js)
 // one click handler for every window button

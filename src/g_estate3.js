@@ -52,3 +52,8 @@ function estPostRow(){const e=estOf();if(!e)return'';const id=estId(e.town),here
 {const pd=postDlg;postDlg=function(){const h=pd(),r=estPostRow();if(!r)return h;const i=h.indexOf('</p>');return i<0?r+h:h.slice(0,i+4)+r+h.slice(i+4)}}
 {const pg=postGo;postGo=function(id){const e=estOf();if(!e||id!==estId(e.town))return pg(id);if(REG===id)return;estBuild();
   if(P.silver<POST_FEE){log('은자가 모자랍니다.','info');return}P.silver-=POST_FEE;closePanels();log(`역참 말을 타고 ${estName()}(으)로 갑니다. (은자 -${POST_FEE})`,'sys');travel({to:id,tx:20.5,ty:36.2})}}
+// ---- 본채 = 문주 부부의 거처 (동훈님 2026-11-30 "배우자가 장원으로 이전하고 나서 집처럼 같이 지낼곳이 필요") ----
+// 본채 안에 침상·궤짝·탁자(data/estate.json ESTATE.home). 곁에서 '집' 단추 → 쉬기·창고(개봉 집·전장과 같은 창고). 배우자는 마당 본채 앞과 본채 안에서 기다린다
+function estHomeId(){const e=estOf();if(!e||e.ruin&&!e.fixed)return null;const S=estSize(),bi=S?S.builds.findIndex(b=>b.k==='main'):-1;return bi<0?null:hallId(estId(e.town),bi)}
+const estHomeIn=()=>!!(P&&REG&&REG===estHomeId());
+function estHomeUse(){let d=99;for(const[x,y]of ESTATE.home.use)d=Math.min(d,Math.hypot(x-P.x,y-P.y));return d}

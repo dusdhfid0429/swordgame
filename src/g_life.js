@@ -259,6 +259,7 @@ function nearestThing(r=1.6){
   for(const n of npcsHere())consider({npc:n},dist(n,P)*.9);
   if(typeof cvNearTalk==='function')for(const n of cvNearTalk())consider({npc:n},dist(n,P)*.9);   // 쉬는 표행의 표사
   if(REG===HOME_ID&&G.house&&G.house.built){consider({house:1},homeUseDist())}   // 내 집 안 침상·궤짝 (g_home.js)
+  if(typeof estHomeIn==='function'&&estHomeIn())consider({house:1},estHomeUse());   // 장원 본채 안 침상·궤짝 (g_estate3.js)
   if(REG==='gaebong'&&G.house&&G.house.built){const h=houseDoor();consider({house:1},dist(h,P))}
   // 배우자: 사는 곳(개봉·집·장원)이면 어디서든 '가족' (2026-11-30 장원에서 말을 못 걸던 것 고침)
   if(P.spouse&&typeof cpEnsure==='function'){const s=cpEnsure();if(s&&!s.sc)consider({spouse:1},dist(s,P)*.9)}
