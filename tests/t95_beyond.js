@@ -15,7 +15,7 @@ const shot=n=>__dirname+'/shots/'+n+'.png';
   // 2. 현경에서 벽에 닿으면 생사경 폐관이 열린다 (v164 계단식 벽: 생사경 문턱이 높아 수치를 올림)
   const r2=await p.evaluate(()=>{P.realm=6;realmFxSync();for(const k of['str','end','agi','qi'])P.st[k]=80;P.enl=400;P.qiX=5000;recalc();
     hwFill(1);return{wall:atWall(),nx:rk(7),ch:pgChance(),yrs:pgYears(),hob:hobCost()}});
-  ok(`현경 벽: ${r2.wall}, 다음 ${r2.nx}, 성공 ${Math.round(r2.ch*100)}%, ${r2.yrs}년, 호법 ${r2.hob}`,r2.wall&&r2.nx==='생사경'&&r2.ch>0&&r2.yrs===3.5&&r2.hob===4800);
+  ok(`현경 벽: ${r2.wall}, 다음 ${r2.nx}, 성공 ${Math.round(r2.ch*100)}%, ${r2.yrs}년, 호법 ${r2.hob}`,r2.wall&&r2.nx==='생사경'&&r2.ch>0&&r2.yrs===0&&r2.hob===4800);
   // 3. 생사경: 수명 +10, 한 해에 한 번 죽음을 버틴다
   const r3=await p.evaluate(()=>{const l0=P.life;P.realm=7;realmFxSync();const dl=P.life-l0;
     const R=Math.random;Math.random=()=>.99;const hit=()=>{P.inv=0;P.hp=5;const e=mkMob('산적',P.x+1,P.y);hurtP(99999,e);return{hp:P.hp,alive:playing}};

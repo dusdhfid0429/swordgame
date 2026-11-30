@@ -45,9 +45,12 @@ function mkGroups(){const by={};
   return out}
 const mkSrcN=grp=>[...grp.ids.map(i=>ARTS[i].n),...(grp.subs||[]).map(x=>x.pc?pcName(x):ARTS[x.art].n+(x.it?' 완본':''))];
 const mkCost=g=>100+60*g,mkYears=g=>2+g,mkRealm=g=>MK_REALM;
+// v296 (사용자 2026-11-30): 창안은 폐관의 '참오·창안'에서 한다. 세월을 쓰되 다음 정세 사건·마디 앞까지만 (모자라면 그만큼 줄인다, g_pgw.js pgwGap)
+const mkYrs=g=>{const f=mkYears(g);return typeof pgwGap==='function'?Math.min(f,pgwGap()):f};
 function mkChance(g){let c=.85;if(hobeop())c+=.1;if(realmIdx()>mkRealm(g))c+=.05;return Math.min(.95,c)}
 function mkWhy(g){if(inCombat())return'싸움 중';if(!pgPlace())return'문파·내 집·산 정상에서만';if(P.inj>0)return'경맥이 아직 상해 있다';
-  if(realmIdx()<mkRealm(g))return`${rk(mkRealm(g))}의 경지 필요`;if(P.vit<mkCost(g))return`활력 ${mkCost(g)} 필요`;return''}
+  if(realmIdx()<mkRealm(g))return`${rk(mkRealm(g))}의 경지 필요`;if(P.vit<mkCost(g))return`활력 ${mkCost(g)} 필요`;
+  if(typeof pgwTimeWhy==='function'){const w=pgwTimeWhy();if(w)return w;if(mkYrs(g)<1/12)return'다음 일이 코앞이다'}return''}
 function mkRows(){return mkGroups().map(({cls,g,ids,subs})=>{const k=`mk:${cls}:${g}`,why=mkWhy(g),busy=trnBusy&&trnBusy.k===k;
   return `<div class="trow"><div class="tname"><b>무공 창안</b> <span class="num gold">${AGR[g]} → ${AGR[g+1]}</span><small>숙련 100인 ${CLASS[cls].n} ${ids.length===MK_N?'다섯':ids.length+'개'}${subs.some(x=>!x.pc)?`와 다른 병기 ${subs.filter(x=>!x.pc).length}개`:''}${subs.some(x=>x.pc)?`${subs.some(x=>!x.pc)?',':'와'} 창안 조각 ${subs.filter(x=>x.pc).length}자리`:''}를 잊고 심득을 모은다 · ${mkSrcN({ids,subs}).join('·')} · ${mkYears(g)}년 · 성공 ${Math.round(mkChance(g)*100)}%${hobeop()?' · 호법':''}</small></div>
     <button type="button" class="btn tbtn${busy?' busy':''}" data-tr="${k}"${why||trnBusy?' disabled':''}>${why||`창안 · 활력 ${mkCost(g)}`}<i class="tcd"></i></button></div>`}).join('')}
@@ -57,17 +60,17 @@ function mkStart(k){const[,cls,g]=k.split(':'),grp=mkGroups().find(q=>q.cls===cl
   log(`${pgPlace()}에서 ${mkSrcN(grp).join('·')}의 심득을 모아 새 무공을 궁리합니다.`,'sys');trnBusy={k,t:0,dur:TRN_DUR.mk||3};renderTrain()}
 function mkFinish(k){P.qiTraining=false;const[,cls,gs]=k.split(':'),g=+gs,grp=mkGroups().find(q=>q.cls===cls&&q.g===g);
   const why=grp?mkWhy(g):'재료가 모자라다';if(why){log(`무공 창안이 끊겼습니다: ${why}.`,'info');return}
-  const yrs=mkYears(g),ch=mkChance(g);P.vit-=mkCost(g);if(!passYears(yrs))return;
+  const yrs=mkYrs(g),yt=typeof pgwYrTxt==='function'?pgwYrTxt(yrs):yrs+'년',ch=mkChance(g);P.vit-=mkCost(g);if(!passYears(yrs+(typeof pgwGap==='function'&&yrs>=pgwGap()-1e-6?1e-9:0)))return;
   P.qi=0;
   if(Math.random()>=ch){P.inj=DAY_SEC*.5;P.injS=1;P.hp=Math.max(1,Math.round(P.hp*.5));fx.push({t:'ring',x:P.x,y:P.y,life:.6,max:.6,col:'220,60,60'});shake=Math.max(shake,.3);
-    log(`${yrs}년을 궁리했지만 다섯 무공의 심득이 하나로 모이지 않았습니다. 기혈이 뒤틀려 보름 동안 힘을 다 쓰지 못합니다.`,'dmg');showBanner('창안 실패','심득이 모이지 않았다');
+    log(`${yt}을 궁리했지만 다섯 무공의 심득이 하나로 모이지 않았습니다. 기혈이 뒤틀려 보름 동안 힘을 다 쓰지 못합니다.`,'dmg');showBanner('창안 실패','심득이 모이지 않았다');
     feat(`${AGR[g+1]} ${CLASS[cls].n} 창안에 실패했다`);return}
   const srcN=mkSrcN(grp),a=mkCreate(grp);
   for(const id of grp.ids)delete P.arts[id];
   for(const x of grp.subs||[]){if(x.pc)pcSpend(x);else if(x.it){const i=P.bag.findIndex(it=>it.id===x.it);if(i>=0)P.bag.splice(i,1)}else delete P.arts[x.art]}
   P.arts[a.id]={p:30,f:a.forms.map(()=>true)};if(!P.arts[P.cur])setArt(a.id);
   fx.push({t:'lvl',x:P.x,y:P.y,z:P.z||0,life:2});shake=Math.max(shake,.25);recalc();
-  log(`${yrs}년의 폐관 끝에 ${srcN.join('·')}의 심득을 하나로 모아 ${AGR[g+1]} 무공 [${a.n}]을(를) 창안했습니다. 다섯 무공은 잊었습니다.`,'xp');
+  log(`${yt}의 폐관 끝에 ${srcN.join('·')}의 심득을 하나로 모아 ${AGR[g+1]} 무공 [${a.n}]을(를) 창안했습니다. 다섯 무공은 잊었습니다.`,'xp');
   showBanner('무공 창안',a.n);feat(`${AGR[g+1]} 무공 ${a.n}을(를) 창안했다`);wallCheck()}
 // 다섯 무공에서 새 무공의 정의를 뽑아 G.made에 적고 ARTS에 만든다
 function mkCreate(grp){const srcs=grp.ids.map(i=>ARTS[i]),g=grp.g+1,n0=(G.madeN=(G.madeN||0)+1),id=`mk_${n0}`,r=rng(5000+n0*97+P.name.length);

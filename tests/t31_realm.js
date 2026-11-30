@@ -27,7 +27,7 @@ const shot=n=>__dirname+'/shots/'+n+'.png';
   const age0=await p.evaluate(()=>{window._rnd=Math.random;Math.random=()=>.01;return P.age});
   await p.tap('[data-tr="pg"]');await p.waitForFunction(()=>!trnBusy,null,{timeout:15000}).catch(()=>{});   // 시간 대신 폐관이 끝나기를 기다린다
   const s=await p.evaluate(()=>{Math.random=window._rnd;return{r:realmIdx(),n:realmName(),age:P.age,wall:atWall()}});
-  ok(`벽을 깸: ${s.n}, 나이 +${(s.age-age0).toFixed(1)}`,s.r===1&&s.age-age0>=.45&&!s.wall);
+  ok(`벽을 깸: ${s.n}, 나이 +${(s.age-age0).toFixed(1)}`,s.r===1&&s.age-age0<.01&&!s.wall);
   // 주화입마: 실패하면 내공을 잃고 경맥이 상한다
   const d=await p.evaluate(()=>{P.qiN=200;P.qiAcc=200*SIDES[P.side].gain;for(const k of['str','end','agi','qi'])P.st[k]+=6;P.arts.base.p=100;for(const id of Object.keys(ARTS).slice(0,3))P.arts[id]={p:60,f:[true,true,true]};recalc();
     const w=atWall(),q0=P.qiN,a0=atk();hwFill(1);   // v248: 화두를 하나만 풀고 서두르면 실패할 수 있다

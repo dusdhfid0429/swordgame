@@ -40,7 +40,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   // 6. 창안 조각이 재료 자리를 대신하고 창안하면 사라진다
   await p.evaluate(()=>{closePanels();P.arts={};for(let i=0;i<3;i++){const id=ARTS['정검'+i].id;P.arts[id]={p:100,f:ARTS[id].forms.map(()=>true)}}P.cur=ARTS['정검0'].id;P.bag=[];P.mkp={0:2}});
   const r6=await p.evaluate(()=>{const g0=mkGroups().length;P.mkp={0:3,1:3};const g=mkGroups();return{g0,g:g.map(x=>x.cls+x.g+':'+x.ids.length+'+'+x.subs.length).join(),n:g[0]&&mkSrcN(g[0]).join('·'),
-    row:(openTrain(),TRN.innerText.includes('창안 조각 2자리'))}});
+    row:(mkRows().includes('창안 조각 2자리'))}});
   ok(`조각 2장이면 묶음 ${r6.g0}, 하승 3 + 중승 3 → ${r6.g} (${r6.n}), 수련 창 표시 ${r6.row}`,r6.g0===0&&r6.g==='검0:3+2'&&/하승 조각 3/.test(r6.n)&&/중승 조각 3/.test(r6.n)&&r6.row);
   await p.evaluate(()=>{closeTrain();P.realm=5;P.vit=800;P.inj=0;mobs=[];P.sect='hwasan';P.mtot={hwasan:0};postGo('hq_hwasan')});await p.waitForTimeout(1500);
   await p.evaluate(()=>{mobs=[];window.__noPrompt=1;const R=Math.random;Math.random=()=>0;startTrain('mk:검:0');window.__restore=()=>{Math.random=R}});

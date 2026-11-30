@@ -23,6 +23,7 @@ function mdYears(){if(!P)return{y:0,why:''};
   if(inCombat())return{y:0,why:'싸움 중'};
   if(typeof sryOpen==='function'&&sryOpen())return{y:0,why:sryAllDone()?'사부에게 먼저 보고하자':'이번 마디 과제가 남았다'};
   if(myIny().q.length)return{y:0,why:'인연을 먼저 고르자'};
+  if(P.story&&typeof PS==='function'){const s=PS();if(s&&s.open)return{y:0,why:'먼저 정세창에서 강호의 사건을 정하자'}}   // v296: 넘기는 동안 열린 사건이 저절로 흘러가지 않게
   if(typeof pevPending==='function'&&pevPending())return{y:0,why:'강호의 일을 먼저 처리하자'};
   const y=Math.floor((mdStop()-P.age)*2)/2;if(y<MADI.minYr)return{y:0,why:'다음 일이 코앞이다'};return{y,why:''}}
 const mdWays=()=>Object.entries(MADI.ways).filter(([k,w])=>!w.need||(w.need==='sect')===!!(P.sect&&P.sect!=='own'&&SECTS[P.sect]));
