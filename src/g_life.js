@@ -258,6 +258,8 @@ function nearestThing(r=1.6){
   for(const p of plots)consider({plot:p},Math.hypot(p.x+.5-P.x,p.y+.5-P.y));
   for(const n of npcsHere())consider({npc:n},dist(n,P)*.9);
   if(typeof cvNearTalk==='function')for(const n of cvNearTalk())consider({npc:n},dist(n,P)*.9);   // 쉬는 표행의 표사
+  if(REG===HOME_ID&&G.house&&G.house.built){consider({house:1},homeUseDist());   // 내 집 안 침상·궤짝 (g_home.js)
+    if(P.spouse&&typeof cpEnsure==='function'){const s=cpEnsure();if(s&&!s.sc)consider({spouse:1},dist(s,P)*.9)}}
   if(REG==='gaebong'){
   if(G.house&&G.house.built){const h=houseDoor();consider({house:1},dist(h,P))}
   if(P.spouse&&typeof cpEnsure==='function'){const s=cpEnsure();if(s&&!s.sc)consider({spouse:1},dist(s,P)*.9)}}
@@ -285,7 +287,7 @@ const farmLv=()=>P.farm||0;
 function craft(r){
   const j=P.jobs[r.job];if(!j.on){log(`${JOBS[r.job].n} 기술을 익히지 않았습니다.`,'info');return}
   if(r.min&&j.lv<r.min){log(`${JOBS[r.job].n} 수련도 ${r.min}이 필요합니다.`,'info');return}
-  if(r.at==='smith'&&dist(npcAt('smith'),P)>5&&!(G.house&&G.house.built&&dist(houseDoor(),P)<4)){log('대장일은 대장간이나 내 집에서만 할 수 있습니다.','info');return}
+  if(r.at==='smith'&&dist(npcAt('smith'),P)>5&&!(G.house&&G.house.built&&(REG===HOME_ID||REG==='gaebong'&&dist(houseDoor(),P)<4))){log('대장일은 대장간이나 내 집에서만 할 수 있습니다.','info');return}
   if(!hasMats(r.need)){log('재료가 부족합니다.','info');return}
   const vc=craftVit(r);if(P.vit<vc){log(`활력이 부족합니다. (필요 ${vc})`,'info');return}   // v248: 제작은 활력을 쓴다
   if(r.make(1).item===undefined&&!r.make(1).mat&&P.bag.length>=24){log('행낭이 가득 찼습니다.','info');return}
@@ -376,6 +378,7 @@ const spousePos=()=>{const l=LOTS[G.house.lot];return{x:l.x+l.w+.6,y:l.y+l.h+.4}
 function buildHouse(){
   const l=LOTS[G.house.lot];for(let j=l.y;j<l.y+l.h;j++)for(let i=l.x;i<l.x+l.w;i++)objs[j][i]='B';
   if(!builds.some(b=>b.home))builds.push({x:l.x,y:l.y,w:l.w,h:l.h,kind:'house',home:1});
+  if(typeof homeSync==='function')homeSync();   // 앞문 → 집 안 (g_home.js)
 }
 function familyTalk(){cpOpen()}   // v295 부부 교감 창 (g_couple.js)
 

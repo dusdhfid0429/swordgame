@@ -11,8 +11,11 @@ function cpTier(b){let t=CPD.tiers[0][1];for(const[v,n]of CPD.tiers)if(b>=v)t=n;
 function cpFam(){return P&&P.spouse?1+CPD.vit[0]+cpS().bond/100*CPD.vit[1]:1}
 function cpChild(){const s=cpS(),c=CPD.child;return Math.min(c[3],c[0]+s.bond*c[1]+(s.nightY===cpYr()?c[2]:0))}
 const cpLine=(k,o={})=>pick(CPD.line[k]).replace(/\{s\}/g,P.spouse.name).replace(/\{d\}/g,o.d||'');
-function cpHome(){if(G.house&&G.house.built)return spousePos();const[x,y]=CPD.inn;return{x,y}}
-const cpOn=()=>!!(P&&P.spouse&&REG==='gaebong'&&P.hp>0);
+// v296 내 집 안 (g_home.js): 주인공이 집 안에 있으면 배우자도 집 안에서 기다린다
+const cpHere=id=>id==='gaebong'||id===HOME_ID;
+let CP_KEEP=false;
+function cpHome(){if(REG===HOME_ID)return{x:HOME.spouse[0],y:HOME.spouse[1]};if(G.house&&G.house.built)return spousePos();const[x,y]=CPD.inn;return{x,y}}
+const cpOn=()=>!!(P&&P.spouse&&cpHere(REG)&&P.hp>0);
 function cpEnsure(){if(!cpOn()){CP=null;return null}if(!CP){const h=cpHome();CP={x:h.x,y:h.y,fx:0,fy:1,mode:'home',idle:0,t:0}}return CP}
 function cpGain(k){const s=cpS(),a=CPD.acts[k],y=cpYr();s.seen=y;if(s.cd[k]===y)return 0;s.cd[k]=y;const v=Math.min(a.bond,100-s.bond);s.bond+=v;return v}
 const cpHurt=()=>P.hp<P.maxHp*.6||P.poison>0||P.tdok>0;
@@ -68,8 +71,10 @@ hook('tick',dt=>{if(!playing)return;for(let i=CPFX.length-1;i>=0;i--){CPFX[i].t+
   const h=cpHome();if(c.gx==null){c.gx=h.x;c.gy=h.y}cpStep(c,c.gx,c.gy,2.2,dt);if(!c.moving&&dist(c,P)<4)cpFace(c,P);
   if(c.next&&!c.sc){const k=c.next;c.next=null;cpScene(k)}});
 // 개봉을 떠나면 배웅, 오래 떠났다 돌아오면 달려와 안긴다
-hook('leaveRegion',o=>{if(!P||!P.spouse||o.from!=='gaebong'||o.to==='gaebong')return;if(CP&&(CP.mode==='walk'||CP.sc)){log(cpLine('bye'),'sys');if(CP.sc)cpEnd(false)}P.spouse.out=P.age;CP=null;P.cpSit=0});
-hook('enteredRegion',id=>{if(id!=='gaebong'||!P||!P.spouse)return;CP=null;const s=P.spouse;if(s.out!=null&&P.age-s.out>=CPD.greetYr)CP_GREET=.5;s.out=null});
+hook('leaveRegion',o=>{if(!P||!P.spouse||!cpHere(o.from))return;
+  if(cpHere(o.to)){if(CP&&CP.sc)cpEnd(false);CP_KEEP=!!(CP&&CP.mode==='walk');CP=null;P.cpSit=0;return}   // 집 앞문을 드나들 때는 배웅 없이, 손잡고 있었으면 같이 들어간다
+  if(CP&&(CP.mode==='walk'||CP.sc)){log(cpLine('bye'),'sys');if(CP.sc)cpEnd(false)}P.spouse.out=P.age;CP=null;P.cpSit=0});
+hook('enteredRegion',id=>{if(!cpHere(id)||!P||!P.spouse)return;CP=null;if(CP_KEEP){CP_KEEP=false;const c=cpEnsure();if(c){c.x=P.x+.3;c.y=P.y+.3;c.mode='walk';CP_TRAIL=[{x:P.x,y:P.y}]}}const s=P.spouse;if(s.out!=null&&P.age-s.out>=CPD.greetYr)CP_GREET=.5;s.out=null});
 function cpGreetStart(){const c=cpEnsure();if(!c)return;
   let best=null;for(let i=0;i<8&&!best;i++){const a=i*Math.PI/4+Math.atan2(P.fy,P.fx);for(const r of[3,2,1.2]){const q={x:P.x+Math.cos(a)*r,y:P.y+Math.sin(a)*r};let ok=true;for(let u=.2;u<=1;u+=.2)if(!walkAt(P.x+(q.x-P.x)*u,P.y+(q.y-P.y)*u)){ok=false;break}if(ok){best=q;break}}}
   if(!best)best={x:P.x+.3,y:P.y};c.x=best.x;c.y=best.y;c.mode='greet';c.gt=0;cpHeart(c.x,c.y,1)}
@@ -97,9 +102,9 @@ hook('sectAct',c=>{if(c.a!=='cpdo')return;c.done=true;c.r=false;const k=c.x;
 function cpEnt(c){return{npc:1,n:P.spouse.name,x:c.x,y:c.y,d:{pal:'spouse'},fx:c.fx,fy:c.fy,moving:c.moving,hp:1,maxHp:1,bob:3,swing:0,wind:0,stun:0,hit:0,sp:1.15,rec:0}}
 function cpRot(c,r,dy=0){const p=toScreen(c.x,c.y);ctx.translate(p.x,p.y+dy);ctx.rotate(r);ctx.translate(-p.x,-p.y)}
 // 스킨십 장면 동안 카메라를 당겨 두 사람을 크게 (v233 수련 창 줌처럼, g_read.js)
-const cpZoomK=()=>CP&&CP.sc&&CP.sc.k!=='night'&&REG==='gaebong'?CPD.zoom:0;
+const cpZoomK=()=>CP&&CP.sc&&CP.sc.k!=='night'&&cpHere(REG)?CPD.zoom:0;
 // 손잡고 걸을 때는 배우자 걸음에 맞춰 천천히
-const cpSpdMul=()=>CP&&CP.mode==='walk'&&REG==='gaebong'?CPD.walkSpd:1;
+const cpSpdMul=()=>CP&&CP.mode==='walk'&&cpHere(REG)?CPD.walkSpd:1;
 const cpHeroK=()=>typeof heroAgeK==='function'?heroAgeK():1;
 // 팔 한 자락: 소매(배우자 옷 색) + 손
 function cpArm(a,b,col,skin){ctx.lineCap='round';ctx.strokeStyle=col;ctx.lineWidth=5.5;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.quadraticCurveTo((a[0]+b[0])/2,(a[1]+b[1])/2+4,b[0],b[1]);ctx.stroke();ctx.fillStyle=skin;ctx.beginPath();ctx.arc(b[0],b[1],2.3,0,7);ctx.fill()}
