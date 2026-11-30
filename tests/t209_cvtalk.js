@@ -16,17 +16,20 @@ const shot=n=>__dirname+'/shots/'+n+'.png';
   await p.tap('[data-s="side:정"]');await p.tap('[data-s="cls:검"]');await p.tap('[data-s="start"]');await p.waitForTimeout(800);
   const r=await p.evaluate(()=>{const id=Object.keys(REGIONS).find(k=>/^pv_henan/.test(k));enterRegion(id,arriveAt(id).x,arriveAt(id).y);
     mobs=mobs.filter(m=>m.cv);tod=.9;let cv=null;for(let t=0;t<10&&!cv;t++)cv=cvSpawn('pyo');if(!cv)return{none:1};
-    update(.05);const m=cvTalkers(cv)[0];window.CVM=m;
-    let sp=null;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1]])if(walkAt(m.x+dx,m.y+dy)){sp=[m.x+dx*.9,m.y+dy*.9];break}
-    if(!sp)return{nospot:1};P.x=sp[0];P.y=sp[1];P.path=null;P.target=null;return{rest:cv.rest,told:cv.told.has(m)}});
+    cv.amb=0;cv.ambDone=1;cv.waves=[];
+    const reg0=REG;for(let i=0;i<200;i++){update(.05);tod=.9}if(REG!==reg0)return{moved:1};   // 짐을 풀고 모닥불가에 자리 잡을 때까지
+    // 표사 곁 빈 칸 중, 근처 마을 사람(증인 등)보다 표사가 가장 가까운 자리
+    let sp=null,m=null;for(const t of cvTalkers(cv)){for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1]])if(walkAt(t.x+dx,t.y+dy)){P.x=t.x+dx*.9;P.y=t.y+dy*.9;const n=nearestThing();if(n&&n.npc&&n.npc.cvm===t){sp=1;m=t;break}}if(sp)break}
+    if(!sp)return{nospot:1};window.CVM=m;P.path=null;P.target=null;return{rest:cv.rest,told:cv.told.has(m)}});
   await p.waitForTimeout(500);
   const lbl=await p.evaluate(()=>{const b=document.getElementById('t_ctx');return{hidden:b.hidden||getComputedStyle(b).display==='none',t:b.textContent}});
-  ok(`노숙 중(${r.rest}) 표사 곁에서 상황 단추 "${lbl.t}" 보임 ${!lbl.hidden}`,!r.none&&!r.nospot&&r.rest==='camp'&&!lbl.hidden&&/대화/.test(lbl.t));
-await p.screenshot({path:shot('t208_cvtalk_btn')});
-  await p.tap('#t_ctx');await p.waitForTimeout(300);
-  const d=await p.evaluate(()=>({open:panel==='npc',html:$('wbody').textContent.slice(0,80),told:CVM.cv.told.has(CVM)}));
-  ok(`단추를 누르면 대화 창 "${d.html}" · 들음 ${d.told}`,d.open&&d.html.includes('노숙')&&d.told);
-  await p.screenshot({path:shot('t208_cvtalk_dlg')});
+  ok(`노숙 중(${r.rest}) 표사 곁에서 상황 단추 "${lbl.t}" 보임 ${!lbl.hidden}`,!r.none&&!r.nospot&&!r.moved&&r.rest==='camp'&&!lbl.hidden&&/대화/.test(lbl.t));
+await p.screenshot({path:shot('t209_cvtalk_btn')});
+  const pop=await p.evaluate(()=>{const t=panel?panel+':'+($('whead')||{}).textContent:'';if(panel)closePanels();return t});if(pop)console.log('닫은 창',pop);
+  await p.tap('#t_ctx');await p.waitForFunction(()=>panel==='npc',null,{timeout:5000}).catch(()=>{});
+  const d=await p.evaluate(()=>({why:JSON.stringify({rest:CVM.cv.rest,raid:CVM.cv.raiding,hp:CVM.hp,d:+dist(CVM,P).toFixed(2),cvs:CVS.includes(CVM.cv),pnl:panel,ctx:(ctxPick()||{}).l}),open:panel==='npc',html:$('wbody').textContent.slice(0,80),told:CVM.cv.told.has(CVM)}));
+  ok(`단추를 누르면 대화 창 "${d.html}" · 들음 ${d.told}${d.open?'':' '+d.why}`,d.open&&d.html.includes('노숙')&&d.told);
+  await p.screenshot({path:shot('t209_cvtalk_dlg')});
   // 다시 열어도 같은 이야기, 쉬지 않을 땐 단추가 '대화'가 아니다
   const again=await p.evaluate(()=>{const a=$('wbody').textContent;closePanels();ctxPick().fn();const b2=$('wbody').textContent;closePanels();
     tod=.3;update(.05);const c=ctxPick();return{same:a===b2,moving:!CVM.cv.rest,lbl:c&&c.l}});
