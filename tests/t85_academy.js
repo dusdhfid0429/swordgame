@@ -101,7 +101,7 @@ const CLS_N=require('../data/arts.json').CLS.length;   // 병기 계열 수 (v18
   // v147 (사용자): 경공 수련장. 출발점에서 나무·정자 지붕만 밟고 도착 정자까지
   const rk0=await p.evaluate(()=>{closePanels();const mk0=acadMarks()[0]&&acadMarks()[0].l,s=ACAD_GKC.startAt;P.x=s[0];P.y=s[1];P.qi=P.maxQi;const o={mk:mk0,mk2:acadMarks()[0]&&acadMarks()[0].l,water:!walk(10,34),goal:!!gkGoalB(),qi:P.maxQi};return o});
   const hops=[];for(let i=0;i<5;i++){await p.evaluate(()=>{P.fx=-1;P.fy=0;leap()});await p.waitForTimeout(900);hops.push(await p.evaluate(()=>(P.perch?P.perch.k:'땅')+(P.acad.c.gkOn?'':'·끝')))}
-  const rk=await p.evaluate(()=>({n:P.acad.c.gkrun||0,k:acadCurK()}));
+  const rk=await p.evaluate(()=>{acadCheck();return{n:P.acad.c.gkrun||0,k:acadCurK()}});   // 마지막 도약이 끝 프레임에 닿으면 .25초 주기 acadCheck가 아직 단계를 안 넘겼을 수 있다
   ok(`경공 수련장: 출발점 표시 (${rk0.mk} → 서면 ${rk0.mk2}), 연못은 못 걷고 도착 정자 있음, 내공 ${rk0.qi}로 ${hops.join(' → ')} → 건넘 ${rk.n}, 다음 ${rk.k}`,rk0.mk==='경공 출발점'&&rk0.mk2==='도착 정자'&&rk0.water&&rk0.goal&&rk.n===1&&rk.k==='throw');
   await p.evaluate(()=>{P.mats.비도-=5});await p.waitForTimeout(500);
   const r7=await p.evaluate(()=>({thr:P.acad.c.throw,k:acadCurK()}));

@@ -322,7 +322,7 @@ function birthdayVit(){
   else if(P.vitCarry)log(`활력이 가득 차 전생의 활력 ${P.vitCarry}을(를) 다음 생일로 넘깁니다.`,'info');
 }
 // 윤회 보상 활력: 명성·선업·경지·나이 몫 + 이번 생에 실제로 얻은 활력의 일정 몫 (v157). 비율은 난이도가 높을수록 낮다 (difficulty.json carry, 없으면 GD.VIT_CARRY.share)
-function rebirthVit(realm=realmIdx()){const share=(typeof diffOf==='function'?diffOf().carry:null)??(GD.VIT_CARRY||{share:.3}).share,earned=Math.max(0,Math.round(P.vitEarned||0));
+function rebirthVit(realm=realmIdx()){const share=((typeof diffOf==='function'?diffOf().carry:null)??(GD.VIT_CARRY||{share:.3}).share)+(typeof rbVitAdd==='function'?rbVitAdd():0),earned=Math.max(0,Math.round(P.vitEarned||0));
   const deed=Math.round(P.fame*1.5+Math.max(0,P.good)*2+realm*40+Math.max(0,P.age-30)*3),fromVit=Math.round(earned*share);
   G.bonusParts={deed,earned,share,fromVit};return deed+fromVit}
 function die(cause){
@@ -340,7 +340,7 @@ function die(cause){
   G.heir=P.children.length?{children:P.children.map(c=>({...c})),silver:Math.floor(P.silver/2),side:P.side}:null;
   if(!G.heir){G.house=null;G.storage={mats:{},bag:[]}}
   saveGame(true);
-  setTimeout(()=>showRebirth(entry,cause),cause==='천수'||cause==='좌화'?400:900);
+  setTimeout(()=>showRebirth(entry,cause),cause==='천수'||cause==='좌화'||cause==='은거'?400:900);
 }
 // ================= 문파, 가족, 비무, 집 =================
 function duelStart(){
@@ -362,6 +362,7 @@ function duelEnd(win,e){
   if(G.hgDuel){hgDuelEnd(win,e);return}   // v240 후기지수 비무·도전장·용봉지회 (g_hugi2.js)
   if(G.ngDuel){ngDuelEnd(win,e);return}   // v254 섬서 논검 (g_jongnam.js)
   if(G.kpDuel){kpDuelEnd(win,e);return}   // 개파대전 (g_kaepa.js)
+  if(G.pvDuel){pevDuelEnd(win,e);return}   // v294 강호의 일 비무 (g_prog.js)
   if(G.mdDuel){inyDuelEnd(win,e);return}   // v220 인연 '숙적' 비무 (g_madi.js)   // 문파 수련기 동기 대련 (g_suryeon.js)   // 승급 시험 (g_ranktest.js)   // 무관 대련·월반 시험·졸업 비무 (g_academy.js)
   const o=DUELISTS[P.duel],c={win,e,o,was:P.duel,me:realmIdx()};G.duel=false;mobs=mobs.filter(m=>!m.duel);P.target=null;
   if(win){P.fame+=o.fame;P.silver+=o.silver;P.duel++;log(`${o.n}을(를) 꺾었습니다. 명성 +${o.fame}, 은자 +${o.silver}`,'xp');showBanner('비무 승리',`명성 +${o.fame}`);feat(`비무에서 ${o.n}을(를) 꺾었다`)}

@@ -14,6 +14,7 @@ function mdStop(){const a=P.age,stops=[a+MADI.maxYr];
   if(a<MADI.firstEv)stops.push(MADI.firstEv);
   if(typeof sryOn==='function'&&sryOn()&&!P.sry.open)stops.push(srySt().age);
   if(typeof storyDueIn==='function'){const s=storyDueIn(MADI.maxYr);if(s!=null)stops.push(s+(P.age-realAge()))}
+  if(typeof pevNext==='function'){const s=pevNext();if(s!=null)stops.push(s)}   // v294 승자의 시대·원로의 시대 작은 사건 (g_prog.js)
   return Math.min(...stops.filter(s=>s>a))}
 // 넘길 수 있는 해(반 해 단위)와 못 넘기는 까닭
 function mdYears(){if(!P)return{y:0,why:''};
@@ -22,20 +23,23 @@ function mdYears(){if(!P)return{y:0,why:''};
   if(inCombat())return{y:0,why:'싸움 중'};
   if(typeof sryOpen==='function'&&sryOpen())return{y:0,why:sryAllDone()?'사부에게 먼저 보고하자':'이번 마디 과제가 남았다'};
   if(myIny().q.length)return{y:0,why:'인연을 먼저 고르자'};
+  if(typeof pevPending==='function'&&pevPending())return{y:0,why:'강호의 일을 먼저 처리하자'};
   const y=Math.floor((mdStop()-P.age)*2)/2;if(y<MADI.minYr)return{y:0,why:'다음 일이 코앞이다'};return{y,why:''}}
 const mdWays=()=>Object.entries(MADI.ways).filter(([k,w])=>!w.need||(w.need==='sect')===!!(P.sect&&P.sect!=='own'&&SECTS[P.sect]));
 function mdOpen(){if(!P||!playing)return;openPanel('npc',{id:'madi',n:'세월 넘기기'})}
 function mdCard(){const{y,why}=mdYears(),r=mdLast;
   if(r)return mdNews(r);
-  if(!y)return `<p class="note">지금은 세월을 넘길 수 없다: ${esc(why)}.</p>`;
+  if(!y)return `<p class="note">지금은 세월을 넘길 수 없다: ${esc(why)}.</p>${typeof retireHtml==='function'?retireHtml():''}`;
   const to=Math.floor(P.age+y),next=mdNextTxt(P.age+y);
-  return `<p class="note">다음 마디까지 <b class="gold">${y}년</b>. ${Math.floor(P.age)}세 → ${to}세${next?` · ${esc(next)}`:''}. 넘기는 동안 무엇을 하며 보낼까? 넘기지 않고 지금처럼 돌아다녀도 된다.</p>
+  const wn=typeof mdWarn==='function'?mdWarn():'',sw=typeof mdStopWall==='function'?mdStopWall():false;   // v294 벽 예고·벽에 닿으면 돌아오기 (g_prog.js)
+  return `<p class="note">다음 마디까지 <b class="gold">${y}년</b>. ${Math.floor(P.age)}세 → ${to}세${next?` · ${esc(next)}`:''}. 넘기는 동안 무엇을 하며 보낼까? 넘기지 않고 지금처럼 돌아다녀도 된다.</p>${wn?`<p class="note bad">${esc(wn)}</p>`:''}
+    <div class="row2"><span class="note">${esc(GD.PROG.md.stopNote)}</span>${B('mdsw',sw?'켜짐':'꺼짐',{pri:sw})}</div>
     <div class="choice">${mdWays().map(([k,w])=>`<button type="button" class="opt" data-act="mdgo:${k}"><b>${w.n}</b><span>${esc(w.d)}</span><span class="dim">${mdGainTxt(w,y)}</span></button>`).join('')}</div>
-    <div class="center">${B('mdno','머문다 (지금처럼 돌아다닌다)')}</div>`}
+    <div class="center">${B('mdno','머문다 (지금처럼 돌아다닌다)')}</div>${typeof retireHtml==='function'?retireHtml():''}`}
 function mdNextTxt(age){const a=Math.round(age*2)/2;if(typeof sryOn==='function'&&sryOn()&&!P.sry.open&&srySt().age<=a)return`수련기 [${srySt().n}]`;
   if(age>=MADI.firstEv&&P.age<MADI.firstEv)return'강호 출사';const s=typeof storyDueIn==='function'?storyDueIn(MADI.maxYr):null;return s!=null?'강호 정세의 다음 일':''}
 function mdGainTxt(w,y){const o=[`수련 활력 ${Math.round(mdVit()*y*w.vit)}`];if(w.fame)o.push(`명성 +${w.fame*y}`);if(w.silver)o.push(`은자 +${w.silver*y}`);if(w.merit)o.push(`공적 +${w.merit*y}`);
-  if(w.enl)o.push(`깨달음 +${+(w.enl*y).toFixed(2)}`);if(w.mast)o.push(`숙련 +${w.mast*y}`);if(w.book)o.push('비급을 얻을 수도');if(w.good)o.push(`선업 +${w.good*y}`);return o.join(' · ')}
+  if(w.enl)o.push(`깨달음 +${+(w.enl*y).toFixed(2)}`);if(w.mast&&(typeof mdMastTarget!=='function'||mdMastTarget()))o.push(`숙련 +${w.mast*y}`);if(w.book)o.push('비급을 얻을 수도');if(w.good)o.push(`선업 +${w.good*y}`);return o.join(' · ')}
 const mdVit=()=>MADI.vitYr[Math.min(realmIdx(),MADI.vitYr.length-1)];
 // 활력 b를 가장 싼 수련부터 쓴다 (기본기 넷·내공). 수련 창의 값·비용을 그대로 쓴다
 function mdTrain(b){const got={str:0,end:0,agi:0,qi:0,ne:0};
@@ -45,20 +49,25 @@ function mdTrain(b){const got={str:0,end:0,agi:0,qi:0,ne:0};
   recalc();P.hp=P.maxHp;P.qi=P.maxQi;return{got,left:b}}
 let mdLast=null;
 function mdGo(k){const w=MADI.ways[k],{y}=mdYears();if(!w||!y)return;
-  const snap=mdSnap(),h0=logHist.length,age0=Math.floor(P.age);
-  feat(`${y}년 동안 ${w.n}(으)로 세월을 보냈다`);closePanels();const alive=passYears(y);
-  const T=mdTrain(Math.round(mdVit()*y*w.vit)),extra=[];
-  if(w.fame)P.fame+=w.fame*y;if(w.silver)P.silver+=w.silver*y;if(w.good)P.good+=w.good*y;
-  if(w.enl)P.enl=Math.round(((P.enl||0)+w.enl*y)*100)/100;
-  if(w.merit&&P.sect&&SECTS[P.sect])addMerit(P.sect,w.merit*y);
-  if(w.mast){const a=art();if(a&&a.id!=='base'&&A(a.id)){A(a.id).p=kyulAdd(a.id,A(a.id).p,w.mast*y)}}
-  if(w.book)for(let i=0;i<Math.ceil(y);i++)if(Math.random()<w.book){const b=inyBook();if(b){giveItem(b);extra.push(b.name)}}
+  const snap=mdSnap(),h0=logHist.length,age0=Math.floor(P.age),sw=typeof mdStopWall==='function'&&mdStopWall();
+  closePanels();const mid=w.mast?(typeof mdMastTarget==='function'?mdMastTarget():(art()&&art().id!=='base'?art().id:null)):null;let done=0,alive=true,T={got:{str:0,end:0,agi:0,qi:0,ne:0},left:0},why='';
+  // v294: 한 해씩 보낸다. 벽에 닿거나 외공·내공이 문턱에 차면(켜 두었으면) 그해에 돌아온다 (g_prog.js)
+  while(done<y){const s=Math.min(1,y-done),w0=atWall(),c0=typeof mdCapped==='function'&&mdCapped();alive=passYears(s);done+=s;
+    if(w.enl)P.enl=Math.round(((P.enl||0)+w.enl*s)*100)/100;
+    if(w.mast&&mid&&A(mid))A(mid).p=kyulAdd(mid,A(mid).p,w.mast*s);   // v294: 쥔 무공이 기본 무공이면 숙련 높은 다른 무공에
+    const t=mdTrain(Math.round(mdVit()*s*w.vit));for(const q in t.got)T.got[q]+=t.got[q];T.left=t.left;
+    if(alive===false||!playing||P.hp<=0)break;
+    if(sw&&done<y){if(!w0&&atWall()){why='벽에 닿아';break}if(!c0&&w.vit>=.9&&typeof mdCapped==='function'&&mdCapped()){why='외공·내공이 문턱에 차';break}}}
+  feat(`${done}년 동안 ${w.n}(으)로 세월을 보냈다`);const extra=[],back=why?`${why} ${done}년 만에 돌아왔다.`:'';
+  if(w.fame)P.fame+=w.fame*done;if(w.silver)P.silver+=w.silver*done;if(w.good)P.good+=w.good*done;
+  if(w.merit&&P.sect&&SECTS[P.sect])addMerit(P.sect,w.merit*done);
+  if(w.book)for(let i=0;i<Math.ceil(done);i++)if(Math.random()<w.book){const b=inyBook();if(b){giveItem(b);extra.push(b.name)}}
   recalc();if(typeof wallCheck==='function')wallCheck();
   const news=logHist.slice(h0).filter(l=>l.c!=='info').map(l=>l.t).slice(-MADI.news);
-  mdLast={k,y,age0,news,snap,now:mdSnap(),T,extra};if(alive!==false&&P.hp>0&&playing)openPanel('npc',{id:'madi',n:'세월 넘기기'})}
+  mdLast={k,y:done,age0,news,snap,now:mdSnap(),T,extra,back};if(alive!==false&&P.hp>0&&playing)openPanel('npc',{id:'madi',n:'세월 넘기기'})}
 const mdSnap=()=>({age:Math.floor(P.age),realm:RANKS[realmIdx()],oe:pillarVal('oe'),ne:baseQi(),mu:pillarVal('mu'),fame:P.fame,silver:P.silver,vit:P.vit,merit:P.sect&&P.mtot?P.mtot[P.sect]||0:0});
 function mdNews(r){const w=MADI.ways[r.k],a=r.snap,b=r.now,row=(n,x,y)=>x===y?'':`<p>${n} ${x} → <b class="gold">${y}</b></p>`;
-  return `<div class="card"><h4>${r.age0}세부터 ${r.y}년 · ${w.n}</h4>${row('나이',a.age,b.age)}${row('경지',a.realm,b.realm)}${row('외공',a.oe,b.oe)}${row('내공',a.ne,b.ne)}${row('무리',a.mu,b.mu)}${row('명성',a.fame,b.fame)}${row('은자',a.silver,b.silver)}${row('공적',a.merit,b.merit)}
+  return `<div class="card"><h4>${r.age0}세부터 ${r.y}년 · ${w.n}</h4>${r.back?`<p class="note gold">${esc(r.back)}</p>`:''}${row('나이',a.age,b.age)}${row('경지',a.realm,b.realm)}${row('외공',a.oe,b.oe)}${row('내공',a.ne,b.ne)}${row('무리',a.mu,b.mu)}${row('명성',a.fame,b.fame)}${row('은자',a.silver,b.silver)}${row('공적',a.merit,b.merit)}
     ${r.extra.length?`<p>얻은 것: ${r.extra.map(esc).join(', ')}</p>`:''}</div>
     <div class="card"><h4>그해 강호에서는</h4>${r.news.length?r.news.map(t=>`<p class="note">${esc(t)}</p>`).join(''):'<p class="note">별다른 소식 없이 세월이 흘렀다.</p>'}</div>
     <div class="center">${B('mdok','다시 길을 나선다',{pri:1})}</div>`}
@@ -119,9 +128,9 @@ hook('hurt',c=>{if(c.src&&c.src.name&&c.src.d)P.lastFoe=c.src.name});
 hook('died',(e,cause)=>{const I=P.iny||{log:[]};e.iny=(I.log||[]).map(l=>`${l.age}세 ${l.n}${l.note?` (${l.note})`:''}${l.k==='won'&&l.win!=null?l.win?' 승':' 패':''}`);
   const w=(G.wars||[]).filter(r=>r.life===P.lifeNo).pop();
   e.war=w?w.won?`${sideName(w.won)}의 승리${w.me==='승'?' · 이긴 편':w.me==='패'?' · 진 편':''}`:w.n||'끝남':realAge()<warAge()?`${Math.ceil(warAge()-realAge())}년을 남기고 생을 마쳤다`:'치르지 못했다';
-  e.by=cause!=='천수'&&cause!=='좌화'&&P.lastFoe?P.lastFoe:'';e.lifeT=Math.round((P.playT||0)/60)});
+  e.by=cause!=='천수'&&cause!=='좌화'&&cause!=='은거'&&P.lastFoe?P.lastFoe:'';e.lifeT=Math.round((P.playT||0)/60)});
 hook('tick',dt=>{if(P)P.playT=(P.playT||0)+dt});
-function lifeSum(e,cause){const how=cause==='천수'?'천수를 누리고 눈을 감았다':cause==='좌화'?'스스로 좌화했다':cause==='주화입마'?'주화입마로 쓰러졌다':e.by?`${e.by}에게 쓰러졌다`:'싸움에서 쓰러졌다';
+function lifeSum(e,cause){const how=cause==='천수'?'천수를 누리고 눈을 감았다':cause==='좌화'?'스스로 좌화했다':cause==='은거'?'금분세수하고 강호를 떠났다':cause==='주화입마'?'주화입마로 쓰러졌다':e.by?`${e.by}에게 쓰러졌다`:'싸움에서 쓰러졌다';
   const cell=(k,v)=>`<div><small>${k}</small><b>${v}</b></div>`;
   return `<div class="card lifesum"><small class="dim">제${e.life||G.lives}생 결산</small><h3>${esc(e.name)}</h3><p>${e.age}세 · ${esc(how)}</p>
     <div class="lsgrid">${cell('최고 경지',esc(e.realm))}${cell('문파',esc(e.sect||'낭인'))}${cell('천하대전',esc(e.war||'-'))}${cell('명성',e.fame)}${cell('처치',e.kills)}${cell('선업 · 악업',`<span class="good">${e.good}</span> · <span class="bad">${e.evil}</span>`)}</div>
