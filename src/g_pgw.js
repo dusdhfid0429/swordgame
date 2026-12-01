@@ -17,10 +17,10 @@ function pgwTimeWhy(){if(typeof acadOn==='function'&&acadOn())return'무관을 �
 // 다음 일까지 남은 해 (세월 넘기기와 같은 멈춤: 수련기 마디·첫 사건·다음 사건·천하대전·강호의 일)
 const pgwGap=()=>Math.max(0,(typeof mdStop==='function'?mdStop():P.age+PGW.deep.yrs[PGW.deep.yrs.length-1])-P.age);
 const pgwYrTxt=y=>{const m=Math.round(y*12);return m<12?`${Math.max(1,m)}달`:m%12?`${Math.floor(m/12)}년 ${m%12}달`:`${m/12}년`};
-function pgwWhy(){if(!P)return'';if(inCombat())return'싸움 중';if(G.duel)return'비무 중';if(!pgPlace())return'문파·내 집·산 정상에서만';return''}
+function pgwWhy(){if(!P)return'';if(inCombat())return'싸움 중';if(G.duel)return'비무 중';if(!pgPlace())return pgWhere();return''}
 // 수련 창 줄
 function pgwRow(){const why=pgwWhy();
-  return `<div class="trow"><div class="tname"><b>폐관</b><small>${pgPlace()||'문파·내 집·산 정상'} · 깊은 수련 · 심마 시련 · 화두 참구 · 참오·창안${typeof mkReady==='function'&&mkReady()?' · <b class="gold">창안 가능</b>':''}</small></div>
+  return `<div class="trow"><div class="tname"><b>폐관</b><small>${pgPlace()||pgSpots().join('·')} · 깊은 수련 · 심마 시련 · 화두 참구 · 참오·창안${typeof mkReady==='function'&&mkReady()?' · <b class="gold">창안 가능</b>':''}</small></div>
     <button type="button" class="btn tbtn" data-tr="pgw"${why||trnBusy?' disabled':''}>${why||'폐관 들기'}</button></div>`}
 function pgwOpen(v='home'){if(!P||!playing)return;const why=pgwWhy();if(why){log(`폐관에 들 수 없습니다: ${why}.`,'info');return}pgwView=v;pgwLast=null;openPanel('npc',{id:'pgw',n:'폐관'})}
 // ---- 1. 깊은 수련 ----
