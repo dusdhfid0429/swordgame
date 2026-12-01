@@ -22,7 +22,10 @@ function maraDev(){const lost=Math.floor((P.qiAcc||0)*MARA.dev.qi);P.qiAcc=Math.
 // 폭주: 몇 초 동안 가장 가까운 것(같은 편·양민 포함)을 친다. 끝나면 강제공격을 원래대로
 function maraBurst(){if(P.burst||G.duel)return;P.burst={t:MARA.burstDur,force:typeof forceAtk!=='undefined'?forceAtk:false,mode:P.mode};if(typeof toggleForce==='function')toggleForce(true);P.mode='auto';P.medit=false;P.chan=null;
   log('마기가 날뛰어 이성을 잃었습니다! 눈앞의 것을 가리지 않고 칩니다.','dmg');showBanner('폭주','마기가 날뛴다');feat(`마기에 휘둘려 폭주했다`)}
-function burstTick(dt){const B=P.burst;if(!B)return;B.t-=dt;if(B.t<=0){P.burst=null;if(typeof toggleForce==='function')toggleForce(B.force);P.mode=B.mode;log('마기가 가라앉아 정신이 돌아왔습니다.','info');return}
+// 마성 폭주 시간 타이머 (g_timers.js): 도는 동안 가까운 적을 쫓고, 끝나면 정신이 돌아온다
+function burstEnd(){const B=P.burst;P.burst=null;if(typeof toggleForce==='function')toggleForce(B.force);P.mode=B.mode;log('마기가 가라앉아 정신이 돌아왔습니다.','info')}
+timer({id:'burst',on:()=>!!P.burst,left:()=>P.burst.t,set:v=>{P.burst.t=v},during:dt=>burstTick(dt),end:burstEnd});
+function burstTick(dt){if(!P.burst)return;
   if(!P.target||P.target.hp<=0||Math.random()<dt*2){let b=null,bd=8;for(const e of mobs)if(e.hp>0&&!e.ghost){const d=dist(e,P);if(d<bd){bd=d;b=e}}if(b){P.target=b;P.path=null}}
   if(Math.random()<dt*6)fx.push({t:'ghost',x:P.x,y:P.y,life:.3,col:'110,20,150'})}
 hook('hit',c=>{if(c.from!==P)return;const t=maraTier();if(t)c.m*=1+MARA.atk[t];else if(isTalma())c.m*=1+MARA.atk[1]});
@@ -40,7 +43,7 @@ function talmaWhy(r){if(!talmaWall(r))return'';const T=TALMA();
 const talmaBonus=r=>{if(!talmaWall(r)||talmaWhy(r))return 0;const T=TALMA();return Math.min(T.max,Math.floor(talmaHold()-T.hold)*T.bonus)};
 function talmaGain(r){if(!talmaWall(r))return;P.mara=0;P.maraLow=null;P.addict=null;P.thirst=0;log('마기를 다스려 탈마(脫魔)에 이르렀습니다. 마성이 더 오르지 않고 마공의 한계가 풀립니다.','xp');feat(`마기를 다스려 탈마에 이르렀다`)}
 function talmaFail(r){if(!talmaWall(r)||!P||P.hp<=0)return;P.maraLow=null;P.mara=Math.max(P.mara||0,MARA.dev.back);log(`마기가 역류해 마성이 ${Math.round(P.mara)}으로 치솟았습니다. 유지 기간은 처음부터입니다.`,'dmg')}
-hook('tick',dt=>{if(!P||!playing||!isMa())return;burstTick(dt);
+hook('tick',dt=>{if(!P||!playing||!isMa())return;
   if(!isTalma()){if((P.mara||0)<TALMA().low){if(P.maraLow==null)P.maraLow=G.cal}else P.maraLow=null}
   if(P.medit&&P.mara>0)maraAdd(-MARA.medit*dt);
   const t=maraTier();if(t>=2&&!P.burst&&inCombat()&&Math.random()<MARA.burst[t]*dt)maraBurst();

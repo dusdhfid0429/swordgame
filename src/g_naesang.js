@@ -15,8 +15,9 @@ function nsHit(why){if(!P||P.inj>0||G.duel)return false;P.inj=DAY_SEC*NSG.dur;P.
 hook('hurtDone',c=>{if(!P||P.hp<=0||P.inj>0||G.duel||!c.src)return;
   if(P._bm&&c.hp0>P.hp&&Math.random()<NSG.bm){nsHit('우두머리의 일격');return}
   if(nsBig(c.src)&&c.hp0>=P.maxHp*NSG.low&&P.hp<P.maxHp*NSG.low)nsHit('깊은 일격')});
-// 운기요상: 싸움의 내상만 더 빨리 낫는다 (g_realm.js trainTick이 기본 1배로 줄인다)
-hook('tick',dt=>{if(!P||!playing||paused||!(P.inj>0)||P.injK!=='fight'||!P.medit)return;const m=(typeof hobeop==='function'&&hobeop())?NSG.heal:NSG.medit;
-  P.inj=Math.max(0,P.inj-dt*(m-1));if(P.inj===0){P.injS=0;P.injK=null;log('운기요상으로 내상을 다스렸다.','sys')}});
+// 경맥 부상(주화입마 후유증·싸움의 내상) 시간 타이머 (g_timers.js). 운기요상하면 싸움의 내상만 더 빨리 낫는다(호법 곁이면 더)
+const injRate=()=>P.injK==='fight'&&P.medit?((typeof hobeop==='function'&&hobeop())?NSG.heal:NSG.medit):1;
+timerField('inj','inj',{rate:injRate,end:how=>{const f=P.injK==='fight',med=f&&P.medit;P.injS=0;P.injK=null;
+  log(how==='skip'?(f?'세월이 흐르는 사이 내상이 다 나았습니다.':'세월이 흐르는 사이 상했던 경맥이 아물었습니다.'):med?'운기요상으로 내상을 다스렸다.':'상했던 경맥이 아물었습니다.','sys')}});
 // 쉬면 낫는다
 function nsRest(){if(P&&P.injK==='fight'&&P.inj>0){P.inj=0;P.injS=0;P.injK=null;log('푹 쉬어 내상이 나았다.','sys')}}

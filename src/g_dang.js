@@ -10,8 +10,9 @@ const DGT=GD.DANG||{sid:'dang',chance:.2,dur:15,drain:.008,meditMul:3,price:40,p
 const dangSrc=src=>!!(src&&src.sect===DGT.sid&&(src.rank>=2||src.d&&(src.d.boss||src.d.elite)));
 hook('hurtDone',c=>{if(!P||P.hp<=0||P.tdok>0||!dangSrc(c.src))return;if(typeof gangOn==='function'&&gangOn())return;if(Math.random()>=DGT.chance)return;
   P.tdok=DGT.dur;log('당가독에 중독되었습니다. 해독단으로는 풀리지 않습니다. 당가 해독제나 운기조식, 쉬기로 풀린다.','dmg');if(typeof showBanner==='function')showBanner('당가독','해독단 무효')});
-hook('tick',dt=>{if(!P||!playing||!(P.tdok>0)||paused)return;P.tdok=Math.max(0,P.tdok-dt*(P.medit?DGT.meditMul:1));P.hp-=P.maxHp*DGT.drain*dt;
-  if(P.hp<=0&&!G.duel){P.hp=0;die('당가독');return}if(!P.tdok)log('당가독이 빠졌습니다.','info')});
+// 당가독 시간 타이머 (g_timers.js): 운기조식하면 빨리 빠지고, 도는 동안 생명이 깎인다. 세월을 건너뛰면 피를 깎지 않고 빠진다
+timerField('tdok','tdok',{rate:()=>P.medit?DGT.meditMul:1,during:dt=>{P.hp-=P.maxHp*DGT.drain*dt;if(P.hp<=0&&!G.duel){P.hp=0;die('당가독');return false}},
+  end:how=>log(how==='skip'?'세월이 흐르는 사이 당가독이 빠졌습니다.':'당가독이 빠졌습니다.','info')});
 // 해독단은 듣지 않는다 / 당가 해독제
 hook('useCon',c=>{if(c.k==='해독단'&&P.tdok>0&&!P.poison&&!(typeof sgOn==='function'&&sgOn())){c.done=true;log('해독단으로는 당가독이 풀리지 않습니다.','info')}
   else if(c.k==='당가해독제'){c.done=true;if(!(P.mats['당가해독제']>0))return;if(!(P.tdok>0)&&!P.poison){log('중독되지 않았습니다.','info');return}P.mats['당가해독제']--;P.tdok=0;P.poison=0;log('당가 해독제로 독을 풀었습니다.','xp')}});
