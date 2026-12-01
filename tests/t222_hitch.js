@@ -7,20 +7,15 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   const p=await b.newPage({viewport:{width:420,height:820}});p.on('pageerror',e=>errs.push('PE '+e.message));
   await p.goto('file://'+require('path').resolve(__dirname,'../dist/gangho.html')+'?noacad&touch');await p.waitForFunction(()=>typeof loadRegion==='function');await p.evaluate(()=>localStorage.clear());
   await p.click('[data-s="new"]');await p.click('[data-s="start"]');await p.waitForFunction(()=>playing);await p.waitForTimeout(500);
-  // 1. 풀포기는 일꾼이 그려 그림으로 보낸다 (받는 쪽은 한 번 붙이기만). OffscreenCanvas가 없는 기기용 획 목록 길은 프레임마다 나눠 긋는다
-  let r=await p.evaluate(async()=>{paused=true;const o={ops:0,bm:0,steps:0,maxStep:0,hand:0};const pso=pixSlicedOps,pbm=pixDoneBm,ps=pixSliced;
-    pixSlicedOps=function(c,d,gw,gh,ops,done){o.ops=ops.length/2;return pso(c,d,gw,gh,ops,done)};
-    pixDoneBm=function(j,bm){o.bm++;const t=performance.now();const r=pbm(j,bm);o.hand=Math.max(o.hand,performance.now()-t);return r};
+  // 1. 풀포기 획은 일꾼이 계산해 납작한 목록으로 보내고, 받는 쪽은 프레임마다 4ms씩 나눠 긋는다 (받은 그 작업에서 다 긋지 않는다)
+  let r=await p.evaluate(async()=>{paused=true;const o={enc:0,hand:0,steps:0,maxStep:0};const pso=pixSlicedOps,pd=pixDone,ps=pixSliced,er=encRun;
+    pixSlicedOps=function(c,d,gw,gh,ops,done){if(ops&&ops.code)o.enc=ops.code.length;return pso(c,d,gw,gh,ops,done)};
+    pixDone=function(){const t=performance.now();const r=pd.apply(this,arguments);o.hand=Math.max(o.hand,performance.now()-t);return r};
     pixSliced=function(){o.main=1;return ps.apply(this,arguments)};
-    const orun=opsRun;opsRun=function(g,job,ms){const t=performance.now();const r=orun(g,job,ms);o.steps++;o.maxStep=Math.max(o.maxStep,performance.now()-t);return r};
+    encRun=function(g,e,ms){const t=performance.now();const r=er(g,e,ms);o.steps++;o.maxStep=Math.max(o.maxStep,performance.now()-t);return r};
     for(const k in GROUND)delete GROUND[k];loadRegion('hq_hwasan');const src=ground.src||ground;const t=performance.now();while((src.baking||HITCH_PEND)&&performance.now()-t<8000)await new Promise(r=>setTimeout(r,20));
-    // 일꾼 없이(OffscreenCanvas 없는 기기) 쓰는 획 목록 길: 같은 획 목록을 받아 나눠 긋는다
-    const c=document.createElement('canvas');c.width=ground.width;c.height=ground.height;const oo={gw:c.width,gh:c.height,k:1,X0:-NH*TW/2,Y0:0,x0:0,y0:0,C:N,CH:NH,N,NH,th:'peak',G:bakeTiles()},ops=[];
-    bakeDeco(ctxRec(c.getContext('2d'),ops),oo,null);let fin=false;pixSlicedOps(c,new Uint8ClampedArray(c.width*c.height*4),c.width,c.height,ops,()=>fin=true);
-    const t2=performance.now();while(!fin&&performance.now()-t2<8000)await new Promise(r=>setTimeout(r,20));
-    pixSlicedOps=pso;pixDoneBm=pbm;pixSliced=ps;opsRun=orun;paused=false;o.fresh=decoFresh('bake')&&decoFresh('gae');o.fin=fin;return o});
-  ok(`풀포기는 일꾼이 그려 그림으로 보냄 ${r.bm}번 (붙이기 ${r.hand.toFixed(1)}ms), 층 최신 ${r.fresh}, 받은 쪽에서 긋기 ${!!r.main}`,r.fresh&&r.bm>=1&&!r.main&&r.hand<40);
-  ok(`획 목록 길: ${r.ops}획을 ${r.steps}번에 나눠 긋기 (한 번 최대 ${r.maxStep.toFixed(1)}ms), 끝남 ${r.fin}`,r.ops>1000&&r.steps>=3&&r.maxStep<40&&r.fin);
+    pixSlicedOps=pso;pixDone=pd;pixSliced=ps;encRun=er;paused=false;o.fresh=decoFresh('bake')&&decoFresh('gae');return o});
+  ok(`풀포기 획은 일꾼이 계산 (${r.enc}칸, 층 최신 ${r.fresh}), 받는 작업 ${r.hand.toFixed(1)}ms, ${r.steps}번에 나눠 긋기 (한 번 최대 ${r.maxStep.toFixed(1)}ms), 받은 쪽에서 획 계산 ${!!r.main}`,r.fresh&&r.enc>10000&&!r.main&&r.hand<40&&r.steps>=3&&r.maxStep<40);
   // 2. 계절 겹: 막 생기는 옅은 겹은 일꾼에서, 결과는 바로 구운 것과 같다
   r=await p.evaluate(async()=>{paused=true;const sg=seasonGround;seasonGround=()=>{};const c=ground;
     const sync=mkSeaLayer(c,'fall');const a=sync.getContext('2d').getImageData(0,0,sync.width,sync.height).data;

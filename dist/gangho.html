@@ -7209,10 +7209,9 @@ const tileG=(x,y)=>{x=Math.max(0,Math.min(N-1,Math.floor(x)));y=Math.max(0,Math.
 ${Object.values(F).join('\n')}\nconst PIX={${Object.entries(F).map(([k,f])=>k+':'+f.name).join(',')}};
 ${decoWSrc()}
 onmessage=e=>{const m=e.data,o=m.o;N=o.N;NH=o.NH;RIV=o.RIV;GT=o.G;const d=PIX[m.f](o);
-  if(m.deco){const bm=decoBitmap(d,o,m.deco);if(bm){postMessage({id:m.id,bm},[bm]);return}}
-  let ops=null;if(m.deco)try{ops=decoOps(o,m.deco)}catch(err){ops=null}postMessage({id:m.id,d,ops},[d.buffer])}`,
+  let ops=null;if(m.deco)try{ops=decoOps(o,m.deco)}catch(err){ops=null}postMessage({id:m.id,d,ops},ops?[d.buffer,ops.code.buffer,ops.num.buffer]:[d.buffer])}`,
       w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
-    w.onmessage=e=>{const j=BAKE_JOB.get(e.data.id);if(!j)return;BAKE_JOB.delete(e.data.id);bakeIdle();if(j.cb)j.cb(e.data.d);else if(e.data.bm)pixDoneBm(j,e.data.bm);else pixDone(j,e.data.d,e.data.ops)};
+    w.onmessage=e=>{const j=BAKE_JOB.get(e.data.id);if(!j)return;BAKE_JOB.delete(e.data.id);bakeIdle();if(j.cb)j.cb(e.data.d);else pixDone(j,e.data.d,e.data.ops)};
     w.onerror=()=>{BAKE_W=null;const F=PIXF();for(const[id,j]of BAKE_JOB){BAKE_JOB.delete(id);if(j.cb)j.cb(F[j.f](j.o));else pixDone(j,F[j.f](j.o))}};   // 일꾼이 죽으면 남은 일을 여기서 마저 굽는다
     BAKE_W=w}catch(e){BAKE_W=null}return BAKE_W}
 
@@ -16898,25 +16897,36 @@ function pixSliced(c,d,fin,done){const t=document.createElement('canvas');t.widt
 
 
 
+
 const DECO_W={bake:null,gae:null},DECO_ORIG={bake:bakeDeco,gae:gaeDeco};
 const decoList=k=>DECO_W[k]||[[k==='bake'?'bakeDeco':'gaeDeco',DECO_ORIG[k]]];
 const decoFresh=k=>{const l=decoList(k);return l[l.length-1][1]===(k==='bake'?bakeDeco:gaeDeco)};
 function decoWSrc(){return `const rng=${rng},pixTile=${pixTile},ramp=${ramp},LMIX=${typeof LMIX!=='undefined'&&LMIX},LOTS=${JSON.stringify(LOTS)},ARENA=${JSON.stringify(ARENA)};
 ${[...decoList('bake'),...decoList('gae')].map(([n,f])=>`const ${n}=${f};`).join('\n')}
-const recCtx=ops=>new Proxy({},{get:(t,k)=>(...a)=>{ops.push(k,a)},set:(t,k,v)=>{ops.push('=',[k,v]);return true}});
-function decoOps(o,dk){const ops=[];const g=recCtx(ops);RIV=o.RIV;if(dk.k==='bake')bakeDeco(g,o,dk.TR);else gaeDeco(g,o);return ops}
 
-function decoBitmap(d,o,dk){if(typeof OffscreenCanvas==='undefined')return null;try{const oc=new OffscreenCanvas(o.gw,o.gh),g=oc.getContext('2d');if(!g)return null;
-  g.putImageData(new ImageData(d,o.gw,o.gh),0,0);RIV=o.RIV;if(dk.k==='bake')bakeDeco(g,o,dk.TR);else gaeDeco(g,o);const bm=oc.transferToImageBitmap();oc.width=oc.height=1;return bm}catch(err){return null}}   // 넘긴 뒤 캔버스는 같은 크기의 빈 그림을 새로 가져서 줄여 둔다 (메모리)`}
+const OPN=[],OPI={};const opNo=k=>{let i=OPI[k];if(i==null){i=OPI[k]=OPN.length;OPN.push(k)}return i};
+function decoOps(o,dk){const code=[],num=[],str=[];
+  const arg=v=>{if(typeof v==='number'){code.push(0);num.push(v)}else if(typeof v==='string'){code.push(1);str.push(v)}else{code.push(2);str.push(JSON.stringify(v))}};
+  const g=new Proxy({},{get:(t,k)=>(...a)=>{code.push(opNo(k),a.length);for(const v of a)arg(v)},set:(t,k,v)=>{code.push(opNo('='+String(k)),1);arg(v);return true}});
+  RIV=o.RIV;if(dk.k==='bake')bakeDeco(g,o,dk.TR);else gaeDeco(g,o);
+  return{code:Uint16Array.from(code),num:Float64Array.from(num),str:str.join('\u0001'),names:OPN.slice()}}`}
 
 const decoJob=(k,TR)=>decoFresh(k)?{k,TR:TR?{rock:TR.rock,sand:TR.sand}:null}:null;
 
 function pixSlicedOps(c,d,gw,gh,ops,done){const t=document.createElement('canvas');t.width=c.width;t.height=c.height;const tg=t.getContext('2d');
-  const job={ops:['putImageData',[pixImg(d,gw,gh,tg),0,0]],i:0};for(let i=0;i<ops.length;i++)job.ops.push(ops[i]);   // concat 대신 (수십만 개 펼치기)
-  const step=()=>{if(!opsRun(tg,job,HITCH_MS)){if(document.hidden)setTimeout(step,30);else requestAnimationFrame(step);return}
+  const img=pixImg(d,gw,gh,tg),enc=ops&&ops.code?{...ops,strs:ops.str?ops.str.split('\u0001'):[],i:0,ni:0,si:0}:null;
+  const job={ops:['putImageData',[img,0,0]],i:0};if(!enc)for(let i=0;i<ops.length;i++)job.ops.push(ops[i]);   // concat 대신 (수십만 개 펼치기)
+  const step=()=>{const t0=performance.now();if(!opsRun(tg,job,HITCH_MS)||enc&&!encRun(tg,enc,HITCH_MS-(performance.now()-t0))){if(document.hidden)setTimeout(step,30);else requestAnimationFrame(step);return}
     const cg=c.getContext('2d');cg.save();cg.setTransform(1,0,0,1,0,0);cg.globalAlpha=1;cg.filter='none';cg.globalCompositeOperation='copy';cg.drawImage(t,0,0);cg.restore();
     t.width=t.height=0;job.ops=null;done()};
   requestAnimationFrame(step)}
+
+function encRun(g,e,ms){const t0=performance.now(),C=e.code,N=e.num,S=e.strs,A=[];let n=0;
+  while(e.i<C.length){const k=e.names[C[e.i]],argc=C[e.i+1];e.i+=2;A.length=argc;
+    for(let a=0;a<argc;a++){const tg=C[e.i++];A[a]=tg===0?N[e.ni++]:tg===1?S[e.si++]:JSON.parse(S[e.si++])}
+    if(k.charCodeAt(0)===61)g[k.slice(1)]=A[0];else g[k](...A);   // '=' 값 넣기
+    if((++n&63)===0&&performance.now()-t0>ms)return false}
+  return true}
 
 
 
@@ -16940,8 +16950,6 @@ const SEA_ASYNC=.12;
 function seaLater(c,k){if(!playing||/** @type {any} */(window).BAKE_SYNC)return false;const w=bakeWorker();if(!w)return false;
   const sl=c._sl||(c._sl={}),o=seaOpts(c,k),id=++BAKE_N;sl[k]=1;HITCH_PEND++;
   BAKE_JOB.set(id,{f:'sea',o,cb:d=>{HITCH_PEND--;if(c._sl!==sl||sl[k]!==1)return;sl[k]=mkSeaLayer(c,k,d)}});w.postMessage({id,f:'sea',o});return true}
-
-function pixDoneBm(j,bm){const cg=j.c.getContext('2d');cg.save();cg.setTransform(1,0,0,1,0,0);cg.globalAlpha=1;cg.filter='none';cg.globalCompositeOperation='copy';cg.drawImage(bm,0,0);cg.restore();if(bm.close)bm.close();pixDone2(j)}
 
 
 function bakeDropStale(){if(!BAKE_W||!BAKE_JOB.size)return;   // 출입구 이동(PIX_ASYNC) 중 새 맵을 굽기 직전에만 부른다: 남은 일감은 모두 지난 맵 것

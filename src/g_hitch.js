@@ -35,26 +35,37 @@ function pixSliced(c,d,fin,done){const t=document.createElement('canvas');t.widt
   requestAnimationFrame(step)}
 // ---- 풀포기 획 계산도 일꾼에서 (2026-12-01) ----
 // 획을 적는 일 자체(난수·색 글자 만들기 수만 번)도 PC 15~35ms라, 바닥 픽셀을 굽는 일꾼이 같은 풀포기 함수를 돌려 획 목록(ops)까지 만들어 보낸다.
+// (일꾼 OffscreenCanvas로 다 그려 그림으로 받는 길도 해 봤으나 결전장 렌더러 메모리가 한도 400MB를 넘어 CI t145가 떨어져 뺐다)
 // 일꾼에 넣는 함수 소스: [이름, 함수]. 바닥 장식을 덮어쓰는 곳(g_lintone.js)은 자기 층을 여기에 올린다. 지금 bakeDeco가 목록 끝과 다르면(누가 또 덮었으면) 일꾼에 맡기지 않는다
 const DECO_W={bake:null,gae:null},DECO_ORIG={bake:bakeDeco,gae:gaeDeco};
 const decoList=k=>DECO_W[k]||[[k==='bake'?'bakeDeco':'gaeDeco',DECO_ORIG[k]]];
 const decoFresh=k=>{const l=decoList(k);return l[l.length-1][1]===(k==='bake'?bakeDeco:gaeDeco)};
 function decoWSrc(){return `const rng=${rng},pixTile=${pixTile},ramp=${ramp},LMIX=${typeof LMIX!=='undefined'&&LMIX},LOTS=${JSON.stringify(LOTS)},ARENA=${JSON.stringify(ARENA)};
 ${[...decoList('bake'),...decoList('gae')].map(([n,f])=>`const ${n}=${f};`).join('\n')}
-const recCtx=ops=>new Proxy({},{get:(t,k)=>(...a)=>{ops.push(k,a)},set:(t,k,v)=>{ops.push('=',[k,v]);return true}});
-function decoOps(o,dk){const ops=[];const g=recCtx(ops);RIV=o.RIV;if(dk.k==='bake')bakeDeco(g,o,dk.TR);else gaeDeco(g,o);return ops}
-// OffscreenCanvas가 있으면 일꾼이 픽셀 붙이기와 풀포기까지 다 그려 그림(ImageBitmap)으로 보낸다. 받는 쪽은 한 번 옮겨 찍기만 (획 목록을 넘기면 받는 쪽 풀기만 수십 ms)
-function decoBitmap(d,o,dk){if(typeof OffscreenCanvas==='undefined')return null;try{const oc=new OffscreenCanvas(o.gw,o.gh),g=oc.getContext('2d');if(!g)return null;
-  g.putImageData(new ImageData(d,o.gw,o.gh),0,0);RIV=o.RIV;if(dk.k==='bake')bakeDeco(g,o,dk.TR);else gaeDeco(g,o);const bm=oc.transferToImageBitmap();oc.width=oc.height=1;return bm}catch(err){return null}}   // 넘긴 뒤 캔버스는 같은 크기의 빈 그림을 새로 가져서 줄여 둔다 (메모리)`}
+// 획 목록은 작은 배열 수십만 개로 넘기면 받는 쪽 풀기(구조화 복제)만 휴대폰 80ms가 들어, 숫자·글자·종류를 따로 모은 납작한 배열로 보낸다 (숫자 배열은 옮기기만)
+const OPN=[],OPI={};const opNo=k=>{let i=OPI[k];if(i==null){i=OPI[k]=OPN.length;OPN.push(k)}return i};
+function decoOps(o,dk){const code=[],num=[],str=[];
+  const arg=v=>{if(typeof v==='number'){code.push(0);num.push(v)}else if(typeof v==='string'){code.push(1);str.push(v)}else{code.push(2);str.push(JSON.stringify(v))}};
+  const g=new Proxy({},{get:(t,k)=>(...a)=>{code.push(opNo(k),a.length);for(const v of a)arg(v)},set:(t,k,v)=>{code.push(opNo('='+String(k)),1);arg(v);return true}});
+  RIV=o.RIV;if(dk.k==='bake')bakeDeco(g,o,dk.TR);else gaeDeco(g,o);
+  return{code:Uint16Array.from(code),num:Float64Array.from(num),str:str.join('\u0001'),names:OPN.slice()}}`}
 // 바닥 장식 일감 표시: 부른 쪽(bakeHQ·bakeGaebong)이 pixLater에 넘긴다. TR(지형)은 함수가 섞여 있어 쓰는 값만 뽑는다
 const decoJob=(k,TR)=>decoFresh(k)?{k,TR:TR?{rock:TR.rock,sand:TR.sand}:null}:null;
 // 일꾼이 보낸 픽셀 d와 획 목록 ops를 c 크기의 새 캔버스에 프레임마다 나눠 옮기고, 다 되면 c에 한 번에 붙인 뒤 done()
 function pixSlicedOps(c,d,gw,gh,ops,done){const t=document.createElement('canvas');t.width=c.width;t.height=c.height;const tg=t.getContext('2d');
-  const job={ops:['putImageData',[pixImg(d,gw,gh,tg),0,0]],i:0};for(let i=0;i<ops.length;i++)job.ops.push(ops[i]);   // concat 대신 (수십만 개 펼치기)
-  const step=()=>{if(!opsRun(tg,job,HITCH_MS)){if(document.hidden)setTimeout(step,30);else requestAnimationFrame(step);return}
+  const img=pixImg(d,gw,gh,tg),enc=ops&&ops.code?{...ops,strs:ops.str?ops.str.split('\u0001'):[],i:0,ni:0,si:0}:null;
+  const job={ops:['putImageData',[img,0,0]],i:0};if(!enc)for(let i=0;i<ops.length;i++)job.ops.push(ops[i]);   // concat 대신 (수십만 개 펼치기)
+  const step=()=>{const t0=performance.now();if(!opsRun(tg,job,HITCH_MS)||enc&&!encRun(tg,enc,HITCH_MS-(performance.now()-t0))){if(document.hidden)setTimeout(step,30);else requestAnimationFrame(step);return}
     const cg=c.getContext('2d');cg.save();cg.setTransform(1,0,0,1,0,0);cg.globalAlpha=1;cg.filter='none';cg.globalCompositeOperation='copy';cg.drawImage(t,0,0);cg.restore();
     t.width=t.height=0;job.ops=null;done()};
   requestAnimationFrame(step)}
+// 납작한 획 목록(일꾼 decoOps)을 g에 옮겨 긋는다. ms를 넘기면 멈추고 false, 다 하면 true
+function encRun(g,e,ms){const t0=performance.now(),C=e.code,N=e.num,S=e.strs,A=[];let n=0;
+  while(e.i<C.length){const k=e.names[C[e.i]],argc=C[e.i+1];e.i+=2;A.length=argc;
+    for(let a=0;a<argc;a++){const tg=C[e.i++];A[a]=tg===0?N[e.ni++]:tg===1?S[e.si++]:JSON.parse(S[e.si++])}
+    if(k.charCodeAt(0)===61)g[k.slice(1)]=A[0];else g[k](...A);   // '=' 값 넣기
+    if((++n&63)===0&&performance.now()-t0>ms)return false}
+  return true}
 // ---- 높낮이 맵: 다 구운 바닥으로 벼랑 그림을 다시 짓기 (2026-12-01) ----
 // pixDone2가 elevBuild를 한 번에 부르면 PC 15~20ms(휴대폰 약 4배) 걷는 중에 멎었다. elevBuild가 여는 2D 붓을 잠깐 가짜 붓으로 바꿔 획만 적고,
 // 그동안 화면에는 미리보기로 지은 벼랑 그림을 그대로 둔 채 프레임마다 나눠 옮겨 그린 뒤 새 그림으로 바꾼다 (순서가 같아 결과도 같다)
@@ -78,8 +89,6 @@ const SEA_ASYNC=.12;
 function seaLater(c,k){if(!playing||/** @type {any} */(window).BAKE_SYNC)return false;const w=bakeWorker();if(!w)return false;
   const sl=c._sl||(c._sl={}),o=seaOpts(c,k),id=++BAKE_N;sl[k]=1;HITCH_PEND++;
   BAKE_JOB.set(id,{f:'sea',o,cb:d=>{HITCH_PEND--;if(c._sl!==sl||sl[k]!==1)return;sl[k]=mkSeaLayer(c,k,d)}});w.postMessage({id,f:'sea',o});return true}
-// 일꾼이 다 그려 보낸 바닥 그림을 c에 붙인다
-function pixDoneBm(j,bm){const cg=j.c.getContext('2d');cg.save();cg.setTransform(1,0,0,1,0,0);cg.globalAlpha=1;cg.filter='none';cg.globalCompositeOperation='copy';cg.drawImage(bm,0,0);cg.restore();if(bm.close)bm.close();pixDone2(j)}
 // 출입구로 옮길 때 일꾼이 아직 지난 맵 바닥을 굽고 있으면(휴대폰에서 2~3초) 새 맵 미리보기가 그 뒤에 줄을 서서 암전이 길어진다.
 // 그때 남은 일감은 모두 지난 맵 것이라 일꾼을 내리고 새로 띄운다 (지난 맵 바닥은 어차피 버린다: loadRegion이 지금 맵 것만 남긴다)
 function bakeDropStale(){if(!BAKE_W||!BAKE_JOB.size)return;   // 출입구 이동(PIX_ASYNC) 중 새 맵을 굽기 직전에만 부른다: 남은 일감은 모두 지난 맵 것

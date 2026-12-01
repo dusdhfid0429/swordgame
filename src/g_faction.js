@@ -275,10 +275,9 @@ const tileG=(x,y)=>{x=Math.max(0,Math.min(N-1,Math.floor(x)));y=Math.max(0,Math.
 ${Object.values(F).join('\n')}\nconst PIX={${Object.entries(F).map(([k,f])=>k+':'+f.name).join(',')}};
 ${decoWSrc()}
 onmessage=e=>{const m=e.data,o=m.o;N=o.N;NH=o.NH;RIV=o.RIV;GT=o.G;const d=PIX[m.f](o);
-  if(m.deco){const bm=decoBitmap(d,o,m.deco);if(bm){postMessage({id:m.id,bm},[bm]);return}}
-  let ops=null;if(m.deco)try{ops=decoOps(o,m.deco)}catch(err){ops=null}postMessage({id:m.id,d,ops},[d.buffer])}`,
+  let ops=null;if(m.deco)try{ops=decoOps(o,m.deco)}catch(err){ops=null}postMessage({id:m.id,d,ops},ops?[d.buffer,ops.code.buffer,ops.num.buffer]:[d.buffer])}`,
       w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
-    w.onmessage=e=>{const j=BAKE_JOB.get(e.data.id);if(!j)return;BAKE_JOB.delete(e.data.id);bakeIdle();if(j.cb)j.cb(e.data.d);else if(e.data.bm)pixDoneBm(j,e.data.bm);else pixDone(j,e.data.d,e.data.ops)};
+    w.onmessage=e=>{const j=BAKE_JOB.get(e.data.id);if(!j)return;BAKE_JOB.delete(e.data.id);bakeIdle();if(j.cb)j.cb(e.data.d);else pixDone(j,e.data.d,e.data.ops)};
     w.onerror=()=>{BAKE_W=null;const F=PIXF();for(const[id,j]of BAKE_JOB){BAKE_JOB.delete(id);if(j.cb)j.cb(F[j.f](j.o));else pixDone(j,F[j.f](j.o))}};   // 일꾼이 죽으면 남은 일을 여기서 마저 굽는다
     BAKE_W=w}catch(e){BAKE_W=null}return BAKE_W}
 // 다 구운 픽셀을 붙인다. 높낮이 맵은 g_elev가 미리보기로 만든 그림(src가 이 바닥)을 지금 지역이면 다시 짓고, 아니면 버려 다음에 새로 굽게 한다
