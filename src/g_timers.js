@@ -25,7 +25,9 @@ function timerRun(t,amt,how,dt){
 function clockAdvance(sec,how='tick'){if(!P||!(sec>0))return true;
   G.cal+=sec/YEAR_SEC;P.age+=sec/YEAR_SEC;tod=(tod+sec/DAY_SEC)%1;
   if(P.hp>0){if(how==='skip')timersSkip(sec);else timersTick(sec)}
-  while(Math.floor(P.age)>lastYear){lastYear++;newYear();if(!playing)return false}
+  // 해 넘김: 건너뛰기는 넘어간 해마다 한 번씩. 평소 흐름은 한 프레임에 한 번만 (나이를 직접 바꾼 경우 밀린 해를 몰아 치르지 않게, 예전 그대로)
+  if(how==='skip'){while(Math.floor(P.age)>lastYear){lastYear++;newYear();if(!playing)return false}}
+  else if(Math.floor(P.age)>lastYear){lastYear=Math.floor(P.age);newYear()}
   return playing&&P.hp>0}
 // 매 프레임 (clockAdvance). 죽으면 false
 function timersTick(dt){for(const t of TIMERS){if(!timerRun(t,dt,'tick',dt))return false;if(!P||P.hp<=0)return false}return true}

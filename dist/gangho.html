@@ -1565,7 +1565,9 @@ function timerRun(t,amt,how,dt){
 function clockAdvance(sec,how='tick'){if(!P||!(sec>0))return true;
   G.cal+=sec/YEAR_SEC;P.age+=sec/YEAR_SEC;tod=(tod+sec/DAY_SEC)%1;
   if(P.hp>0){if(how==='skip')timersSkip(sec);else timersTick(sec)}
-  while(Math.floor(P.age)>lastYear){lastYear++;newYear();if(!playing)return false}
+
+  if(how==='skip'){while(Math.floor(P.age)>lastYear){lastYear++;newYear();if(!playing)return false}}
+  else if(Math.floor(P.age)>lastYear){lastYear=Math.floor(P.age);newYear()}
   return playing&&P.hp>0}
 
 function timersTick(dt){for(const t of TIMERS){if(!timerRun(t,dt,'tick',dt))return false;if(!P||P.hp<=0)return false}return true}
