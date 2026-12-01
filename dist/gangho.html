@@ -1658,7 +1658,7 @@ function gaePix(o){const{gw,gh}=o,k=o.k||1,d=new Uint8ClampedArray(gw*gh*4);   /
 function bakeGaebong(){
   const gw=(N+NH)*TW/2,gh=(N+NH)*TH/2,c=document.createElement('canvas');c.width=gw;c.height=gh;c.sm={k:1,X0:-NH*TW/2,Y0:0,x0:0,y0:0,C:N,CH:NH};
   const g=c.getContext('2d');
-  const o={gw,gh,k:1,N,NH,RIV,G:bakeTiles()},fin=d=>{const img=g.createImageData(gw,gh);img.data.set(d);g.putImageData(img,0,0);gaeDeco(g,o)};if(pixLater('gae',o,c,fin))return c;
+  const o={gw,gh,k:1,N,NH,RIV,G:bakeTiles()},fin=(d,b=g)=>{b.putImageData(pixImg(d,gw,gh,b),0,0);gaeDeco(b,o)};if(pixLater('gae',o,c,fin,decoJob('gae')))return c;
   fin(gaePix(o));return c}
 
 function gaeDeco(g,o){const{gw,N,NH}=o,tileG=pixTile(o);   // 칸은 구울 때 넘긴 o.G로 본다
@@ -6458,16 +6458,20 @@ function enterRegion(id,x,y){if(P)runHooks('leaveRegion',{from:REG,to:id});mobs=
   P.reg=id;P.x=x;P.y=y;P.path=null;P.target=null;P.goal=null;P.talk=null;P.gateLock=1;P.gateT=0;P.gateAt=null;P.perch=null;P.z=0;P.leap=null;P.jump=0;P.sj=0;P.roofGoal=null;   // 경공 도중에 문을 지나면 도약은 거기서 끝난다 (지난 맵의 지붕에 내려앉지 않게)
   allies.forEach((a,i)=>{a.x=P.x+(i%2?.8:-.8);a.y=P.y+.6+i*.3;a.path=null;a.tgt=null});
   const t=iso(P.x,P.y);cam.x=t.x;cam.y=t.y-gH(P.x,P.y)-camDY();runHooks('enteredRegion',id)}
+
+function fadeOff(){let done=false;const off=()=>{if(done)return;done=true;FADE.classList.remove('on')},t0=performance.now();
+  const wait=()=>{if(ground&&ground.prevPend&&performance.now()-t0<1500){requestAnimationFrame(wait);return}requestAnimationFrame(()=>requestAnimationFrame(off))};   // 일꾼이 미리보기를 보낼 때까지 (g_faction pixLater)
+  wait();setTimeout(off,1800)}
 function travel(g){
   {const c={g};runHooks('travel',c);g=c.g}
   if(P.traveling)return;P.traveling=1;FADE.classList.add('on');
   setTimeout(()=>{
     try{
-      enterRegion(g.to,g.tx,g.ty);spawnTick();spawnTick();
+      PIX_ASYNC=1;try{enterRegion(g.to,g.tx,g.ty)}finally{PIX_ASYNC=0}spawnTick();spawnTick();
       showBanner(REGION().name,regionAt(Math.floor(P.x),Math.floor(P.y)));log(`${REGION().name}(으)로 왔습니다.${REGION().neutral?' 이곳은 중립지대라 싸움이 없습니다.':''}`,'sys');
     }finally{
 
-      FADE.classList.remove('on');P.traveling=0;saveGame(true)}
+      fadeOff();P.traveling=0;saveGame(true)}
   },320);
 }
 
@@ -7165,9 +7169,9 @@ function bakeHQ(th,k=Math.min(1,40/Math.max(N,NH)),x0=0,y0=0,C=N,CH=C===N&&!x0&&
   c.sm={k,X0,Y0,x0,y0,C,CH,chunk:C!==N||CH!==NH||x0||y0};   // v173: 계절 겹(g_season.js)이 칸 좌표를 되찾는다
   const g=c.getContext('2d'),TR=th==='hall'||th==='dark'&&!(TP&&TP.key==='십만대산')?null:TP,gc=TR&&TR.grass||HQ_GRASS[th]||HQ_GRASS.peak,stair=th==='peak'||th==='snow',MI=TR&&TR.mist;   // v155: TR = 지역 지형(g_terrain.js)
   const o={gw,gh,k,X0,Y0,x0,y0,C,CH,N,NH,th,gc,stair,MI,TW,TH,tw:TR?{water:TR.water,rock:TR.rock,pat:TR.pat}:null,G:bakeTiles()},
-    fin=d=>{const img=g.createImageData(gw,gh);img.data.set(d);g.putImageData(img,0,0);bakeDeco(g,o,TR)};
+    fin=(d,b=g)=>{b.putImageData(pixImg(d,gw,gh,b),0,0);bakeDeco(b,o,TR)};   // b: 일꾼 뒤에는 나눠 긋는 붓 (g_hitch.js)
 
-  if(pixLater('hq',o,c,fin))return c;
+  if(pixLater('hq',o,c,fin,decoJob('bake',TR)))return c;
   fin(bakePix(o));return c}
 
 function bakeDeco(g,o,TR){const{th,k,X0,Y0,x0,y0,C,CH,N,NH}=o,tileG=pixTile(o);   // 칸은 구울 때 넘긴 o.G로 본다 (다 굽기 전에 지역을 떠나도 맞게)
@@ -7186,7 +7190,7 @@ const BAKE_BLUR=.9;
 const pixTile=o=>{const{N,NH,G}=o;return(x,y)=>{x=Math.max(0,Math.min(N-1,Math.floor(x)));y=Math.max(0,Math.min(NH-1,Math.floor(y)));return G[y*N+x]}};
 function bakeTiles(){const G=new Uint8Array(N*NH);for(let y=0;y<NH;y++){const r=map[y];for(let x=0;x<N;x++)G[y*N+x]=r[x].g}return G}
 
-const PIXF=()=>({hq:bakePix,gae:gaePix});
+const PIXF=()=>({hq:bakePix,gae:gaePix,sea:seaPix});   // sea: 계절 바닥 겹 (g_season.js, 2026-12-01)
 
 let BAKE_W,BAKE_N=0;const BAKE_JOB=new Map;
 function bakeWorker(){if(BAKE_W!==undefined)return BAKE_W;BAKE_W=null;
@@ -7194,19 +7198,28 @@ function bakeWorker(){if(BAKE_W!==undefined)return BAKE_W;BAKE_W=null;
     const src=`${hash}\n${vn}\nconst fbm=${fbm},frac=${frac},clamp=${clamp},TW=${TW},TH=${TH},MID=${MID};let N,NH,RIV,GT;
 const tileG=(x,y)=>{x=Math.max(0,Math.min(N-1,Math.floor(x)));y=Math.max(0,Math.min(NH-1,Math.floor(y)));return GT[y*N+x]};
 ${Object.values(F).join('\n')}\nconst PIX={${Object.entries(F).map(([k,f])=>k+':'+f.name).join(',')}};
-onmessage=e=>{const o=e.data.o;N=o.N;NH=o.NH;RIV=o.RIV;GT=o.G;const d=PIX[e.data.f](o);postMessage({id:e.data.id,d},[d.buffer])}`,
+${decoWSrc()}
+onmessage=e=>{const m=e.data,o=m.o;N=o.N;NH=o.NH;RIV=o.RIV;GT=o.G;const d=PIX[m.f](o);
+  if(m.deco){const bm=decoBitmap(d,o,m.deco);if(bm){postMessage({id:m.id,bm},[bm]);return}}
+  let ops=null;if(m.deco)try{ops=decoOps(o,m.deco)}catch(err){ops=null}postMessage({id:m.id,d,ops},[d.buffer])}`,
       w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
-    w.onmessage=e=>{const j=BAKE_JOB.get(e.data.id);if(!j)return;BAKE_JOB.delete(e.data.id);pixDone(j,e.data.d)};
-    w.onerror=()=>{BAKE_W=null;const F=PIXF();for(const[id,j]of BAKE_JOB){BAKE_JOB.delete(id);pixDone(j,F[j.f](j.o))}};   // 일꾼이 죽으면 남은 일을 여기서 마저 굽는다
+    w.onmessage=e=>{const j=BAKE_JOB.get(e.data.id);if(!j)return;BAKE_JOB.delete(e.data.id);bakeIdle();if(j.cb)j.cb(e.data.d);else if(e.data.bm)pixDoneBm(j,e.data.bm);else pixDone(j,e.data.d,e.data.ops)};
+    w.onerror=()=>{BAKE_W=null;const F=PIXF();for(const[id,j]of BAKE_JOB){BAKE_JOB.delete(id);if(j.cb)j.cb(F[j.f](j.o));else pixDone(j,F[j.f](j.o))}};   // 일꾼이 죽으면 남은 일을 여기서 마저 굽는다
     BAKE_W=w}catch(e){BAKE_W=null}return BAKE_W}
 
-function pixDone(j,d){j.c.baking=0;j.fin(d);
-  for(const k in GROUND){const e=GROUND[k];if(e.src!==j.c)continue;if(k===REG&&ground===e){GROUND[k]=ground=j.c;elevBuild()}else delete GROUND[k]}}
+function pixDone(j,d,ops){if(ops)pixSlicedOps(j.c,d,j.o.gw,j.o.gh,ops,()=>pixDone2(j));else pixSliced(j.c,d,j.fin,()=>pixDone2(j))}   // 2026-12-01: 다 구운 픽셀과 풀포기를 프레임마다 나눠 붙인다 (g_hitch.js)
 
-function pixLater(f,o,c,fin){if(!playing||window.BAKE_SYNC)return false;const w=bakeWorker();if(!w)return false;
-  const q=BAKE_PREVIEW,o2={...o,k:(o.k||1)*q,gw:Math.max(1,Math.round(o.gw*q)),gh:Math.max(1,Math.round(o.gh*q))},t=document.createElement('canvas');t.width=o2.gw;t.height=o2.gh;
-  const tg=t.getContext('2d'),im=tg.createImageData(o2.gw,o2.gh);im.data.set(PIXF()[f](o2));tg.putImageData(im,0,0);{const cg=c.getContext('2d');cg.imageSmoothingQuality='high';if('filter' in cg)cg.filter=`blur(${Math.max(1,BAKE_BLUR/q*(o.k||1)).toFixed(1)}px)`;cg.drawImage(t,0,0,o.gw,o.gh);cg.filter='none'}
-  const id=++BAKE_N;BAKE_JOB.set(id,{f,o,c,fin});c.baking=1;w.postMessage({id,f,o});return true}
+function pixImg(d,gw,gh,g){if(d instanceof Uint8ClampedArray&&d.length===gw*gh*4)return new ImageData(/** @type {any} */(d),gw,gh);const img=g.createImageData(gw,gh);img.data.set(d);return img}
+function pixDone2(j){j.c.baking=0;
+  for(const k in GROUND){const e=GROUND[k];if(e.src!==j.c)continue;if(k===REG&&ground===e){GROUND[k]=ground=j.c;elevBuildSliced(e)}else delete GROUND[k]}}
+
+function pixLater(f,o,c,fin,deco){if(!playing||window.BAKE_SYNC)return false;if(PIX_ASYNC)bakeDropStale();const w=bakeWorker();if(!w)return false;
+  const q=BAKE_PREVIEW,o2={...o,k:(o.k||1)*q,gw:Math.max(1,Math.round(o.gw*q)),gh:Math.max(1,Math.round(o.gh*q))};
+  const prev=d=>{const t=document.createElement('canvas');t.width=o2.gw;t.height=o2.gh;const tg=t.getContext('2d');tg.putImageData(pixImg(d,o2.gw,o2.gh,tg),0,0);{const cg=c.getContext('2d');cg.imageSmoothingQuality='high';if('filter' in cg)cg.filter=`blur(${Math.max(1,BAKE_BLUR/q*(o.k||1)).toFixed(1)}px)`;cg.drawImage(t,0,0,o.gw,o.gh);cg.filter='none'}};
+
+  if(PIX_ASYNC&&!ELV&&!(c.sm&&c.sm.chunk)){const pid=++BAKE_N;c.prevPend=1;HITCH_PEND++;BAKE_JOB.set(pid,{f,o:o2,cb:d=>{HITCH_PEND--;c.prevPend=0;prev(d)}});w.postMessage({id:pid,f,o:o2})}
+  else prev(PIXF()[f](o2));
+  const id=++BAKE_N;BAKE_JOB.set(id,{f,o,c,fin});c.baking=1;w.postMessage({id,f,o,deco:deco||null});return true}
 
 const CHUNK=12,CHUNK_K=.6,CHUNK_KEEP=64;
 const chunkGround=th=>({chunked:1,th,cache:new Map,n:0});
@@ -13378,9 +13391,13 @@ function seaSpr(ob,i,j){const set=SPRITES[ob],k=(i*7+j*3)%set.length,base=set[k]
 
 
 const SEA_TINT={snow:[236,241,248],fall:[158,116,48],bloom:[112,162,62]};
-function mkSeaLayer(c,kind){const m=c.sm;if(!m)return null;
-  const LS=SEA.res,lw=Math.ceil(c.width*LS),lh=Math.ceil(c.height*LS),L=document.createElement('canvas');L.width=lw;L.height=lh;
-  const g=L.getContext('2d'),im=g.createImageData(lw,lh),d=im.data,x1=m.x0+m.C,y1=m.y0+m.CH,road=(x,y)=>{const t=tileG(x,y);return t===1||t===4},tc=SEA_TINT[kind];
+
+function seaOpts(c,kind){const m=c.sm,LS=SEA.res;return{lw:Math.ceil(c.width*LS),lh:Math.ceil(c.height*LS),LS,m:{x0:m.x0,y0:m.y0,C:m.C,CH:m.CH,k:m.k,X0:m.X0,Y0:m.Y0},kind,tc:SEA_TINT[kind],N,NH,G:bakeTiles()}}
+function mkSeaLayer(c,kind,d0){const m=c.sm;if(!m)return null;
+  const o=seaOpts(c,kind),{lw,lh,LS}=o,L=document.createElement('canvas');L.width=lw;L.height=lh;const g=L.getContext('2d');
+  g.putImageData(pixImg(d0||seaPix(o),lw,lh,g),0,0);
+  seaDots(g,m,kind,LS);return L}
+function seaPix(o){const{lw,lh,LS,m,kind,tc,N,NH}=o,tileG=pixTile(o),d=new Uint8ClampedArray(lw*lh*4),x1=m.x0+m.C,y1=m.y0+m.CH,road=(x,y)=>{const t=tileG(x,y);return t===1||t===4};
   for(let ly=0;ly<lh;ly++)for(let lx=0;lx<lw;lx++){
     const px=(lx+.5)/LS/m.k+m.X0,py=(ly+.5)/LS/m.k+m.Y0,a=px/(TW/2),b=py/(TH/2),gx=(a+b)/2,gy=(b-a)/2;
     if(gx<m.x0||gy<m.y0||gx>=x1||gy>=y1||gx>=N||gy>=NH)continue;
@@ -13403,17 +13420,18 @@ function mkSeaLayer(c,kind){const m=c.sm;if(!m)return null;
     else if(t===0||t===9)al=.24;
     if(!al)continue;const i=(ly*lw+lx)*4,ed=Math.min(gx,gy,N-gx,NH-gy);
     d[i]=R;d[i+1]=Gr;d[i+2]=B;d[i+3]=255*al*Math.min(1,ed/1.6)}
-  g.putImageData(im,0,0);
+  return d}
 
+function seaDots(g,m,kind,LS){
   if(kind!=='snow'){const r=rng(91+m.x0*131+m.y0*977+kind.length),k=m.k*LS,sp=(gx,gy)=>[((gx-gy)*TW/2-m.X0)*k,((gx+gy)*TH/2-m.Y0)*k],cnt=m.C*m.CH*(kind==='fall'?SEA.leaves:SEA.flowers),FL=['#f4f0e4','#f2d04c','#ec98b8','#b294e2'];
     for(let q=0;q<cnt;q++){const gx=m.x0+r()*m.C,gy=m.y0+r()*m.CH;if(gx<1||gy<1||gx>N-1||gy>NH-1)continue;const t=tileG(gx,gy),[x,y]=sp(gx,gy);
       if(kind==='fall'){if(t===6||t===8||t===12||t===13||t===2&&r()<.7||(t===1||t===4)&&r()<.5)continue;g.fillStyle=`hsl(${6+r()*40},${60+r()*25}%,${30+r()*24}%)`;g.beginPath();g.ellipse(x,y,(1.2+r()*1.2)*k*2,(.6+r()*.6)*k*2,r()*3,0,7);g.fill()}
-      else{if(t!==0&&t!==9)continue;g.fillStyle=FL[Math.floor(r()*FL.length)];g.beginPath();g.arc(x,y,(1+r()*.8)*k*2,0,7);g.fill()}}}
-  return L}
+      else{if(t!==0&&t!==9)continue;g.fillStyle=FL[Math.floor(r()*FL.length)];g.beginPath();g.arc(x,y,(1+r()*.8)*k*2,0,7);g.fill()}}}}
 
 function seasonGround(c,x,y,w,h){if(!SM||!c.sm)return;const sl=c._sl||(c._sl={}),want={snow:SM.snow,fall:SM.leafG*(1-SM.snow),bloom:SM.bloom*(1-SM.snow)};
   for(const k in want){const a=want[k];if(a<.02){if(sl[k]&&a<=0)delete sl[k];continue}
-    if(!sl[k]){if(c.sm.chunk&&SL_BUDGET--<=0)continue;sl[k]=mkSeaLayer(c,k)}
+    if(!sl[k]){if(a<SEA_ASYNC&&seaLater(c,k))continue;if(c.sm.chunk&&SL_BUDGET--<=0)continue;sl[k]=mkSeaLayer(c,k)}
+    if(sl[k]===1)continue;   // 일꾼이 굽는 중
     ctx.globalAlpha=Math.min(1,a);ctx.drawImage(sl[k],x,y,w,h)}ctx.globalAlpha=1}
 
 function seasonWet(){if(!SM||SM.wet<.05)return;const raining=G.weather==='비',vr=Math.ceil(W/TW+H/TH)+2,j0=Math.max(0,Math.floor(P.y)-vr),j1=Math.min(NH,Math.floor(P.y)+vr),i0=Math.max(0,Math.floor(P.x)-vr),i1=Math.min(N,Math.floor(P.x)+vr);
@@ -16823,6 +16841,97 @@ const pwrBtns=()=>`<div class="sndrow">${B('snd:pw',PWR.save?'절전 켬 (30장�
 
 
 
+
+
+const HITCH_MS=4;   // 한 프레임에 옮겨 긋는 시간 (ms)
+let HITCH_PEND=0;   // 나눠 그리거나 일꾼이 굽는 중인 일 수 (시험이 다 끝나기를 기다릴 때 본다)
+let PIX_ASYNC=0;   // 출입구 이동 중(암전)이라 바닥 미리보기도 일꾼에 맡겨도 된다 (g_region travel)
+const REC_NOW={createLinearGradient:1,createRadialGradient:1,createConicGradient:1,createPattern:1,createImageData:1,measureText:1,getImageData:1,getLineDash:1,isPointInPath:1,isPointInStroke:1,getTransform:1,getContextAttributes:1};
+
+
+let REC_CLS=null;
+function recCls(){if(REC_CLS)return REC_CLS;
+  class Rec{constructor(real,ops){this._r=real;this._o=ops;this._s={}}}
+  const pr=CanvasRenderingContext2D.prototype;
+  for(const k of Object.getOwnPropertyNames(pr)){if(k==='constructor')continue;const d=Object.getOwnPropertyDescriptor(pr,k);
+    if(typeof d.value==='function')Object.defineProperty(Rec.prototype,k,{value:REC_NOW[k]?function(...a){return this._r[k](...a)}:function(...a){this._o.push(k,a)}});
+    else if(d.get)Object.defineProperty(Rec.prototype,k,{get(){return k in this._s?this._s[k]:this._r[k]},set(v){this._s[k]=v;this._o.push('=',[k,v])}})}
+  return REC_CLS=Rec}
+function ctxRec(real,ops){const R=recCls();return new R(real,ops)}
+
+function opsRun(g,job,ms){const t0=performance.now(),ops=job.ops;
+  while(job.i<ops.length){const k=ops[job.i],a=ops[job.i+1];
+    if(k==='putImageData'&&a.length===3){const img=a[0],h=img.height,y=job.band||0,n=Math.min(256,h-y);g.putImageData(img,a[1],a[2],0,y,img.width,n);
+      if(y+n<h){job.band=y+n;if(performance.now()-t0>ms)return false;continue}job.band=0}
+    else if(k==='=')g[a[0]]=a[1];else g[k](...a);
+    job.i+=2;if((job.i&63)===0&&performance.now()-t0>ms)return false}
+  return true}
+
+function pixSliced(c,d,fin,done){const t=document.createElement('canvas');t.width=c.width;t.height=c.height;const tg=t.getContext('2d'),job={ops:[],i:0};
+  fin(d,ctxRec(tg,job.ops));
+  const step=()=>{if(!opsRun(tg,job,HITCH_MS)){if(document.hidden)setTimeout(step,30);else requestAnimationFrame(step);return}
+    const cg=c.getContext('2d');cg.save();cg.setTransform(1,0,0,1,0,0);cg.globalAlpha=1;cg.filter='none';cg.globalCompositeOperation='copy';cg.drawImage(t,0,0);cg.restore();
+    t.width=t.height=0;job.ops=null;done()};
+  requestAnimationFrame(step)}
+
+
+
+const DECO_W={bake:null,gae:null},DECO_ORIG={bake:bakeDeco,gae:gaeDeco};
+const decoList=k=>DECO_W[k]||[[k==='bake'?'bakeDeco':'gaeDeco',DECO_ORIG[k]]];
+const decoFresh=k=>{const l=decoList(k);return l[l.length-1][1]===(k==='bake'?bakeDeco:gaeDeco)};
+function decoWSrc(){return `const rng=${rng},pixTile=${pixTile},ramp=${ramp},LMIX=${typeof LMIX!=='undefined'&&LMIX},LOTS=${JSON.stringify(LOTS)},ARENA=${JSON.stringify(ARENA)};
+${[...decoList('bake'),...decoList('gae')].map(([n,f])=>`const ${n}=${f};`).join('\n')}
+const recCtx=ops=>new Proxy({},{get:(t,k)=>(...a)=>{ops.push(k,a)},set:(t,k,v)=>{ops.push('=',[k,v]);return true}});
+function decoOps(o,dk){const ops=[];const g=recCtx(ops);RIV=o.RIV;if(dk.k==='bake')bakeDeco(g,o,dk.TR);else gaeDeco(g,o);return ops}
+
+function decoBitmap(d,o,dk){if(typeof OffscreenCanvas==='undefined')return null;try{const oc=new OffscreenCanvas(o.gw,o.gh),g=oc.getContext('2d');if(!g)return null;
+  g.putImageData(new ImageData(d,o.gw,o.gh),0,0);RIV=o.RIV;if(dk.k==='bake')bakeDeco(g,o,dk.TR);else gaeDeco(g,o);const bm=oc.transferToImageBitmap();oc.width=oc.height=1;return bm}catch(err){return null}}   // 넘긴 뒤 캔버스는 같은 크기의 빈 그림을 새로 가져서 줄여 둔다 (메모리)`}
+
+const decoJob=(k,TR)=>decoFresh(k)?{k,TR:TR?{rock:TR.rock,sand:TR.sand}:null}:null;
+
+function pixSlicedOps(c,d,gw,gh,ops,done){const t=document.createElement('canvas');t.width=c.width;t.height=c.height;const tg=t.getContext('2d');
+  const job={ops:['putImageData',[pixImg(d,gw,gh,tg),0,0]],i:0};for(let i=0;i<ops.length;i++)job.ops.push(ops[i]);   // concat 대신 (수십만 개 펼치기)
+  const step=()=>{if(!opsRun(tg,job,HITCH_MS)){if(document.hidden)setTimeout(step,30);else requestAnimationFrame(step);return}
+    const cg=c.getContext('2d');cg.save();cg.setTransform(1,0,0,1,0,0);cg.globalAlpha=1;cg.filter='none';cg.globalCompositeOperation='copy';cg.drawImage(t,0,0);cg.restore();
+    t.width=t.height=0;job.ops=null;done()};
+  requestAnimationFrame(step)}
+
+
+
+function elevBuildSliced(old){const ops=[],gc=HTMLCanvasElement.prototype.getContext,R=recCls(),ctxs=new Map;
+  HTMLCanvasElement.prototype.getContext=function(t,o){const real=gc.call(this,t,o);if(t!=='2d'||!real)return real;
+    if(!ctxs.has(real)){const r=new R(real,[]);r._o={push:(k,a)=>ops.push(real,k,a)};ctxs.set(real,r)}return ctxs.get(real)};
+  let nu;try{elevBuild();nu=ground}finally{HTMLCanvasElement.prototype.getContext=gc}
+  if(!nu||nu===old||!ops.length)return;
+  GROUND[REG]=ground=old;const sil=ESIL;let i=0;HITCH_PEND++;
+  const step=()=>{if(GROUND[REG]!==old){HITCH_PEND--;return}   // 그새 맵을 떠났다
+    const t0=performance.now();
+    while(i<ops.length){const g=ops[i],k=ops[i+1],a=ops[i+2];if(k==='=')g[a[0]]=a[1];else g[k](...a);i+=3;if(i%192===0&&performance.now()-t0>HITCH_MS)break}
+    if(i<ops.length){if(document.hidden)setTimeout(step,30);else requestAnimationFrame(step);return}
+    GROUND[REG]=ground=nu;ESIL=sil;HITCH_PEND--};
+  requestAnimationFrame(step)}
+
+
+
+
+const SEA_ASYNC=.12;
+function seaLater(c,k){if(!playing||/** @type {any} */(window).BAKE_SYNC)return false;const w=bakeWorker();if(!w)return false;
+  const sl=c._sl||(c._sl={}),o=seaOpts(c,k),id=++BAKE_N;sl[k]=1;HITCH_PEND++;
+  BAKE_JOB.set(id,{f:'sea',o,cb:d=>{HITCH_PEND--;if(c._sl!==sl||sl[k]!==1)return;sl[k]=mkSeaLayer(c,k,d)}});w.postMessage({id,f:'sea',o});return true}
+
+function pixDoneBm(j,bm){const cg=j.c.getContext('2d');cg.save();cg.setTransform(1,0,0,1,0,0);cg.globalAlpha=1;cg.filter='none';cg.globalCompositeOperation='copy';cg.drawImage(bm,0,0);cg.restore();if(bm.close)bm.close();pixDone2(j)}
+
+
+function bakeDropStale(){if(!BAKE_W||!BAKE_JOB.size)return;   // 출입구 이동(PIX_ASYNC) 중 새 맵을 굽기 직전에만 부른다: 남은 일감은 모두 지난 맵 것
+  try{BAKE_W.terminate()}catch(e){}for(const j of BAKE_JOB.values()){if(j.c)j.c.baking=0;if(j.cb)HITCH_PEND--}BAKE_JOB.clear();BAKE_W=undefined}
+
+
+const BAKE_IDLE=0;let BAKE_IDLE_T=0;
+function bakeIdle(){clearTimeout(BAKE_IDLE_T);BAKE_IDLE_T=setTimeout(()=>{if(BAKE_JOB.size||!BAKE_W)return;try{BAKE_W.terminate()}catch(e){}BAKE_W=undefined},BAKE_IDLE*1000)}
+
+
+
+
 const TONE=(()=>{try{const m=/[?&]tone=(\w+)/.exec(location.search);return m?m[1]:window.GH_TONE||localStorage.getItem('gh-tone')||'mix'}catch(e){return'mix'}})();
 const LIN=TONE==='lin';
 const LMIX=TONE!=='lin'&&TONE!=='old';
@@ -16882,6 +16991,7 @@ if(LIN||LMIX){
       g.fillStyle=`rgb(${128*m|0},${120*m|0},${104*m|0})`;g.beginPath();g.ellipse(x,y,s*1.2,s*.75,(r()-.5)*.6,0,7);g.fill();
       g.fillStyle=`rgba(235,228,210,${.18+r()*.2})`;g.beginPath();g.ellipse(x-s*.35,y-s*.3,s*.55,s*.28,0,0,7);g.fill()}};
 
+  DECO_W.bake=[['_deco2',_deco2],['bakeDeco',bakeDeco]];   // 2026-12-01: 일꾼도 같은 풀포기 층을 돌린다 (g_hitch.js)
 
   const shadow=(g,x,y,w,h)=>{for(let s=0;s<6;s++){g.fillStyle='rgba(0,0,0,.06)';g.beginPath();g.ellipse(x-4,y,w-s*w/8,h-s*h/9,0,0,7);g.fill()}};
 

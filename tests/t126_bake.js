@@ -8,7 +8,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   // 1. 본산·개봉·높낮이 맵: 놀이 중엔 바로 돌아오고(미리보기), 일꾼이 다 구우면 동기로 구운 것과 픽셀이 같다
   const r=await p.evaluate(async()=>{const out=[];paused=true;   // 기다리는 동안 출입구를 밟아 지역이 바뀌지 않게
     for(const id of ['hq_hwasan','gaebong','hq_mudang']){for(const k in GROUND)delete GROUND[k];const t=performance.now();loadRegion(id);const ms=performance.now()-t,src=ground.src||ground,baking=!!src.baking;
-      const t1=performance.now();while(src.baking&&performance.now()-t1<8000)await new Promise(r=>setTimeout(r,20));
+      const t1=performance.now();while((src.baking||HITCH_PEND)&&performance.now()-t1<8000)await new Promise(r=>setTimeout(r,20));
       const a=ground.getContext('2d').getImageData(0,0,ground.width,ground.height).data;
       BAKE_SYNC=1;delete GROUND[id];const t2=performance.now();loadRegion(id);const sync=performance.now()-t2;BAKE_SYNC=0;
       const c=ground.getContext('2d').getImageData(0,0,ground.width,ground.height).data;let diff=0;for(let i=0;i<a.length;i++)if(a[i]!==c[i])diff++;

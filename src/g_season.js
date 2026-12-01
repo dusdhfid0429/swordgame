@@ -83,9 +83,13 @@ function seaSpr(ob,i,j){const set=SPRITES[ob],k=(i*7+j*3)%set.length,base=set[k]
 
 // ---------- 바닥 계절 겹 ----------
 const SEA_TINT={snow:[236,241,248],fall:[158,116,48],bloom:[112,162,62]};
-function mkSeaLayer(c,kind){const m=c.sm;if(!m)return null;
-  const LS=SEA.res,lw=Math.ceil(c.width*LS),lh=Math.ceil(c.height*LS),L=document.createElement('canvas');L.width=lw;L.height=lh;
-  const g=L.getContext('2d'),im=g.createImageData(lw,lh),d=im.data,x1=m.x0+m.C,y1=m.y0+m.CH,road=(x,y)=>{const t=tileG(x,y);return t===1||t===4},tc=SEA_TINT[kind];
+// 2026-12-01: 픽셀 계산을 seaPix(o)로 떼어 일꾼에서도 돌린다 (o만 본다: 칸은 o.G). 놀이 중에 계절 겹이 처음 생길 때(알파가 아직 옅을 때)는 일꾼에 맡긴다 (g_hitch.js seaLater)
+function seaOpts(c,kind){const m=c.sm,LS=SEA.res;return{lw:Math.ceil(c.width*LS),lh:Math.ceil(c.height*LS),LS,m:{x0:m.x0,y0:m.y0,C:m.C,CH:m.CH,k:m.k,X0:m.X0,Y0:m.Y0},kind,tc:SEA_TINT[kind],N,NH,G:bakeTiles()}}
+function mkSeaLayer(c,kind,d0){const m=c.sm;if(!m)return null;
+  const o=seaOpts(c,kind),{lw,lh,LS}=o,L=document.createElement('canvas');L.width=lw;L.height=lh;const g=L.getContext('2d');
+  g.putImageData(pixImg(d0||seaPix(o),lw,lh,g),0,0);
+  seaDots(g,m,kind,LS);return L}
+function seaPix(o){const{lw,lh,LS,m,kind,tc,N,NH}=o,tileG=pixTile(o),d=new Uint8ClampedArray(lw*lh*4),x1=m.x0+m.C,y1=m.y0+m.CH,road=(x,y)=>{const t=tileG(x,y);return t===1||t===4};
   for(let ly=0;ly<lh;ly++)for(let lx=0;lx<lw;lx++){
     const px=(lx+.5)/LS/m.k+m.X0,py=(ly+.5)/LS/m.k+m.Y0,a=px/(TW/2),b=py/(TH/2),gx=(a+b)/2,gy=(b-a)/2;
     if(gx<m.x0||gy<m.y0||gx>=x1||gy>=y1||gx>=N||gy>=NH)continue;
@@ -108,17 +112,18 @@ function mkSeaLayer(c,kind){const m=c.sm;if(!m)return null;
     else if(t===0||t===9)al=.24;
     if(!al)continue;const i=(ly*lw+lx)*4,ed=Math.min(gx,gy,N-gx,NH-gy);
     d[i]=R;d[i+1]=Gr;d[i+2]=B;d[i+3]=255*al*Math.min(1,ed/1.6)}
-  g.putImageData(im,0,0);
-  // 낙엽·봄꽃 점
+  return d}
+// 낙엽·봄꽃 점
+function seaDots(g,m,kind,LS){
   if(kind!=='snow'){const r=rng(91+m.x0*131+m.y0*977+kind.length),k=m.k*LS,sp=(gx,gy)=>[((gx-gy)*TW/2-m.X0)*k,((gx+gy)*TH/2-m.Y0)*k],cnt=m.C*m.CH*(kind==='fall'?SEA.leaves:SEA.flowers),FL=['#f4f0e4','#f2d04c','#ec98b8','#b294e2'];
     for(let q=0;q<cnt;q++){const gx=m.x0+r()*m.C,gy=m.y0+r()*m.CH;if(gx<1||gy<1||gx>N-1||gy>NH-1)continue;const t=tileG(gx,gy),[x,y]=sp(gx,gy);
       if(kind==='fall'){if(t===6||t===8||t===12||t===13||t===2&&r()<.7||(t===1||t===4)&&r()<.5)continue;g.fillStyle=`hsl(${6+r()*40},${60+r()*25}%,${30+r()*24}%)`;g.beginPath();g.ellipse(x,y,(1.2+r()*1.2)*k*2,(.6+r()*.6)*k*2,r()*3,0,7);g.fill()}
-      else{if(t!==0&&t!==9)continue;g.fillStyle=FL[Math.floor(r()*FL.length)];g.beginPath();g.arc(x,y,(1+r()*.8)*k*2,0,7);g.fill()}}}
-  return L}
+      else{if(t!==0&&t!==9)continue;g.fillStyle=FL[Math.floor(r()*FL.length)];g.beginPath();g.arc(x,y,(1+r()*.8)*k*2,0,7);g.fill()}}}}
 // 바닥 그림 c를 (x,y,w,h)에 그린 바로 뒤에 부른다. 겹은 처음 필요할 때 굽고(조각 바닥은 한 프레임에 하나만), 안 쓰게 되면 버린다
 function seasonGround(c,x,y,w,h){if(!SM||!c.sm)return;const sl=c._sl||(c._sl={}),want={snow:SM.snow,fall:SM.leafG*(1-SM.snow),bloom:SM.bloom*(1-SM.snow)};
   for(const k in want){const a=want[k];if(a<.02){if(sl[k]&&a<=0)delete sl[k];continue}
-    if(!sl[k]){if(c.sm.chunk&&SL_BUDGET--<=0)continue;sl[k]=mkSeaLayer(c,k)}
+    if(!sl[k]){if(a<SEA_ASYNC&&seaLater(c,k))continue;if(c.sm.chunk&&SL_BUDGET--<=0)continue;sl[k]=mkSeaLayer(c,k)}
+    if(sl[k]===1)continue;   // 일꾼이 굽는 중
     ctx.globalAlpha=Math.min(1,a);ctx.drawImage(sl[k],x,y,w,h)}ctx.globalAlpha=1}
 // 젖은 땅: 길·포석 칸 몇 곳에 물웅덩이, 비가 오면 빗방울 동그라미가 번진다
 function seasonWet(){if(!SM||SM.wet<.05)return;const raining=G.weather==='비',vr=Math.ceil(W/TW+H/TH)+2,j0=Math.max(0,Math.floor(P.y)-vr),j1=Math.min(NH,Math.floor(P.y)+vr),i0=Math.max(0,Math.floor(P.x)-vr),i1=Math.min(N,Math.floor(P.x)+vr);

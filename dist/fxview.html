@@ -1658,7 +1658,7 @@ function gaePix(o){const{gw,gh}=o,k=o.k||1,d=new Uint8ClampedArray(gw*gh*4);   /
 function bakeGaebong(){
   const gw=(N+NH)*TW/2,gh=(N+NH)*TH/2,c=document.createElement('canvas');c.width=gw;c.height=gh;c.sm={k:1,X0:-NH*TW/2,Y0:0,x0:0,y0:0,C:N,CH:NH};
   const g=c.getContext('2d');
-  const o={gw,gh,k:1,N,NH,RIV,G:bakeTiles()},fin=d=>{const img=g.createImageData(gw,gh);img.data.set(d);g.putImageData(img,0,0);gaeDeco(g,o)};if(pixLater('gae',o,c,fin))return c;
+  const o={gw,gh,k:1,N,NH,RIV,G:bakeTiles()},fin=(d,b=g)=>{b.putImageData(pixImg(d,gw,gh,b),0,0);gaeDeco(b,o)};if(pixLater('gae',o,c,fin,decoJob('gae')))return c;
   fin(gaePix(o));return c}
 
 function gaeDeco(g,o){const{gw,N,NH}=o,tileG=pixTile(o);   // 칸은 구울 때 넘긴 o.G로 본다
@@ -6458,16 +6458,20 @@ function enterRegion(id,x,y){if(P)runHooks('leaveRegion',{from:REG,to:id});mobs=
   P.reg=id;P.x=x;P.y=y;P.path=null;P.target=null;P.goal=null;P.talk=null;P.gateLock=1;P.gateT=0;P.gateAt=null;P.perch=null;P.z=0;P.leap=null;P.jump=0;P.sj=0;P.roofGoal=null;   // 경공 도중에 문을 지나면 도약은 거기서 끝난다 (지난 맵의 지붕에 내려앉지 않게)
   allies.forEach((a,i)=>{a.x=P.x+(i%2?.8:-.8);a.y=P.y+.6+i*.3;a.path=null;a.tgt=null});
   const t=iso(P.x,P.y);cam.x=t.x;cam.y=t.y-gH(P.x,P.y)-camDY();runHooks('enteredRegion',id)}
+
+function fadeOff(){let done=false;const off=()=>{if(done)return;done=true;FADE.classList.remove('on')},t0=performance.now();
+  const wait=()=>{if(ground&&ground.prevPend&&performance.now()-t0<1500){requestAnimationFrame(wait);return}requestAnimationFrame(()=>requestAnimationFrame(off))};   // 일꾼이 미리보기를 보낼 때까지 (g_faction pixLater)
+  wait();setTimeout(off,1800)}
 function travel(g){
   {const c={g};runHooks('travel',c);g=c.g}
   if(P.traveling)return;P.traveling=1;FADE.classList.add('on');
   setTimeout(()=>{
     try{
-      enterRegion(g.to,g.tx,g.ty);spawnTick();spawnTick();
+      PIX_ASYNC=1;try{enterRegion(g.to,g.tx,g.ty)}finally{PIX_ASYNC=0}spawnTick();spawnTick();
       showBanner(REGION().name,regionAt(Math.floor(P.x),Math.floor(P.y)));log(`${REGION().name}(으)로 왔습니다.${REGION().neutral?' 이곳은 중립지대라 싸움이 없습니다.':''}`,'sys');
     }finally{
 
-      FADE.classList.remove('on');P.traveling=0;saveGame(true)}
+      fadeOff();P.traveling=0;saveGame(true)}
   },320);
 }
 
@@ -7165,9 +7169,9 @@ function bakeHQ(th,k=Math.min(1,40/Math.max(N,NH)),x0=0,y0=0,C=N,CH=C===N&&!x0&&
   c.sm={k,X0,Y0,x0,y0,C,CH,chunk:C!==N||CH!==NH||x0||y0};   // v173: 계절 겹(g_season.js)이 칸 좌표를 되찾는다
   const g=c.getContext('2d'),TR=th==='hall'||th==='dark'&&!(TP&&TP.key==='십만대산')?null:TP,gc=TR&&TR.grass||HQ_GRASS[th]||HQ_GRASS.peak,stair=th==='peak'||th==='snow',MI=TR&&TR.mist;   // v155: TR = 지역 지형(g_terrain.js)
   const o={gw,gh,k,X0,Y0,x0,y0,C,CH,N,NH,th,gc,stair,MI,TW,TH,tw:TR?{water:TR.water,rock:TR.rock,pat:TR.pat}:null,G:bakeTiles()},
-    fin=d=>{const img=g.createImageData(gw,gh);img.data.set(d);g.putImageData(img,0,0);bakeDeco(g,o,TR)};
+    fin=(d,b=g)=>{b.putImageData(pixImg(d,gw,gh,b),0,0);bakeDeco(b,o,TR)};   // b: 일꾼 뒤에는 나눠 긋는 붓 (g_hitch.js)
 
-  if(pixLater('hq',o,c,fin))return c;
+  if(pixLater('hq',o,c,fin,decoJob('bake',TR)))return c;
   fin(bakePix(o));return c}
 
 function bakeDeco(g,o,TR){const{th,k,X0,Y0,x0,y0,C,CH,N,NH}=o,tileG=pixTile(o);   // 칸은 구울 때 넘긴 o.G로 본다 (다 굽기 전에 지역을 떠나도 맞게)
@@ -7186,7 +7190,7 @@ const BAKE_BLUR=.9;
 var pixTile=o=>{const{N,NH,G}=o;return(x,y)=>{x=Math.max(0,Math.min(N-1,Math.floor(x)));y=Math.max(0,Math.min(NH-1,Math.floor(y)));return G[y*N+x]}};
 function bakeTiles(){const G=new Uint8Array(N*NH);for(let y=0;y<NH;y++){const r=map[y];for(let x=0;x<N;x++)G[y*N+x]=r[x].g}return G}
 
-var PIXF=()=>({hq:bakePix,gae:gaePix});
+var PIXF=()=>({hq:bakePix,gae:gaePix,sea:seaPix});   // sea: 계절 바닥 겹 (g_season.js, 2026-12-01)
 
 let BAKE_W,BAKE_N=0;const BAKE_JOB=new Map;
 function bakeWorker(){if(BAKE_W!==undefined)return BAKE_W;BAKE_W=null;
@@ -7194,19 +7198,28 @@ function bakeWorker(){if(BAKE_W!==undefined)return BAKE_W;BAKE_W=null;
     const src=`${hash}\n${vn}\nconst fbm=${fbm},frac=${frac},clamp=${clamp},TW=${TW},TH=${TH},MID=${MID};let N,NH,RIV,GT;
 var tileG=(x,y)=>{x=Math.max(0,Math.min(N-1,Math.floor(x)));y=Math.max(0,Math.min(NH-1,Math.floor(y)));return GT[y*N+x]};
 ${Object.values(F).join('\n')}\nconst PIX={${Object.entries(F).map(([k,f])=>k+':'+f.name).join(',')}};
-onmessage=e=>{const o=e.data.o;N=o.N;NH=o.NH;RIV=o.RIV;GT=o.G;const d=PIX[e.data.f](o);postMessage({id:e.data.id,d},[d.buffer])}`,
+${decoWSrc()}
+onmessage=e=>{const m=e.data,o=m.o;N=o.N;NH=o.NH;RIV=o.RIV;GT=o.G;const d=PIX[m.f](o);
+  if(m.deco){const bm=decoBitmap(d,o,m.deco);if(bm){postMessage({id:m.id,bm},[bm]);return}}
+  let ops=null;if(m.deco)try{ops=decoOps(o,m.deco)}catch(err){ops=null}postMessage({id:m.id,d,ops},[d.buffer])}`,
       w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
-    w.onmessage=e=>{const j=BAKE_JOB.get(e.data.id);if(!j)return;BAKE_JOB.delete(e.data.id);pixDone(j,e.data.d)};
-    w.onerror=()=>{BAKE_W=null;const F=PIXF();for(const[id,j]of BAKE_JOB){BAKE_JOB.delete(id);pixDone(j,F[j.f](j.o))}};   // 일꾼이 죽으면 남은 일을 여기서 마저 굽는다
+    w.onmessage=e=>{const j=BAKE_JOB.get(e.data.id);if(!j)return;BAKE_JOB.delete(e.data.id);bakeIdle();if(j.cb)j.cb(e.data.d);else if(e.data.bm)pixDoneBm(j,e.data.bm);else pixDone(j,e.data.d,e.data.ops)};
+    w.onerror=()=>{BAKE_W=null;const F=PIXF();for(const[id,j]of BAKE_JOB){BAKE_JOB.delete(id);if(j.cb)j.cb(F[j.f](j.o));else pixDone(j,F[j.f](j.o))}};   // 일꾼이 죽으면 남은 일을 여기서 마저 굽는다
     BAKE_W=w}catch(e){BAKE_W=null}return BAKE_W}
 
-function pixDone(j,d){j.c.baking=0;j.fin(d);
-  for(const k in GROUND){const e=GROUND[k];if(e.src!==j.c)continue;if(k===REG&&ground===e){GROUND[k]=ground=j.c;elevBuild()}else delete GROUND[k]}}
+function pixDone(j,d,ops){if(ops)pixSlicedOps(j.c,d,j.o.gw,j.o.gh,ops,()=>pixDone2(j));else pixSliced(j.c,d,j.fin,()=>pixDone2(j))}   // 2026-12-01: 다 구운 픽셀과 풀포기를 프레임마다 나눠 붙인다 (g_hitch.js)
 
-function pixLater(f,o,c,fin){if(!playing||window.BAKE_SYNC)return false;const w=bakeWorker();if(!w)return false;
-  const q=BAKE_PREVIEW,o2={...o,k:(o.k||1)*q,gw:Math.max(1,Math.round(o.gw*q)),gh:Math.max(1,Math.round(o.gh*q))},t=document.createElement('canvas');t.width=o2.gw;t.height=o2.gh;
-  const tg=t.getContext('2d'),im=tg.createImageData(o2.gw,o2.gh);im.data.set(PIXF()[f](o2));tg.putImageData(im,0,0);{const cg=c.getContext('2d');cg.imageSmoothingQuality='high';if('filter' in cg)cg.filter=`blur(${Math.max(1,BAKE_BLUR/q*(o.k||1)).toFixed(1)}px)`;cg.drawImage(t,0,0,o.gw,o.gh);cg.filter='none'}
-  const id=++BAKE_N;BAKE_JOB.set(id,{f,o,c,fin});c.baking=1;w.postMessage({id,f,o});return true}
+function pixImg(d,gw,gh,g){if(d instanceof Uint8ClampedArray&&d.length===gw*gh*4)return new ImageData(/** @type {any} */(d),gw,gh);const img=g.createImageData(gw,gh);img.data.set(d);return img}
+function pixDone2(j){j.c.baking=0;
+  for(const k in GROUND){const e=GROUND[k];if(e.src!==j.c)continue;if(k===REG&&ground===e){GROUND[k]=ground=j.c;elevBuildSliced(e)}else delete GROUND[k]}}
+
+function pixLater(f,o,c,fin,deco){if(!playing||window.BAKE_SYNC)return false;if(PIX_ASYNC)bakeDropStale();const w=bakeWorker();if(!w)return false;
+  const q=BAKE_PREVIEW,o2={...o,k:(o.k||1)*q,gw:Math.max(1,Math.round(o.gw*q)),gh:Math.max(1,Math.round(o.gh*q))};
+  const prev=d=>{const t=document.createElement('canvas');t.width=o2.gw;t.height=o2.gh;const tg=t.getContext('2d');tg.putImageData(pixImg(d,o2.gw,o2.gh,tg),0,0);{const cg=c.getContext('2d');cg.imageSmoothingQuality='high';if('filter' in cg)cg.filter=`blur(${Math.max(1,BAKE_BLUR/q*(o.k||1)).toFixed(1)}px)`;cg.drawImage(t,0,0,o.gw,o.gh);cg.filter='none'}};
+
+  if(PIX_ASYNC&&!ELV&&!(c.sm&&c.sm.chunk)){const pid=++BAKE_N;c.prevPend=1;HITCH_PEND++;BAKE_JOB.set(pid,{f,o:o2,cb:d=>{HITCH_PEND--;c.prevPend=0;prev(d)}});w.postMessage({id:pid,f,o:o2})}
+  else prev(PIXF()[f](o2));
+  const id=++BAKE_N;BAKE_JOB.set(id,{f,o,c,fin});c.baking=1;w.postMessage({id,f,o,deco:deco||null});return true}
 
 const CHUNK=12,CHUNK_K=.6,CHUNK_KEEP=64;
 var chunkGround=th=>({chunked:1,th,cache:new Map,n:0});
@@ -13378,9 +13391,13 @@ function seaSpr(ob,i,j){const set=SPRITES[ob],k=(i*7+j*3)%set.length,base=set[k]
 
 
 const SEA_TINT={snow:[236,241,248],fall:[158,116,48],bloom:[112,162,62]};
-function mkSeaLayer(c,kind){const m=c.sm;if(!m)return null;
-  const LS=SEA.res,lw=Math.ceil(c.width*LS),lh=Math.ceil(c.height*LS),L=document.createElement('canvas');L.width=lw;L.height=lh;
-  const g=L.getContext('2d'),im=g.createImageData(lw,lh),d=im.data,x1=m.x0+m.C,y1=m.y0+m.CH,road=(x,y)=>{const t=tileG(x,y);return t===1||t===4},tc=SEA_TINT[kind];
+
+function seaOpts(c,kind){const m=c.sm,LS=SEA.res;return{lw:Math.ceil(c.width*LS),lh:Math.ceil(c.height*LS),LS,m:{x0:m.x0,y0:m.y0,C:m.C,CH:m.CH,k:m.k,X0:m.X0,Y0:m.Y0},kind,tc:SEA_TINT[kind],N,NH,G:bakeTiles()}}
+function mkSeaLayer(c,kind,d0){const m=c.sm;if(!m)return null;
+  const o=seaOpts(c,kind),{lw,lh,LS}=o,L=document.createElement('canvas');L.width=lw;L.height=lh;const g=L.getContext('2d');
+  g.putImageData(pixImg(d0||seaPix(o),lw,lh,g),0,0);
+  seaDots(g,m,kind,LS);return L}
+function seaPix(o){const{lw,lh,LS,m,kind,tc,N,NH}=o,tileG=pixTile(o),d=new Uint8ClampedArray(lw*lh*4),x1=m.x0+m.C,y1=m.y0+m.CH,road=(x,y)=>{const t=tileG(x,y);return t===1||t===4};
   for(let ly=0;ly<lh;ly++)for(let lx=0;lx<lw;lx++){
     const px=(lx+.5)/LS/m.k+m.X0,py=(ly+.5)/LS/m.k+m.Y0,a=px/(TW/2),b=py/(TH/2),gx=(a+b)/2,gy=(b-a)/2;
     if(gx<m.x0||gy<m.y0||gx>=x1||gy>=y1||gx>=N||gy>=NH)continue;
@@ -13403,17 +13420,18 @@ function mkSeaLayer(c,kind){const m=c.sm;if(!m)return null;
     else if(t===0||t===9)al=.24;
     if(!al)continue;const i=(ly*lw+lx)*4,ed=Math.min(gx,gy,N-gx,NH-gy);
     d[i]=R;d[i+1]=Gr;d[i+2]=B;d[i+3]=255*al*Math.min(1,ed/1.6)}
-  g.putImageData(im,0,0);
+  return d}
 
+function seaDots(g,m,kind,LS){
   if(kind!=='snow'){const r=rng(91+m.x0*131+m.y0*977+kind.length),k=m.k*LS,sp=(gx,gy)=>[((gx-gy)*TW/2-m.X0)*k,((gx+gy)*TH/2-m.Y0)*k],cnt=m.C*m.CH*(kind==='fall'?SEA.leaves:SEA.flowers),FL=['#f4f0e4','#f2d04c','#ec98b8','#b294e2'];
     for(let q=0;q<cnt;q++){const gx=m.x0+r()*m.C,gy=m.y0+r()*m.CH;if(gx<1||gy<1||gx>N-1||gy>NH-1)continue;const t=tileG(gx,gy),[x,y]=sp(gx,gy);
       if(kind==='fall'){if(t===6||t===8||t===12||t===13||t===2&&r()<.7||(t===1||t===4)&&r()<.5)continue;g.fillStyle=`hsl(${6+r()*40},${60+r()*25}%,${30+r()*24}%)`;g.beginPath();g.ellipse(x,y,(1.2+r()*1.2)*k*2,(.6+r()*.6)*k*2,r()*3,0,7);g.fill()}
-      else{if(t!==0&&t!==9)continue;g.fillStyle=FL[Math.floor(r()*FL.length)];g.beginPath();g.arc(x,y,(1+r()*.8)*k*2,0,7);g.fill()}}}
-  return L}
+      else{if(t!==0&&t!==9)continue;g.fillStyle=FL[Math.floor(r()*FL.length)];g.beginPath();g.arc(x,y,(1+r()*.8)*k*2,0,7);g.fill()}}}}
 
 function seasonGround(c,x,y,w,h){if(!SM||!c.sm)return;const sl=c._sl||(c._sl={}),want={snow:SM.snow,fall:SM.leafG*(1-SM.snow),bloom:SM.bloom*(1-SM.snow)};
   for(const k in want){const a=want[k];if(a<.02){if(sl[k]&&a<=0)delete sl[k];continue}
-    if(!sl[k]){if(c.sm.chunk&&SL_BUDGET--<=0)continue;sl[k]=mkSeaLayer(c,k)}
+    if(!sl[k]){if(a<SEA_ASYNC&&seaLater(c,k))continue;if(c.sm.chunk&&SL_BUDGET--<=0)continue;sl[k]=mkSeaLayer(c,k)}
+    if(sl[k]===1)continue;   // 일꾼이 굽는 중
     ctx.globalAlpha=Math.min(1,a);ctx.drawImage(sl[k],x,y,w,h)}ctx.globalAlpha=1}
 
 function seasonWet(){if(!SM||SM.wet<.05)return;const raining=G.weather==='비',vr=Math.ceil(W/TW+H/TH)+2,j0=Math.max(0,Math.floor(P.y)-vr),j1=Math.min(NH,Math.floor(P.y)+vr),i0=Math.max(0,Math.floor(P.x)-vr),i1=Math.min(N,Math.floor(P.x)+vr);
@@ -16823,6 +16841,97 @@ var pwrBtns=()=>`<div class="sndrow">${B('snd:pw',PWR.save?'절전 켬 (30장·�
 
 
 
+
+
+const HITCH_MS=4;   // 한 프레임에 옮겨 긋는 시간 (ms)
+let HITCH_PEND=0;   // 나눠 그리거나 일꾼이 굽는 중인 일 수 (시험이 다 끝나기를 기다릴 때 본다)
+let PIX_ASYNC=0;   // 출입구 이동 중(암전)이라 바닥 미리보기도 일꾼에 맡겨도 된다 (g_region travel)
+const REC_NOW={createLinearGradient:1,createRadialGradient:1,createConicGradient:1,createPattern:1,createImageData:1,measureText:1,getImageData:1,getLineDash:1,isPointInPath:1,isPointInStroke:1,getTransform:1,getContextAttributes:1};
+
+
+let REC_CLS=null;
+function recCls(){if(REC_CLS)return REC_CLS;
+  class Rec{constructor(real,ops){this._r=real;this._o=ops;this._s={}}}
+  const pr=CanvasRenderingContext2D.prototype;
+  for(const k of Object.getOwnPropertyNames(pr)){if(k==='constructor')continue;const d=Object.getOwnPropertyDescriptor(pr,k);
+    if(typeof d.value==='function')Object.defineProperty(Rec.prototype,k,{value:REC_NOW[k]?function(...a){return this._r[k](...a)}:function(...a){this._o.push(k,a)}});
+    else if(d.get)Object.defineProperty(Rec.prototype,k,{get(){return k in this._s?this._s[k]:this._r[k]},set(v){this._s[k]=v;this._o.push('=',[k,v])}})}
+  return REC_CLS=Rec}
+function ctxRec(real,ops){const R=recCls();return new R(real,ops)}
+
+function opsRun(g,job,ms){const t0=performance.now(),ops=job.ops;
+  while(job.i<ops.length){const k=ops[job.i],a=ops[job.i+1];
+    if(k==='putImageData'&&a.length===3){const img=a[0],h=img.height,y=job.band||0,n=Math.min(256,h-y);g.putImageData(img,a[1],a[2],0,y,img.width,n);
+      if(y+n<h){job.band=y+n;if(performance.now()-t0>ms)return false;continue}job.band=0}
+    else if(k==='=')g[a[0]]=a[1];else g[k](...a);
+    job.i+=2;if((job.i&63)===0&&performance.now()-t0>ms)return false}
+  return true}
+
+function pixSliced(c,d,fin,done){const t=document.createElement('canvas');t.width=c.width;t.height=c.height;const tg=t.getContext('2d'),job={ops:[],i:0};
+  fin(d,ctxRec(tg,job.ops));
+  const step=()=>{if(!opsRun(tg,job,HITCH_MS)){if(document.hidden)setTimeout(step,30);else requestAnimationFrame(step);return}
+    const cg=c.getContext('2d');cg.save();cg.setTransform(1,0,0,1,0,0);cg.globalAlpha=1;cg.filter='none';cg.globalCompositeOperation='copy';cg.drawImage(t,0,0);cg.restore();
+    t.width=t.height=0;job.ops=null;done()};
+  requestAnimationFrame(step)}
+
+
+
+const DECO_W={bake:null,gae:null},DECO_ORIG={bake:bakeDeco,gae:gaeDeco};
+var decoList=k=>DECO_W[k]||[[k==='bake'?'bakeDeco':'gaeDeco',DECO_ORIG[k]]];
+var decoFresh=k=>{const l=decoList(k);return l[l.length-1][1]===(k==='bake'?bakeDeco:gaeDeco)};
+function decoWSrc(){return `const rng=${rng},pixTile=${pixTile},ramp=${ramp},LMIX=${typeof LMIX!=='undefined'&&LMIX},LOTS=${JSON.stringify(LOTS)},ARENA=${JSON.stringify(ARENA)};
+${[...decoList('bake'),...decoList('gae')].map(([n,f])=>`const ${n}=${f};`).join('\n')}
+var recCtx=ops=>new Proxy({},{get:(t,k)=>(...a)=>{ops.push(k,a)},set:(t,k,v)=>{ops.push('=',[k,v]);return true}});
+function decoOps(o,dk){const ops=[];const g=recCtx(ops);RIV=o.RIV;if(dk.k==='bake')bakeDeco(g,o,dk.TR);else gaeDeco(g,o);return ops}
+
+function decoBitmap(d,o,dk){if(typeof OffscreenCanvas==='undefined')return null;try{const oc=new OffscreenCanvas(o.gw,o.gh),g=oc.getContext('2d');if(!g)return null;
+  g.putImageData(new ImageData(d,o.gw,o.gh),0,0);RIV=o.RIV;if(dk.k==='bake')bakeDeco(g,o,dk.TR);else gaeDeco(g,o);const bm=oc.transferToImageBitmap();oc.width=oc.height=1;return bm}catch(err){return null}}   // 넘긴 뒤 캔버스는 같은 크기의 빈 그림을 새로 가져서 줄여 둔다 (메모리)`}
+
+var decoJob=(k,TR)=>decoFresh(k)?{k,TR:TR?{rock:TR.rock,sand:TR.sand}:null}:null;
+
+function pixSlicedOps(c,d,gw,gh,ops,done){const t=document.createElement('canvas');t.width=c.width;t.height=c.height;const tg=t.getContext('2d');
+  const job={ops:['putImageData',[pixImg(d,gw,gh,tg),0,0]],i:0};for(let i=0;i<ops.length;i++)job.ops.push(ops[i]);   // concat 대신 (수십만 개 펼치기)
+  const step=()=>{if(!opsRun(tg,job,HITCH_MS)){if(document.hidden)setTimeout(step,30);else requestAnimationFrame(step);return}
+    const cg=c.getContext('2d');cg.save();cg.setTransform(1,0,0,1,0,0);cg.globalAlpha=1;cg.filter='none';cg.globalCompositeOperation='copy';cg.drawImage(t,0,0);cg.restore();
+    t.width=t.height=0;job.ops=null;done()};
+  requestAnimationFrame(step)}
+
+
+
+function elevBuildSliced(old){const ops=[],gc=HTMLCanvasElement.prototype.getContext,R=recCls(),ctxs=new Map;
+  HTMLCanvasElement.prototype.getContext=function(t,o){const real=gc.call(this,t,o);if(t!=='2d'||!real)return real;
+    if(!ctxs.has(real)){const r=new R(real,[]);r._o={push:(k,a)=>ops.push(real,k,a)};ctxs.set(real,r)}return ctxs.get(real)};
+  let nu;try{elevBuild();nu=ground}finally{HTMLCanvasElement.prototype.getContext=gc}
+  if(!nu||nu===old||!ops.length)return;
+  GROUND[REG]=ground=old;const sil=ESIL;let i=0;HITCH_PEND++;
+  const step=()=>{if(GROUND[REG]!==old){HITCH_PEND--;return}   // 그새 맵을 떠났다
+    const t0=performance.now();
+    while(i<ops.length){const g=ops[i],k=ops[i+1],a=ops[i+2];if(k==='=')g[a[0]]=a[1];else g[k](...a);i+=3;if(i%192===0&&performance.now()-t0>HITCH_MS)break}
+    if(i<ops.length){if(document.hidden)setTimeout(step,30);else requestAnimationFrame(step);return}
+    GROUND[REG]=ground=nu;ESIL=sil;HITCH_PEND--};
+  requestAnimationFrame(step)}
+
+
+
+
+const SEA_ASYNC=.12;
+function seaLater(c,k){if(!playing||/** @type {any} */(window).BAKE_SYNC)return false;const w=bakeWorker();if(!w)return false;
+  const sl=c._sl||(c._sl={}),o=seaOpts(c,k),id=++BAKE_N;sl[k]=1;HITCH_PEND++;
+  BAKE_JOB.set(id,{f:'sea',o,cb:d=>{HITCH_PEND--;if(c._sl!==sl||sl[k]!==1)return;sl[k]=mkSeaLayer(c,k,d)}});w.postMessage({id,f:'sea',o});return true}
+
+function pixDoneBm(j,bm){const cg=j.c.getContext('2d');cg.save();cg.setTransform(1,0,0,1,0,0);cg.globalAlpha=1;cg.filter='none';cg.globalCompositeOperation='copy';cg.drawImage(bm,0,0);cg.restore();if(bm.close)bm.close();pixDone2(j)}
+
+
+function bakeDropStale(){if(!BAKE_W||!BAKE_JOB.size)return;   // 출입구 이동(PIX_ASYNC) 중 새 맵을 굽기 직전에만 부른다: 남은 일감은 모두 지난 맵 것
+  try{BAKE_W.terminate()}catch(e){}for(const j of BAKE_JOB.values()){if(j.c)j.c.baking=0;if(j.cb)HITCH_PEND--}BAKE_JOB.clear();BAKE_W=undefined}
+
+
+const BAKE_IDLE=0;let BAKE_IDLE_T=0;
+function bakeIdle(){clearTimeout(BAKE_IDLE_T);BAKE_IDLE_T=setTimeout(()=>{if(BAKE_JOB.size||!BAKE_W)return;try{BAKE_W.terminate()}catch(e){}BAKE_W=undefined},BAKE_IDLE*1000)}
+
+
+
+
 var TONE=(()=>{try{const m=/[?&]tone=(\w+)/.exec(location.search);return m?m[1]:window.GH_TONE||localStorage.getItem('gh-tone')||'mix'}catch(e){return'mix'}})();
 const LIN=TONE==='lin';
 const LMIX=TONE!=='lin'&&TONE!=='old';
@@ -16882,6 +16991,7 @@ if(LIN||LMIX){
       g.fillStyle=`rgb(${128*m|0},${120*m|0},${104*m|0})`;g.beginPath();g.ellipse(x,y,s*1.2,s*.75,(r()-.5)*.6,0,7);g.fill();
       g.fillStyle=`rgba(235,228,210,${.18+r()*.2})`;g.beginPath();g.ellipse(x-s*.35,y-s*.3,s*.55,s*.28,0,0,7);g.fill()}};
 
+  DECO_W.bake=[['_deco2',_deco2],['bakeDeco',bakeDeco]];   // 2026-12-01: 일꾼도 같은 풀포기 층을 돌린다 (g_hitch.js)
 
   const shadow=(g,x,y,w,h)=>{for(let s=0;s<6;s++){g.fillStyle='rgba(0,0,0,.06)';g.beginPath();g.ellipse(x-4,y,w-s*w/8,h-s*h/9,0,0,7);g.fill()}};
 
@@ -17459,7 +17569,7 @@ loadRegion('gaebong');embers=Array.from({length:30},()=>({x:Math.random(),y:Math
 buildBar();resize();{const t=iso(20.5,20.5);cam.x=t.x;cam.y=t.y}
 showTitle();requestAnimationFrame(loop);
 
-const FXV_FILES=[["g_gamedata.js", 2], ["r_sheet.js", 27], ["g_store.js", 80], ["r_noise.js", 111], ["r_proto_arts.js", 119], ["g_data.js", 203], ["g_sect.js", 327], ["g_giyeon.js", 547], ["g_core.js", 592], ["g_world.js", 1048], ["g_elev.js", 1188], ["r_props.js", 1366], ["r_exec.js", 1433], ["g_life.js", 1564], ["g_ui.js", 1993], ["g_qstar.js", 2401], ["g_quest.js", 2442], ["g_story.js", 2501], ["g_pop.js", 2730], ["r_draw1.js", 2854], ["r_atlas.js", 2889], ["r_atlas2.js", 3006], ["r_fighter.js", 3018], ["r_anim.js", 3173], ["r_build.js", 3197], ["r_bform.js", 3354], ["r_furn.js", 3737], ["r_fx.js", 3798], ["r_brkshow.js", 4125], ["r_elfx.js", 4264], ["r_qiflow.js", 4378], ["g_screens.js", 4497], ["g_touch.js", 4724], ["g_train.js", 4932], ["g_realm.js", 5066], ["g_create.js", 5165], ["g_realmfx.js", 5286], ["g_blade.js", 5458], ["g_bare.js", 5573], ["g_body.js", 5614], ["g_beyond.js", 5684], ["g_save.js", 5717], ["g_tomb.js", 5826], ["g_region.js", 5903], ["g_garb.js", 6076], ["g_passive.js", 6199], ["g_simbeop.js", 6265], ["g_fxcol.js", 6378], ["g_faction.js", 6429], ["g_landmark.js", 6751], ["g_province.js", 6815], ["g_height.js", 7000], ["g_stage.js", 7092], ["g_magyo.js", 7239], ["g_mara.js", 7317], ["g_magyo2.js", 7382], ["g_magyo3.js", 7489], ["g_lmmap.js", 7577], ["g_portal.js", 7665], ["g_split.js", 7813], ["g_cliff.js", 7882], ["g_hall.js", 7988], ["g_home.js", 8094], ["g_city.js", 8116], ["g_gunbu.js", 8166], ["g_maeng.js", 8242], ["g_academy.js", 8377], ["g_bobeop.js", 8806], ["g_gyeong.js", 8911], ["g_sectmove.js", 8966], ["g_balance.js", 9013], ["g_diff.js", 9075], ["g_loot.js", 9095], ["g_amgi.js", 9154], ["g_caravan.js", 9343], ["g_ranktest.js", 9716], ["g_story2.js", 9765], ["g_story3.js", 9791], ["g_story4.js", 9835], ["g_story5.js", 9856], ["g_ruin.js", 9911], ["g_decay.js", 9973], ["g_vault.js", 10110], ["g_guard.js", 10166], ["g_mobil.js", 10205], ["g_yasu.js", 10251], ["g_aggro.js", 10388], ["g_suryeon.js", 10408], ["g_sabu.js", 10492], ["g_sbfest.js", 10622], ["g_npcdef.js", 10746], ["g_madi.js", 10793], ["g_prog.js", 10934], ["g_couple.js", 11060], ["g_rep.js", 11206], ["g_found.js", 11292], ["g_estate.js", 11362], ["g_estate2.js", 11484], ["g_kaepa.js", 11546], ["g_estate3.js", 11596], ["g_ownpop.js", 11656], ["g_housing.js", 11686], ["g_lore.js", 11788], ["g_gloss.js", 11955], ["g_brief.js", 11990], ["g_open.js", 12009], ["g_ult.js", 12053], ["g_fight.js", 12199], ["g_scene.js", 12371], ["g_scard.js", 12454], ["g_audio.js", 12504], ["g_terrain.js", 12711], ["g_season.js", 12803], ["g_cave.js", 12933], ["g_imagok.js", 13281], ["g_magyo4.js", 13374], ["g_gyc.js", 13461], ["g_intel.js", 13622], ["g_gyclue.js", 13702], ["g_gytrack.js", 13880], ["g_artbal.js", 13954], ["g_magi.js", 13963], ["g_mkmat.js", 13990], ["g_chamo.js", 14111], ["g_remnant.js", 14201], ["g_kyul.js", 14442], ["g_past.js", 14495], ["g_samun.js", 14581], ["g_dang.js", 14608], ["g_naesang.js", 14634], ["g_pyoflag.js", 14657], ["g_sectfx.js", 14673], ["g_pursue.js", 14714], ["g_tower.js", 14781], ["g_jongnam.js", 14827], ["g_sapa.js", 14933], ["g_sectmap.js", 15260], ["g_sgrow.js", 15380], ["g_hugi.js", 15457], ["g_hugi2.js", 15533], ["g_hwadu.js", 15701], ["g_pgw.js", 15799], ["g_mkguide.js", 15915], ["g_wund.js", 15970], ["g_danger.js", 16068], ["g_plate.js", 16164], ["g_read.js", 16207], ["g_crash.js", 16247], ["g_power.js", 16295], ["g_lintone.js", 16330], ["g_warp.js", 16499], ["g_maehwa.js", 16546], ["g_draw.js", 16608]],FXV_DATA={"ACAD": "academy.json", "ACAD_SPOTS": "academy.json", "ACAD_STAGES": "academy.json", "_ACAD_SPAR": "academy.json", "ACAD_SPAR": "academy.json", "_ACAD_BOSS": "academy.json", "ACAD_BOSS": "academy.json", "_ACAD_SAFE": "academy.json", "ACAD_SAFE": "academy.json", "ACAD_GRADE": "academy.json", "ACAD_SIM": "academy.json", "ACAD_SIM_COST": "academy.json", "ACAD_BOB": "academy.json", "ACAD_DVIT": "academy.json", "ACAD_BOBD": "academy.json", "ACAD_GKC": "academy.json", "AGGRO": "aggro.json", "_AMMO": "amgi.json", "AMMO": "amgi.json", "_BELTS": "amgi.json", "BELTS": "amgi.json", "BELT_HM": "amgi.json", "_MELEE_ARTS": "amgi.json", "MELEE_ARTS": "amgi.json", "BELT_GIFT": "amgi.json", "_AMMO_SECT": "amgi.json", "AMMO_SECT": "amgi.json", "_AMMO_PACK": "amgi.json", "AMMO_PACK": "amgi.json", "_BELT_CAP": "amgi.json", "BELT_CAP": "amgi.json", "ANIM": "anim.json", "_ARTBAL": "artbal.json", "ARTBAL": "artbal.json", "ARTK": "artbal.json", "BGRADE": "arts.json", "BG": "arts.json", "BOBS": "arts.json", "BCOST": "arts.json", "BRANK": "arts.json", "BPRICE": "arts.json", "BOB_STAT": "arts.json", "SPEC": "arts.json", "CLS": "arts.json", "CLASS": "arts.json", "ELS": "arts.json", "EL": "arts.json", "BEATS": "arts.json", "FORMN": "arts.json", "REQ": "arts.json", "COST": "arts.json", "BONUS": "arts.json", "ART_NAMES": "arts.json", "OFFICIAL": "arts.json", "NA": "arts.json", "NB": "arts.json", "UA": "arts.json", "UB": "arts.json", "SHINGONG": "arts.json", "GY_P": "arts.json", "GY_ARTS": "arts.json", "PCOMMON": "arts.json", "PSECT": "arts.json", "PWORD": "arts.json", "PRANK": "arts.json", "AGR": "arts.json", "AGR_C": "arts.json", "GMUL": "arts.json", "GULT": "arts.json", "GCOST": "arts.json", "GMAST": "arts.json", "BOW": "arts.json", "BOWU": "arts.json", "_AMGI": "arts.json", "AMGI": "arts.json", "_AMGI_PATH": "arts.json", "AMGI_PATH": "arts.json", "_AMGI_AIM": "arts.json", "AMGI_AIM": "arts.json", "AMGIU": "arts.json", "PTYPE": "arts.json", "BAREFX": "barefx.json", "BLADE": "blade.json", "BRK_FX": "brkfx.json", "BRK_SHOW": "brkfx.json", "CARAVAN": "caravan.json", "FOOD": "caravan.json", "CAVE": "cave.json", "TIERS": "character.json", "SLOTN": "character.json", "RANKS": "character.json", "REALM_QI": "character.json", "SIJIN": "character.json", "SEASONS": "character.json", "SIDES": "character.json", "GEUNGOL": "character.json", "STATS": "character.json", "STATUS": "character.json", "NAMES1": "character.json", "NAMES2": "character.json", "TRN_DUR": "character.json", "GG_TRAIT": "character.json", "COUPLE": "couple.json", "_DANG": "dang.json", "DANG": "dang.json", "_DANGER": "danger.json", "DANGER": "danger.json", "DECAY": "decay.json", "DIFF": "difficulty.json", "MAT_PRICE": "economy.json", "CONSUME": "economy.json", "JOBS": "economy.json", "WNAME": "economy.json", "CROPS": "economy.json", "WEATHER": "economy.json", "QUESTS": "economy.json", "NPCS": "economy.json", "MAT_FROM": "economy.json", "TITLES": "economy.json", "TIPS": "economy.json", "RECIPES": "economy.json", "SHOP": "economy.json", "ELEV": "elev.json", "EL_FX": "elfx.json", "FX_OLD": "elfx.json", "EL_FX_N": "elfx.json", "EL_HARM": "elfx.json", "_EL_FX_NOTE": "elfx.json", "FOE_FX": "elfx.json", "_FOE_FX": "elfx.json", "ESTATE": "estate.json", "_FIGHT_NOTE": "fight.json", "FIGHT": "fight.json", "FOUND": "found.json", "_FX_MIX": "fxcolor.json", "FX_MIX": "fxcolor.json", "GYC": "giyeon.json", "GLOSS": "glossary.json", "GUARD": "guard.json", "GYCL": "gyclue.json", "GG_MAX": "gyeong.json", "GG_LEN": "gyeong.json", "GG_QI": "gyeong.json", "GG_OPEN": "gyeong.json", "GG_GAIN": "gyeong.json", "GG_COST": "gyeong.json", "GG_RANK": "gyeong.json", "GG_PRICE": "gyeong.json", "GG_SPD_DUR": "gyeong.json", "GG_TK": "gyeong.json", "GGS": "gyeong.json", "HOME": "home.json", "HOUSING": "housing.json", "HUGI": "hugi.json", "SGROW": "hugi.json", "HGC": "hugic.json", "_HWADU": "hwadu.json", "HWADU": "hwadu.json", "INTEL": "intel.json", "_JONGNAM": "jongnam.json", "JONGNAM": "jongnam.json", "_KYUL": "kyul.json", "KYUL": "kyul.json", "_LORE_NOTE": "lore.json", "LORE": "lore.json", "MADI": "madi.json", "INY": "madi.json", "_MH_NOTE": "maehwa.json", "MH": "maehwa.json", "_MAGI": "magi.json", "MAGI": "magi.json", "_MAGYO4": "magyo4.json", "MAGYO4": "magyo4.json", "GSIK": "mkmat.json", "LEAF": "mkmat.json", "RECLUSE": "mkmat.json", "CHAMO": "mkmat.json", "MOBIL": "mobil.json", "STD": "mobs.json", "TIER": "mobs.json", "MOB_REALM": "mobs.json", "MOB_TIER": "mobs.json", "_GROW_bs": "mobs.json", "_GROW_v263": "mobs.json", "GROW": "mobs.json", "MOB_ART": "mobs.json", "KIT_ODDS": "mobs.json", "PV_DANGER": "mobs.json", "MOBS": "mobs.json", "DUELISTS": "mobs.json", "TOMB_DROP": "mobs.json", "SPAWNS": "mobs.json", "_NAESANG": "naesang.json", "NAESANG": "naesang.json", "_OPEN_NOTE": "open.json", "OPEN": "open.json", "TODO_NOTE": "open.json", "TODO": "open.json", "_CALLOUT_NOTE": "open.json", "CALLOUT": "open.json", "_PAST": "past.json", "PAST": "past.json", "_MEMB_NOTE": "perf.json", "MEMB": "perf.json", "_SIZE_NOTE": "perf.json", "SIZE": "perf.json", "PGW": "pgw.json", "PLATE": "plate.json", "_PROG": "prog.json", "PROG": "prog.json", "PEV": "prog.json", "RBK": "prog.json", "PURSUE": "pursue.json", "_PYOFLAG": "pyoflag.json", "PYOFLAG": "pyoflag.json", "QI_FLOW": "qiflow.json", "QF_MED": "qiflow.json", "QSTAR": "qistar.json", "RANK_TEST": "ranktest.json", "READ": "read.json", "PILLARS": "realm.json", "MU_W": "realm.json", "PG_BASE": "realm.json", "MOB_RT": "realm.json", "REALM_DMG": "realm.json", "_REALM_DMG": "realm.json", "REALM_FX": "realm.json", "SUMMIT": "realm.json", "SCHOOL_OF": "realm.json", "SCHOOL": "realm.json", "PEAK_MSG": "realm.json", "PG_SCHOOL": "realm.json", "PG_SCHOOL_R": "realm.json", "QI_WALL": "realm.json", "DEV_HEAVY": "realm.json", "BODY": "realm.json", "VIT_CARRY": "realm.json", "KILL_VIT": "realm.json", "PG_HOB": "realm.json", "BEYOND": "realm.json", "RANK_CAP": "realm.json", "REMN": "remnant.json", "REP": "rep.json", "RUIN": "ruin.json", "_SABU": "sabu.json", "SABU": "sabu.json", "_GUNBU": "sabu.json", "GUNBU": "sabu.json", "_IMAGOK": "sabu.json", "IMAGOK": "sabu.json", "_SBFEST": "sabu.json", "SBFEST": "sabu.json", "_SAMUN": "samun.json", "SAMUN": "samun.json", "SAPA": "sapa.json", "_SCENE_NOTE": "scene.json", "BYH": "scene.json", "EW": "scene.json", "VS": "scene.json", "MADANG": "scene.json", "SEA": "season.json", "_SCARD_NOTE": "sectcard.json", "SCARD": "sectcard.json", "SECTMAP": "sectmap.json", "SM_BTK": "sectmove.json", "SM_GTV": "sectmove.json", "SECT_MOVE": "sectmove.json", "FACN": "sects.json", "FAC_KIND": "sects.json", "FAC_ROBE": "sects.json", "SRANK": "sects.json", "RANK_PTS": "sects.json", "_ART_RANK": "sects.json", "ART_RANK": "sects.json", "HI_RANK": "sects.json", "HQ_THEME": "sects.json", "POST_AT": "sects.json", "HQ_BEAST": "sects.json", "HQ_BASE": "sects.json", "HQ_GRASS": "sects.json", "LOOK": "sects.json", "MDANG": "sects.json", "MG_HALL": "sects.json", "ALLY": "sects.json", "SECT_DATA": "sects.json", "TIERN": "sects.json", "SMIS": "sects.json", "HALLS": "sects.json", "HALL_DEF": "sects.json", "MAENG": "sects.json", "MMIS": "sects.json", "MRANK": "sects.json", "MPTS": "sects.json", "MSEAT": "sects.json", "FIVE": "sects.json", "START": "sects.json", "SEOE": "sects.json", "SEOE_WAS": "sects.json", "_LEECH": "simbeop.json", "LEECH": "simbeop.json", "SIM_GQ": "simbeop.json", "SIM_TOP": "simbeop.json", "SIM_RANK": "simbeop.json", "SIM_COST": "simbeop.json", "SIM_SHOP": "simbeop.json", "MAGYO3": "simbeop.json", "MAGYO2": "simbeop.json", "MARA": "simbeop.json", "SIM_NAMES": "simbeop.json", "SIM_TQ": "simbeop.json", "SIM_TK": "simbeop.json", "SIM_TRAIT": "simbeop.json", "SIM_TDEF": "simbeop.json", "SIM_BASE_EL": "simbeop.json", "SIM_SHOP_EL": "simbeop.json", "SIM_EL": "simbeop.json", "SCHOOL_FX": "simbeop.json", "SECT_FX": "simbeop.json", "STORY": "story.json", "STORY2": "story2.json", "_SRY": "suryeon.json", "SRY": "suryeon.json", "SRY_END": "suryeon.json", "_TERR_NOTE": "terrain.json", "TERR": "terrain.json", "SPIRE": "terrain.json", "TOWER": "tower.json", "_ULTCAST_NOTE": "ult.json", "ULTCAST": "ult.json", "VAULT": "vault.json", "WALL_K": "wall.json", "WALL_K_d": "wall.json", "_WARP_NOTE": "warp.json", "WARP": "warp.json", "LM_BOX": "world.json", "LM_SECT": "world.json", "LM_DATA": "world.json", "LM_KIND": "world.json", "LM_COL": "world.json", "LM_PORTAL_M": "world.json", "LM_PORTAL_C": "world.json", "PROV": "world.json", "PV_LINKS": "world.json", "PV_PAINT": "world.json", "PV_BEAST": "world.json", "PV_TH": "world.json", "PV_LAIRS": "world.json", "ROOF_PAL": "world.json", "SECT_STYLE": "world.json", "LM_STYLE": "world.json", "CITY_TH": "world.json", "_WUND": "wund.json", "WUND": "wund.json", "_WSTAGE": "wund.json", "WSTAGE": "wund.json", "YASU": "yasu.json"};
+const FXV_FILES=[["g_gamedata.js", 2], ["r_sheet.js", 27], ["g_store.js", 80], ["r_noise.js", 111], ["r_proto_arts.js", 119], ["g_data.js", 203], ["g_sect.js", 327], ["g_giyeon.js", 547], ["g_core.js", 592], ["g_world.js", 1048], ["g_elev.js", 1188], ["r_props.js", 1366], ["r_exec.js", 1433], ["g_life.js", 1564], ["g_ui.js", 1993], ["g_qstar.js", 2401], ["g_quest.js", 2442], ["g_story.js", 2501], ["g_pop.js", 2730], ["r_draw1.js", 2854], ["r_atlas.js", 2889], ["r_atlas2.js", 3006], ["r_fighter.js", 3018], ["r_anim.js", 3173], ["r_build.js", 3197], ["r_bform.js", 3354], ["r_furn.js", 3737], ["r_fx.js", 3798], ["r_brkshow.js", 4125], ["r_elfx.js", 4264], ["r_qiflow.js", 4378], ["g_screens.js", 4497], ["g_touch.js", 4724], ["g_train.js", 4932], ["g_realm.js", 5066], ["g_create.js", 5165], ["g_realmfx.js", 5286], ["g_blade.js", 5458], ["g_bare.js", 5573], ["g_body.js", 5614], ["g_beyond.js", 5684], ["g_save.js", 5717], ["g_tomb.js", 5826], ["g_region.js", 5903], ["g_garb.js", 6080], ["g_passive.js", 6203], ["g_simbeop.js", 6269], ["g_fxcol.js", 6382], ["g_faction.js", 6433], ["g_landmark.js", 6764], ["g_province.js", 6828], ["g_height.js", 7013], ["g_stage.js", 7105], ["g_magyo.js", 7252], ["g_mara.js", 7330], ["g_magyo2.js", 7395], ["g_magyo3.js", 7502], ["g_lmmap.js", 7590], ["g_portal.js", 7678], ["g_split.js", 7826], ["g_cliff.js", 7895], ["g_hall.js", 8001], ["g_home.js", 8107], ["g_city.js", 8129], ["g_gunbu.js", 8179], ["g_maeng.js", 8255], ["g_academy.js", 8390], ["g_bobeop.js", 8819], ["g_gyeong.js", 8924], ["g_sectmove.js", 8979], ["g_balance.js", 9026], ["g_diff.js", 9088], ["g_loot.js", 9108], ["g_amgi.js", 9167], ["g_caravan.js", 9356], ["g_ranktest.js", 9729], ["g_story2.js", 9778], ["g_story3.js", 9804], ["g_story4.js", 9848], ["g_story5.js", 9869], ["g_ruin.js", 9924], ["g_decay.js", 9986], ["g_vault.js", 10123], ["g_guard.js", 10179], ["g_mobil.js", 10218], ["g_yasu.js", 10264], ["g_aggro.js", 10401], ["g_suryeon.js", 10421], ["g_sabu.js", 10505], ["g_sbfest.js", 10635], ["g_npcdef.js", 10759], ["g_madi.js", 10806], ["g_prog.js", 10947], ["g_couple.js", 11073], ["g_rep.js", 11219], ["g_found.js", 11305], ["g_estate.js", 11375], ["g_estate2.js", 11497], ["g_kaepa.js", 11559], ["g_estate3.js", 11609], ["g_ownpop.js", 11669], ["g_housing.js", 11699], ["g_lore.js", 11801], ["g_gloss.js", 11968], ["g_brief.js", 12003], ["g_open.js", 12022], ["g_ult.js", 12066], ["g_fight.js", 12212], ["g_scene.js", 12384], ["g_scard.js", 12467], ["g_audio.js", 12517], ["g_terrain.js", 12724], ["g_season.js", 12816], ["g_cave.js", 12951], ["g_imagok.js", 13299], ["g_magyo4.js", 13392], ["g_gyc.js", 13479], ["g_intel.js", 13640], ["g_gyclue.js", 13720], ["g_gytrack.js", 13898], ["g_artbal.js", 13972], ["g_magi.js", 13981], ["g_mkmat.js", 14008], ["g_chamo.js", 14129], ["g_remnant.js", 14219], ["g_kyul.js", 14460], ["g_past.js", 14513], ["g_samun.js", 14599], ["g_dang.js", 14626], ["g_naesang.js", 14652], ["g_pyoflag.js", 14675], ["g_sectfx.js", 14691], ["g_pursue.js", 14732], ["g_tower.js", 14799], ["g_jongnam.js", 14845], ["g_sapa.js", 14951], ["g_sectmap.js", 15278], ["g_sgrow.js", 15398], ["g_hugi.js", 15475], ["g_hugi2.js", 15551], ["g_hwadu.js", 15719], ["g_pgw.js", 15817], ["g_mkguide.js", 15933], ["g_wund.js", 15988], ["g_danger.js", 16086], ["g_plate.js", 16182], ["g_read.js", 16225], ["g_crash.js", 16265], ["g_power.js", 16313], ["g_hitch.js", 16348], ["g_lintone.js", 16439], ["g_warp.js", 16609], ["g_maehwa.js", 16656], ["g_draw.js", 16718]],FXV_DATA={"ACAD": "academy.json", "ACAD_SPOTS": "academy.json", "ACAD_STAGES": "academy.json", "_ACAD_SPAR": "academy.json", "ACAD_SPAR": "academy.json", "_ACAD_BOSS": "academy.json", "ACAD_BOSS": "academy.json", "_ACAD_SAFE": "academy.json", "ACAD_SAFE": "academy.json", "ACAD_GRADE": "academy.json", "ACAD_SIM": "academy.json", "ACAD_SIM_COST": "academy.json", "ACAD_BOB": "academy.json", "ACAD_DVIT": "academy.json", "ACAD_BOBD": "academy.json", "ACAD_GKC": "academy.json", "AGGRO": "aggro.json", "_AMMO": "amgi.json", "AMMO": "amgi.json", "_BELTS": "amgi.json", "BELTS": "amgi.json", "BELT_HM": "amgi.json", "_MELEE_ARTS": "amgi.json", "MELEE_ARTS": "amgi.json", "BELT_GIFT": "amgi.json", "_AMMO_SECT": "amgi.json", "AMMO_SECT": "amgi.json", "_AMMO_PACK": "amgi.json", "AMMO_PACK": "amgi.json", "_BELT_CAP": "amgi.json", "BELT_CAP": "amgi.json", "ANIM": "anim.json", "_ARTBAL": "artbal.json", "ARTBAL": "artbal.json", "ARTK": "artbal.json", "BGRADE": "arts.json", "BG": "arts.json", "BOBS": "arts.json", "BCOST": "arts.json", "BRANK": "arts.json", "BPRICE": "arts.json", "BOB_STAT": "arts.json", "SPEC": "arts.json", "CLS": "arts.json", "CLASS": "arts.json", "ELS": "arts.json", "EL": "arts.json", "BEATS": "arts.json", "FORMN": "arts.json", "REQ": "arts.json", "COST": "arts.json", "BONUS": "arts.json", "ART_NAMES": "arts.json", "OFFICIAL": "arts.json", "NA": "arts.json", "NB": "arts.json", "UA": "arts.json", "UB": "arts.json", "SHINGONG": "arts.json", "GY_P": "arts.json", "GY_ARTS": "arts.json", "PCOMMON": "arts.json", "PSECT": "arts.json", "PWORD": "arts.json", "PRANK": "arts.json", "AGR": "arts.json", "AGR_C": "arts.json", "GMUL": "arts.json", "GULT": "arts.json", "GCOST": "arts.json", "GMAST": "arts.json", "BOW": "arts.json", "BOWU": "arts.json", "_AMGI": "arts.json", "AMGI": "arts.json", "_AMGI_PATH": "arts.json", "AMGI_PATH": "arts.json", "_AMGI_AIM": "arts.json", "AMGI_AIM": "arts.json", "AMGIU": "arts.json", "PTYPE": "arts.json", "BAREFX": "barefx.json", "BLADE": "blade.json", "BRK_FX": "brkfx.json", "BRK_SHOW": "brkfx.json", "CARAVAN": "caravan.json", "FOOD": "caravan.json", "CAVE": "cave.json", "TIERS": "character.json", "SLOTN": "character.json", "RANKS": "character.json", "REALM_QI": "character.json", "SIJIN": "character.json", "SEASONS": "character.json", "SIDES": "character.json", "GEUNGOL": "character.json", "STATS": "character.json", "STATUS": "character.json", "NAMES1": "character.json", "NAMES2": "character.json", "TRN_DUR": "character.json", "GG_TRAIT": "character.json", "COUPLE": "couple.json", "_DANG": "dang.json", "DANG": "dang.json", "_DANGER": "danger.json", "DANGER": "danger.json", "DECAY": "decay.json", "DIFF": "difficulty.json", "MAT_PRICE": "economy.json", "CONSUME": "economy.json", "JOBS": "economy.json", "WNAME": "economy.json", "CROPS": "economy.json", "WEATHER": "economy.json", "QUESTS": "economy.json", "NPCS": "economy.json", "MAT_FROM": "economy.json", "TITLES": "economy.json", "TIPS": "economy.json", "RECIPES": "economy.json", "SHOP": "economy.json", "ELEV": "elev.json", "EL_FX": "elfx.json", "FX_OLD": "elfx.json", "EL_FX_N": "elfx.json", "EL_HARM": "elfx.json", "_EL_FX_NOTE": "elfx.json", "FOE_FX": "elfx.json", "_FOE_FX": "elfx.json", "ESTATE": "estate.json", "_FIGHT_NOTE": "fight.json", "FIGHT": "fight.json", "FOUND": "found.json", "_FX_MIX": "fxcolor.json", "FX_MIX": "fxcolor.json", "GYC": "giyeon.json", "GLOSS": "glossary.json", "GUARD": "guard.json", "GYCL": "gyclue.json", "GG_MAX": "gyeong.json", "GG_LEN": "gyeong.json", "GG_QI": "gyeong.json", "GG_OPEN": "gyeong.json", "GG_GAIN": "gyeong.json", "GG_COST": "gyeong.json", "GG_RANK": "gyeong.json", "GG_PRICE": "gyeong.json", "GG_SPD_DUR": "gyeong.json", "GG_TK": "gyeong.json", "GGS": "gyeong.json", "HOME": "home.json", "HOUSING": "housing.json", "HUGI": "hugi.json", "SGROW": "hugi.json", "HGC": "hugic.json", "_HWADU": "hwadu.json", "HWADU": "hwadu.json", "INTEL": "intel.json", "_JONGNAM": "jongnam.json", "JONGNAM": "jongnam.json", "_KYUL": "kyul.json", "KYUL": "kyul.json", "_LORE_NOTE": "lore.json", "LORE": "lore.json", "MADI": "madi.json", "INY": "madi.json", "_MH_NOTE": "maehwa.json", "MH": "maehwa.json", "_MAGI": "magi.json", "MAGI": "magi.json", "_MAGYO4": "magyo4.json", "MAGYO4": "magyo4.json", "GSIK": "mkmat.json", "LEAF": "mkmat.json", "RECLUSE": "mkmat.json", "CHAMO": "mkmat.json", "MOBIL": "mobil.json", "STD": "mobs.json", "TIER": "mobs.json", "MOB_REALM": "mobs.json", "MOB_TIER": "mobs.json", "_GROW_bs": "mobs.json", "_GROW_v263": "mobs.json", "GROW": "mobs.json", "MOB_ART": "mobs.json", "KIT_ODDS": "mobs.json", "PV_DANGER": "mobs.json", "MOBS": "mobs.json", "DUELISTS": "mobs.json", "TOMB_DROP": "mobs.json", "SPAWNS": "mobs.json", "_NAESANG": "naesang.json", "NAESANG": "naesang.json", "_OPEN_NOTE": "open.json", "OPEN": "open.json", "TODO_NOTE": "open.json", "TODO": "open.json", "_CALLOUT_NOTE": "open.json", "CALLOUT": "open.json", "_PAST": "past.json", "PAST": "past.json", "_MEMB_NOTE": "perf.json", "MEMB": "perf.json", "_SIZE_NOTE": "perf.json", "SIZE": "perf.json", "PGW": "pgw.json", "PLATE": "plate.json", "_PROG": "prog.json", "PROG": "prog.json", "PEV": "prog.json", "RBK": "prog.json", "PURSUE": "pursue.json", "_PYOFLAG": "pyoflag.json", "PYOFLAG": "pyoflag.json", "QI_FLOW": "qiflow.json", "QF_MED": "qiflow.json", "QSTAR": "qistar.json", "RANK_TEST": "ranktest.json", "READ": "read.json", "PILLARS": "realm.json", "MU_W": "realm.json", "PG_BASE": "realm.json", "MOB_RT": "realm.json", "REALM_DMG": "realm.json", "_REALM_DMG": "realm.json", "REALM_FX": "realm.json", "SUMMIT": "realm.json", "SCHOOL_OF": "realm.json", "SCHOOL": "realm.json", "PEAK_MSG": "realm.json", "PG_SCHOOL": "realm.json", "PG_SCHOOL_R": "realm.json", "QI_WALL": "realm.json", "DEV_HEAVY": "realm.json", "BODY": "realm.json", "VIT_CARRY": "realm.json", "KILL_VIT": "realm.json", "PG_HOB": "realm.json", "BEYOND": "realm.json", "RANK_CAP": "realm.json", "REMN": "remnant.json", "REP": "rep.json", "RUIN": "ruin.json", "_SABU": "sabu.json", "SABU": "sabu.json", "_GUNBU": "sabu.json", "GUNBU": "sabu.json", "_IMAGOK": "sabu.json", "IMAGOK": "sabu.json", "_SBFEST": "sabu.json", "SBFEST": "sabu.json", "_SAMUN": "samun.json", "SAMUN": "samun.json", "SAPA": "sapa.json", "_SCENE_NOTE": "scene.json", "BYH": "scene.json", "EW": "scene.json", "VS": "scene.json", "MADANG": "scene.json", "SEA": "season.json", "_SCARD_NOTE": "sectcard.json", "SCARD": "sectcard.json", "SECTMAP": "sectmap.json", "SM_BTK": "sectmove.json", "SM_GTV": "sectmove.json", "SECT_MOVE": "sectmove.json", "FACN": "sects.json", "FAC_KIND": "sects.json", "FAC_ROBE": "sects.json", "SRANK": "sects.json", "RANK_PTS": "sects.json", "_ART_RANK": "sects.json", "ART_RANK": "sects.json", "HI_RANK": "sects.json", "HQ_THEME": "sects.json", "POST_AT": "sects.json", "HQ_BEAST": "sects.json", "HQ_BASE": "sects.json", "HQ_GRASS": "sects.json", "LOOK": "sects.json", "MDANG": "sects.json", "MG_HALL": "sects.json", "ALLY": "sects.json", "SECT_DATA": "sects.json", "TIERN": "sects.json", "SMIS": "sects.json", "HALLS": "sects.json", "HALL_DEF": "sects.json", "MAENG": "sects.json", "MMIS": "sects.json", "MRANK": "sects.json", "MPTS": "sects.json", "MSEAT": "sects.json", "FIVE": "sects.json", "START": "sects.json", "SEOE": "sects.json", "SEOE_WAS": "sects.json", "_LEECH": "simbeop.json", "LEECH": "simbeop.json", "SIM_GQ": "simbeop.json", "SIM_TOP": "simbeop.json", "SIM_RANK": "simbeop.json", "SIM_COST": "simbeop.json", "SIM_SHOP": "simbeop.json", "MAGYO3": "simbeop.json", "MAGYO2": "simbeop.json", "MARA": "simbeop.json", "SIM_NAMES": "simbeop.json", "SIM_TQ": "simbeop.json", "SIM_TK": "simbeop.json", "SIM_TRAIT": "simbeop.json", "SIM_TDEF": "simbeop.json", "SIM_BASE_EL": "simbeop.json", "SIM_SHOP_EL": "simbeop.json", "SIM_EL": "simbeop.json", "SCHOOL_FX": "simbeop.json", "SECT_FX": "simbeop.json", "STORY": "story.json", "STORY2": "story2.json", "_SRY": "suryeon.json", "SRY": "suryeon.json", "SRY_END": "suryeon.json", "_TERR_NOTE": "terrain.json", "TERR": "terrain.json", "SPIRE": "terrain.json", "TOWER": "tower.json", "_ULTCAST_NOTE": "ult.json", "ULTCAST": "ult.json", "VAULT": "vault.json", "WALL_K": "wall.json", "WALL_K_d": "wall.json", "_WARP_NOTE": "warp.json", "WARP": "warp.json", "LM_BOX": "world.json", "LM_SECT": "world.json", "LM_DATA": "world.json", "LM_KIND": "world.json", "LM_COL": "world.json", "LM_PORTAL_M": "world.json", "LM_PORTAL_C": "world.json", "PROV": "world.json", "PV_LINKS": "world.json", "PV_PAINT": "world.json", "PV_BEAST": "world.json", "PV_TH": "world.json", "PV_LAIRS": "world.json", "ROOF_PAL": "world.json", "SECT_STYLE": "world.json", "LM_STYLE": "world.json", "CITY_TH": "world.json", "_WUND": "wund.json", "WUND": "wund.json", "_WSTAGE": "wund.json", "WSTAGE": "wund.json", "YASU": "yasu.json"};
 // ================= 이펙트 뷰어 (dist/fxview.html 에만 들어간다) =================
 // 사용자 요청(2026-10-21): "현재 게임에 있는 이펙트 연출들을 볼 수 있는 뷰어 툴"
 // 게임 코드를 그대로 싣고, 연무장에 목인장을 세워 둔 채 게임의 이펙트 함수(exec·GL·fx·brkFx 등)를 직접 부른다.
