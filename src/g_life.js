@@ -306,8 +306,16 @@ function useConBase(k){
   P.mats[k]--;addText(P.x,P.y,k,'#a6d47f');fx.push({t:'lvl',x:P.x,y:P.y,z:P.z||0,life:.6});renderOpen();
 }
 // ================= 나이 and 윤회 =================
+// 세월을 건너뛰면 그 사이 흘렀어야 할 몸의 시계도 함께 흘린다 (경맥 부상·내상·독·영약 기운·버프·재사용 대기). 독은 피를 깎지 않고 그냥 빠진다
+function skipTimers(sec){if(!P||!(sec>0))return;
+  if(P.inj>0){P.inj=Math.max(0,P.inj-sec);if(P.inj===0){const f=P.injK==='fight';P.injS=0;P.injK=null;log(f?'세월이 흐르는 사이 내상이 다 나았습니다.':'세월이 흐르는 사이 상했던 경맥이 아물었습니다.','sys')}}
+  if(P.hyeolT>0){P.hyeolT=0;if(typeof thirst==='function')thirst('혈마단')}   // 혈마단 기운은 세월 속에 다 빠진다 (뒤따르는 무거움도 지나감, 중독 갈증은 남음)
+  for(const k of['poison','tdok','weakT','bcd2','gcd','bcd','ucd','swing','palm','inv','hit','flash','jump','satk','sj'])if(P[k]>0)P[k]=Math.max(0,P[k]-sec);
+  if(P.fcd)for(let i=0;i<P.fcd.length;i++)P.fcd[i]=Math.max(0,P.fcd[i]-sec);if(P.scd)for(const k in P.scd)P.scd[k]=Math.max(0,P.scd[k]-sec);
+  if(P.buff)for(const k of['atk','hm','crit','ult'])if(P.buff[k]>0)P.buff[k]=Math.max(0,P.buff[k]-sec);
+  runHooks('skipTime',sec)}
 // 해를 한꺼번에 보낸다(폐관·창안·옥살이): 해마다 newYear를 부르고, 도중에 죽으면 멈춘다. 살아 있으면 true
-function passYears(yrs){P.age+=yrs;G.cal+=yrs;while(Math.floor(P.age)>lastYear){lastYear++;newYear();if(!playing)return false}return playing&&P.hp>0}
+function passYears(yrs){skipTimers(yrs*YEAR_SEC);P.age+=yrs;G.cal+=yrs;while(Math.floor(P.age)>lastYear){lastYear++;newYear();if(!playing)return false}return playing&&P.hp>0}
 function newYear(){
   const a=Math.floor(P.age);birthdayVit();rankStipend();runHooks('newYear');
   if(a>=50){recalc()}
