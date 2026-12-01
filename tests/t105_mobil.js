@@ -25,7 +25,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
     // 쓰러지면 인원 감소
     const pop0=sectPop('mudang'),v=mobilOut().find(a=>a.elite);hurtAlly(v,v.hp+10);o.loss=Math.abs(pop0-sectPop('mudang')-GD.MOBIL.loss[1])<.01&&mobilOut().length===2;
     // 기한
-    for(const a of mobilOut())a.left=.01;updateAlly(allies.find(a=>a.kind==='sect'),.1);o.expire=mobilOut().length===0;
+    for(const a of mobilOut())a.left=.01;timersTick(.1);o.expire=mobilOut().length===0;
     // 이듬해 다시, 하산하면 돌아감
     P.mobY=-5;o.again=mobilize()&&mobilOut().length===3;sectAct('sleave');o.leave=!P.sect&&mobilOut().length===0;
     // 장로 (rank 4)는 4명, 교주 줄

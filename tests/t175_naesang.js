@@ -17,8 +17,8 @@ const {chromium}=require('playwright');
   // 2. 길이·위력: 한 달 (v263 동훈님: 석 달 → 한 달), 공격력 0.85배
   const r2=await p.evaluate(()=>{P.inj=0;nsHit('시험');return{m:P.inj/DAY_SEC,mul:injMul()}});
   ok(`내상 ${r2.m}달 · 공격력 ×${r2.mul}`,r2.m===1&&r2.mul===.85);
-  // 3. 운기요상: 혼자 두 배, 호법(동료) 곁이면 다섯 배 (tick이 더하는 몫만 잰다)
-  const r3=await p.evaluate(()=>{P.medit=true;const a0=allies;allies=[];P.hob=0;P.inj=300;runHooks('tick',1);const solo=300-P.inj;P.hob=1;P.inj=300;runHooks('tick',1);const hob=300-P.inj;P.hob=0;P.medit=false;allies=a0;return{solo,hob}});
+  // 3. 운기요상: 혼자 두 배, 호법(동료) 곁이면 다섯 배 (기본 1배를 뺀 몫만 잰다)
+  const r3=await p.evaluate(()=>{P.medit=true;const a0=allies;allies=[];P.hob=0;P.inj=300;timersTick(1);const solo=300-P.inj-1;P.hob=1;P.inj=300;timersTick(1);const hob=300-P.inj-1;P.hob=0;P.medit=false;allies=a0;return{solo,hob}});
   ok(`운기요상 1초에 더 줄어드는 몫: 혼자 ${r3.solo} · 호법 ${r3.hob}`,r3.solo===1&&r3.hob===4);
   // 4. 쉬면 싸움의 내상은 낫고, 주화입마 후유증은 그대로
   const r4=await p.evaluate(()=>{P.inj=300;P.injS=1;P.injK='fight';act('rest');const f=P.inj;P.inj=300;P.injS=1;P.injK=null;act('rest');return{f,z:P.inj}});

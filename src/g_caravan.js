@@ -313,7 +313,8 @@ function foodHtml(){const f=foodHere();if(!f)return'';const m=P.meal;
 hook('npcDlg',c=>{if(c.html==null&&c.n.id==='inn')c.html=pNpcBase(c.n)+foodHtml()});
 hook('sectAct',c=>{if(c.a!=='meal')return;c.done=true;c.r=true;const f=foodHere();if(!f||P.silver<f.price)return;P.silver-=f.price;P.meal={n:f.n,t:f.t,v:f.v,left:FOOD.sec};recalc();
   addText(P.x,P.y,f.n,'#a6d47f');log(`${f.n}을(를) 먹었습니다. ${FOOD_T[f.t](f.v)} (${Math.round(FOOD.sec/60)}분)`,'sys')});
-hook('tick',dt=>{const m=P&&P.meal;if(!m)return;m.left-=dt;if(m.left<=0){P.meal=null;recalc();log(`${m.n}의 든든함이 가셨습니다.`,'info')}});
+// 객잔 별미의 든든함 시간 타이머 (g_timers.js)
+timer({id:'meal',on:()=>!!P.meal,left:()=>P.meal.left,set:v=>{P.meal.left=v},end:()=>{const m=P.meal;P.meal=null;recalc();log(`${m.n}의 든든함이 가셨습니다.`,'info')}});
 hook('hit',c=>{const m=P.meal;if(m&&m.t==='atk'&&c.from===P)c.m*=1+m.v/100});
 hook('hurt',c=>{const m=P.meal;if(!m)return;if(m.t==='def')c.dm*=1-m.v/100;else if(m.t==='eva')c.hm=Math.max(0,c.hm-m.v)});
 hook('recalc',()=>{const m=P&&P.meal;if(m&&m.t==='hp'){P.maxHp=Math.round(P.maxHp*(1+m.v/100));P.hp=Math.min(P.hp,P.maxHp)}});

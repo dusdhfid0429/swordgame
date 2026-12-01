@@ -36,9 +36,11 @@ hook('useCon',c=>{const k=c.k,E=EL2[k];if(!E)return;c.done=true;
   if(P.elixirN[k]>MAGYO2.addictN&&k!=='천마혈정'){P.addict=P.addict||{};if(!P.addict[k])log(`${k}에 중독되었습니다. 효험이 끝날 때마다 갈증이 운기조식 회복을 반으로 줄인다. 탈마에 이르면 풀린다.`,'dmg');P.addict[k]=1;if(k==='흡정환')thirst(k)}
   maraAdd(E.mara,k);addText(P.x,P.y,k,'#d8a0ff');fx.push({t:'lvl',x:P.x,y:P.y,z:P.z||0,life:.8});showBanner(k,'마교의 영약');renderOpen()});
 function thirst(k){if(!(P.addict&&P.addict[k])||isTalma())return;P.thirst=1;log(`${k}의 갈증이 밀려옵니다. 운기조식 회복 -50% (다음 복용까지).`,'dmg')}
+// 혈마단 기운·뒤따르는 무거움 시간 타이머 (g_timers.js). 세월을 건너뛰면 무거움까지 다 지나가고 중독 갈증만 남는다
+timerField('hyeolT','hyeolT',{end:how=>{if(how==='skip'){P.buff.atk=0;P.buff.atkV=0;thirst('혈마단');return}
+  P.weakT=EL2.혈마단.weak;P.buff.atk=EL2.혈마단.weak;P.buff.atkV=-EL2.혈마단.weakV;log(`혈마단의 기운이 빠져 ${EL2.혈마단.weak}초 동안 공격·이동 -${Math.round(EL2.혈마단.weakV*100)}%.`,'info');thirst('혈마단')}});
+timerField('weakT','weakT');
 hook('tick',dt=>{if(!P||!playing)return;
-  if(P.hyeolT>0){P.hyeolT-=dt;if(P.hyeolT<=0){P.hyeolT=0;P.weakT=EL2.혈마단.weak;P.buff.atk=EL2.혈마단.weak;P.buff.atkV=-EL2.혈마단.weakV;log(`혈마단의 기운이 빠져 ${EL2.혈마단.weak}초 동안 공격·이동 -${Math.round(EL2.혈마단.weakV*100)}%.`,'info');thirst('혈마단')}}
-  if(P.weakT>0)P.weakT=Math.max(0,P.weakT-dt);
   if(P.jail&&P.medit&&P.mara>0&&typeof maraAdd==='function')maraAdd(-MARA.medit*dt)});   // 옥 안의 운기조식은 마성을 두 배로 내린다
 // 천마혈정: 치명타를 한 번 버틴다
 hook('hurt',c=>{if(!P.chGuard||G.duel||!(c.dm>=P.hp))return;c.dm=0;P.chGuard=0;P.hp=Math.max(P.hp,Math.round(P.maxHp*EL2.천마혈정.hp));P.inv=Math.max(P.inv||0,.5);
