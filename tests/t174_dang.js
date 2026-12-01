@@ -11,7 +11,7 @@ const {chromium}=require('playwright');
     P.tdok=5;runHooks('hurtDone',{src:{sect:'dang',rank:2,d:{}},dm:1});const again=P.tdok;Math.random=R;return{a,z,o,bo,again}});
   ok(`걸림: 정예 ${r1.a}초 · 졸개 ${r1.z} · 다른 문파 ${r1.o} · 우두머리 ${r1.bo} · 걸린 동안 다시 ${r1.again}`,r1.a===15&&r1.z===0&&r1.o===0&&r1.bo===15&&r1.again===5);
   // 2. 생명이 빠지고, 운기조식이면 세 배 빨리 빠진다
-  const r2=await p.evaluate(()=>{P.hp=P.maxHp=1000;P.tdok=15;P.medit=false;runHooks('tick',1);const a=P.tdok,h=P.hp;P.medit=true;runHooks('tick',1);const m=P.tdok;P.medit=false;return{a,h,m}});
+  const r2=await p.evaluate(()=>{P.hp=P.maxHp=1000;P.tdok=15;P.medit=false;timersTick(1);const a=P.tdok,h=P.hp;P.medit=true;timersTick(1);const m=P.tdok;P.medit=false;return{a,h,m}});
   ok(`빠짐: 1초 뒤 ${r2.a}초 남음, 생명 ${r2.h} · 운기조식 1초 뒤 ${r2.m}초`,r2.a===14&&r2.h===992&&r2.m===11);
   // 3. 해독단은 듣지 않고, 당가 해독제는 듣는다
   const r3=await p.evaluate(()=>{P.tdok=10;P.poison=0;P.mats.해독단=1;P.mats.당가해독제=1;useCon('해독단');const a=P.tdok,k=P.mats.해독단;useCon('당가해독제');return{a,k,b:P.tdok,left:P.mats.당가해독제}});

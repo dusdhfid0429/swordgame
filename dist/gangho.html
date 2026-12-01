@@ -1541,6 +1541,52 @@ function giyeonBase(src){
 
 
 
+
+
+
+
+
+
+
+
+const TIMERS=[];
+function timer(t){const i=TIMERS.findIndex(x=>x.id===t.id);if(i>=0)TIMERS[i]=t;else TIMERS.push(t);return t}
+const timerField=(id,key,o={})=>timer(Object.assign({id,on:()=>P[key]>0,left:()=>P[key],set:v=>{P[key]=v}},o));
+function timerRun(t,amt,how,dt){
+  if(how==='tick'?t.tick:t.skip){const r=how==='tick'?t.tick(dt):t.skip(amt);return r!==false}
+  if(!t.on||!t.on())return true;
+  if(how==='tick'&&t.during&&t.during(dt)===false)return false;
+  const v=Math.max(0,t.left()-amt*(how==='tick'&&t.rate?t.rate():1));t.set(v);
+  if(v===0&&t.end)t.end(how);return true}
+
+
+
+
+function clockAdvance(sec,how='tick'){if(!P||!(sec>0))return true;
+  G.cal+=sec/YEAR_SEC;P.age+=sec/YEAR_SEC;tod=(tod+sec/DAY_SEC)%1;
+  if(P.hp>0){if(how==='skip')timersSkip(sec);else timersTick(sec)}
+  while(Math.floor(P.age)>lastYear){lastYear++;newYear();if(!playing)return false}
+  return playing&&P.hp>0}
+
+function timersTick(dt){for(const t of TIMERS){if(!timerRun(t,dt,'tick',dt))return false;if(!P||P.hp<=0)return false}return true}
+
+function timersSkip(sec){if(!P||!(sec>0))return;for(const t of TIMERS)timerRun(t,sec,'skip',0)}
+
+
+const CD_KEYS=['bcd2','gcd','bcd','ucd','swing','palm','inv','hit','flash','jump','satk','sj','runT'];
+function cdDrain(a){if(P.fcd)for(let i=0;i<P.fcd.length;i++)P.fcd[i]=Math.max(0,P.fcd[i]-a);if(P.scd)for(const k in P.scd)P.scd[k]=Math.max(0,P.scd[k]-a);
+  for(const k of CD_KEYS)if(P[k]>0)P[k]=Math.max(0,P[k]-a)}
+timer({id:'cd',tick:dt=>cdDrain(dt),skip:s=>cdDrain(s)});
+
+const BUFF_KEYS=['atk','hm','crit','ult'];
+function buffDrain(a){if(P.buff)for(const k of BUFF_KEYS)P.buff[k]=Math.max(0,(P.buff[k]||0)-a)}
+timer({id:'buff',tick:dt=>buffDrain(dt),skip:s=>buffDrain(s)});
+
+timerField('poison','poison',{during:dt=>{P.hp-=P.maxHp*.02*dt;if(P.hp<=0){P.hp=0;die('독');return false}}});
+
+
+
+
 let REG='gaebong';   // 지금 서 있는 지역 (g_region.js)
 const TOWN={x0:14,y0:14,x1:27,y1:27};
 const inTown=(x,y)=>REG==='gaebong'&&x>=TOWN.x0&&x<=TOWN.x1&&y>=TOWN.y0&&y<=TOWN.y1;
@@ -2068,15 +2114,12 @@ function dust(e,dt){if(!e.moving||!(e.hp>0))return;e.dustT=(e.dustT||0)-dt;if(e.
 function update(dt){
   time+=dt;shake=Math.max(0,shake-dt);trainTick(dt);tombTick();gateTick(dt);
 
-  G.cal+=dt/YEAR_SEC;P.age+=dt/YEAR_SEC;tod=(tod+dt/DAY_SEC)%1;
-  if(Math.floor(P.age)>lastYear){lastYear=Math.floor(P.age);newYear()}
+  clockAdvance(dt,'tick');   // 게임 시계 하나 (g_timers.js): 달력·나이·낮밤·모든 시간 타이머·해 넘김이 여기서 함께 흐른다
   runHooks('tick',dt);
   G.wT-=dt;if(G.wT<=0){G.wT=22+Math.random()*12;const tb=WEATHER[season()];let r=Math.random();for(const[w,p]of tb){if(r<p){if(w!==G.weather)log(`날씨가 ${w}(으)로 바뀌었습니다.`,'info');G.weather=w;break}r-=p}}
 
   spawnT-=dt;if(spawnT<=0){spawnT=2;spawnTick()}
   saveT-=dt;if(saveT<=0){saveT=30;saveGame()}
-  for(const p of GAE_PLOTS||plots)growPlot(p,dt);
-  for(const n of nodes)n.cd=Math.max(0,n.cd-dt);
   if(P.hp>0)updateP(dt);
   for(const e of mobs)updateMob(e,dt);
   prune(mobs,e=>e.hp>0);
@@ -2091,11 +2134,7 @@ function update(dt){
   const t=iso(P.x,P.y);t.y-=gH(P.x,P.y)+camDY();cam.x+=(t.x-cam.x)*Math.min(1,dt*8);cam.y+=(t.y-cam.y)*Math.min(1,dt*8);
 }
 function updateP(dt){
-  for(let i=0;i<6;i++)P.fcd[i]=Math.max(0,P.fcd[i]-dt);for(const k in P.scd)P.scd[k]=Math.max(0,P.scd[k]-dt);
-  for(const k of['bcd2','gcd','bcd','ucd','swing','palm','inv','hit','flash','jump','satk','sj'])P[k]=Math.max(0,P[k]-dt);
-  for(const k of['atk','hm','crit','ult'])P.buff[k]=Math.max(0,(P.buff[k]||0)-dt);
   P.lastHit+=dt;
-  if(P.poison>0){P.poison-=dt;P.hp-=P.maxHp*.02*dt;if(P.hp<=0){P.hp=0;die('독');return}}
   if(P.run){P.qi-=4*dt;if(P.qi<=0){P.qi=0;P.run=false;log('내공이 바닥나 질주를 멈춥니다.','info')}}
 
   if(P.medit)P.qi=Math.min(P.maxQi,P.qi+qiRegen()*dt);
@@ -2105,7 +2144,7 @@ function updateP(dt){
   let kx=0,ky=0;
   if(keys.arrowup){kx--;ky--}if(keys.arrowdown){kx++;ky++}if(keys.arrowleft){kx--;ky++}if(keys.arrowright){kx++;ky--}
   if(joy.on){kx+=joy.gx;ky+=joy.gy}
-  P.moving=false;const sp=moveSpd()*dt;P.runT=Math.max(0,(P.runT||0)-dt);
+  P.moving=false;const sp=moveSpd()*dt;
   if(P.leap){const L=P.leap;L.t+=dt;const k=Math.min(1,L.t/L.dur),e=k<.5?2*k*k:1-2*(1-k)*(1-k);P.x=L.sx+(L.ex-L.sx)*e;P.y=L.sy+(L.ey-L.sy)*e;P.z=(L.z0||0)+((L.z1||0)-(L.z0||0))*e+elevLeapZ(L,e);
     if(Math.random()<dt*20)fx.push({t:'ghost',x:P.x,y:P.y,life:.25,col:(typeof smLeapCol==='function'&&smLeapCol(L))||'170,200,255'});
     if(k>=1){P.leap=null;if(!L.to)fx.push({t:'dust',x:P.x-.1,y:P.y-.1,life:.45});leapLand(L);ggLand(L)}}
@@ -2338,6 +2377,9 @@ function growPlot(p,dt){
   if(m===0){p.dead+=dt;if(p.dead>8){log(`${p.crop}이(가) 눈에 얼어 죽었습니다.`,'dmg');p.crop=null;p.g=0}return}
   p.g=Math.min(1,p.g+dt/c.t*m);if(p.g>=1&&dist({x:p.x,y:p.y},P)<12)log(`${p.crop}이(가) 다 자랐습니다.`,'info');
 }
+
+timer({id:'crop',tick:dt=>{for(const p of GAE_PLOTS||plots)growPlot(p,dt)},skip:s=>{for(const p of GAE_PLOTS||plots)if(p.crop&&p.g<1){p.g=Math.min(1,p.g+s/CROPS[p.crop].t);p.dead=0}}});
+timer({id:'node',tick:dt=>{for(const n of nodes)n.cd=Math.max(0,n.cd-dt)},skip:s=>{for(const n of nodes)n.cd=Math.max(0,n.cd-s)}});
 const craftVit=r=>GD.HWADU.life.job[r.job]??6;
 const farmLv=()=>P.farm||0;
 function craft(r){
@@ -2363,15 +2405,7 @@ function useConBase(k){
 }
 
 
-function skipTimers(sec){if(!P||!(sec>0))return;
-  if(P.inj>0){P.inj=Math.max(0,P.inj-sec);if(P.inj===0){const f=P.injK==='fight';P.injS=0;P.injK=null;log(f?'세월이 흐르는 사이 내상이 다 나았습니다.':'세월이 흐르는 사이 상했던 경맥이 아물었습니다.','sys')}}
-  if(P.hyeolT>0){P.hyeolT=0;if(typeof thirst==='function')thirst('혈마단')}   // 혈마단 기운은 세월 속에 다 빠진다 (뒤따르는 무거움도 지나감, 중독 갈증은 남음)
-  for(const k of['poison','tdok','weakT','bcd2','gcd','bcd','ucd','swing','palm','inv','hit','flash','jump','satk','sj'])if(P[k]>0)P[k]=Math.max(0,P[k]-sec);
-  if(P.fcd)for(let i=0;i<P.fcd.length;i++)P.fcd[i]=Math.max(0,P.fcd[i]-sec);if(P.scd)for(const k in P.scd)P.scd[k]=Math.max(0,P.scd[k]-sec);
-  if(P.buff)for(const k of['atk','hm','crit','ult'])if(P.buff[k]>0)P.buff[k]=Math.max(0,P.buff[k]-sec);
-  runHooks('skipTime',sec)}
-
-function passYears(yrs){skipTimers(yrs*YEAR_SEC);P.age+=yrs;G.cal+=yrs;while(Math.floor(P.age)>lastYear){lastYear++;newYear();if(!playing)return false}return playing&&P.hp>0}
+function passYears(yrs){return clockAdvance(yrs*YEAR_SEC,'skip')}   // 평소 흐름과 같은 시계를 한꺼번에 돌린다 (g_timers.js)
 function newYear(){
   const a=Math.floor(P.age);birthdayVit();rankStipend();runHooks('newYear');
   if(a>=50){recalc()}
@@ -5636,7 +5670,7 @@ function qiDeviation(r,soft){const roll=typeof srnd==='function'?srnd():Math.ran
   const m=`${heavy?'크게 ':''}주화입마에 빠졌습니다. 내공 -${Math.round(lost*qiGain())}${st}. 경맥이 상해 ${heavy?'한 달 반':'보름'} 동안 힘을 다 쓰지 못합니다.`;
   log(m,'dmg');showBanner('주화입마',heavy?'경맥이 크게 상했다':'기혈이 뒤틀렸다');feat(`${rk(r)}의 벽 앞에서 주화입마에 빠졌다`)}
 hook('trainTick',dt=>{
-  if(P&&P.inj>0){P.inj=Math.max(0,P.inj-dt);if(P.inj===0){P.injS=0;P.injK=null;log('상했던 경맥이 아물었습니다.','sys')}}
+
   const b=trnBusy;if(b&&b.k.startsWith('pg')){b.t+=dt;const el=TRN.querySelector(`[data-tr="${b.k}"] .tcd`);if(el)el.style.width=Math.min(100,b.t/b.dur*100)+'%';
     if(b.t>=b.dur){trnBusy=null;pgFinish(b.k==='pg2');renderTrain()}}});
 hook('mastDone',({s,before})=>{const t=p=>p>=100?4:tierOf(p);if(t(s.p)!==t(before))wallCheck()});
@@ -7831,7 +7865,10 @@ function maraDev(){const lost=Math.floor((P.qiAcc||0)*MARA.dev.qi);P.qiAcc=Math.
 
 function maraBurst(){if(P.burst||G.duel)return;P.burst={t:MARA.burstDur,force:typeof forceAtk!=='undefined'?forceAtk:false,mode:P.mode};if(typeof toggleForce==='function')toggleForce(true);P.mode='auto';P.medit=false;P.chan=null;
   log('마기가 날뛰어 이성을 잃었습니다! 눈앞의 것을 가리지 않고 칩니다.','dmg');showBanner('폭주','마기가 날뛴다');feat(`마기에 휘둘려 폭주했다`)}
-function burstTick(dt){const B=P.burst;if(!B)return;B.t-=dt;if(B.t<=0){P.burst=null;if(typeof toggleForce==='function')toggleForce(B.force);P.mode=B.mode;log('마기가 가라앉아 정신이 돌아왔습니다.','info');return}
+
+function burstEnd(){const B=P.burst;P.burst=null;if(typeof toggleForce==='function')toggleForce(B.force);P.mode=B.mode;log('마기가 가라앉아 정신이 돌아왔습니다.','info')}
+timer({id:'burst',on:()=>!!P.burst,left:()=>P.burst.t,set:v=>{P.burst.t=v},during:dt=>burstTick(dt),end:burstEnd});
+function burstTick(dt){if(!P.burst)return;
   if(!P.target||P.target.hp<=0||Math.random()<dt*2){let b=null,bd=8;for(const e of mobs)if(e.hp>0&&!e.ghost){const d=dist(e,P);if(d<bd){bd=d;b=e}}if(b){P.target=b;P.path=null}}
   if(Math.random()<dt*6)fx.push({t:'ghost',x:P.x,y:P.y,life:.3,col:'110,20,150'})}
 hook('hit',c=>{if(c.from!==P)return;const t=maraTier();if(t)c.m*=1+MARA.atk[t];else if(isTalma())c.m*=1+MARA.atk[1]});
@@ -7849,7 +7886,7 @@ function talmaWhy(r){if(!talmaWall(r))return'';const T=TALMA();
 const talmaBonus=r=>{if(!talmaWall(r)||talmaWhy(r))return 0;const T=TALMA();return Math.min(T.max,Math.floor(talmaHold()-T.hold)*T.bonus)};
 function talmaGain(r){if(!talmaWall(r))return;P.mara=0;P.maraLow=null;P.addict=null;P.thirst=0;log('마기를 다스려 탈마(脫魔)에 이르렀습니다. 마성이 더 오르지 않고 마공의 한계가 풀립니다.','xp');feat(`마기를 다스려 탈마에 이르렀다`)}
 function talmaFail(r){if(!talmaWall(r)||!P||P.hp<=0)return;P.maraLow=null;P.mara=Math.max(P.mara||0,MARA.dev.back);log(`마기가 역류해 마성이 ${Math.round(P.mara)}으로 치솟았습니다. 유지 기간은 처음부터입니다.`,'dmg')}
-hook('tick',dt=>{if(!P||!playing||!isMa())return;burstTick(dt);
+hook('tick',dt=>{if(!P||!playing||!isMa())return;
   if(!isTalma()){if((P.mara||0)<TALMA().low){if(P.maraLow==null)P.maraLow=G.cal}else P.maraLow=null}
   if(P.medit&&P.mara>0)maraAdd(-MARA.medit*dt);
   const t=maraTier();if(t>=2&&!P.burst&&inCombat()&&Math.random()<MARA.burst[t]*dt)maraBurst();
@@ -7910,9 +7947,11 @@ hook('useCon',c=>{const k=c.k,E=EL2[k];if(!E)return;c.done=true;
   if(P.elixirN[k]>MAGYO2.addictN&&k!=='천마혈정'){P.addict=P.addict||{};if(!P.addict[k])log(`${k}에 중독되었습니다. 효험이 끝날 때마다 갈증이 운기조식 회복을 반으로 줄인다. 탈마에 이르면 풀린다.`,'dmg');P.addict[k]=1;if(k==='흡정환')thirst(k)}
   maraAdd(E.mara,k);addText(P.x,P.y,k,'#d8a0ff');fx.push({t:'lvl',x:P.x,y:P.y,z:P.z||0,life:.8});showBanner(k,'마교의 영약');renderOpen()});
 function thirst(k){if(!(P.addict&&P.addict[k])||isTalma())return;P.thirst=1;log(`${k}의 갈증이 밀려옵니다. 운기조식 회복 -50% (다음 복용까지).`,'dmg')}
+
+timerField('hyeolT','hyeolT',{end:how=>{if(how==='skip'){P.buff.atk=0;P.buff.atkV=0;thirst('혈마단');return}
+  P.weakT=EL2.혈마단.weak;P.buff.atk=EL2.혈마단.weak;P.buff.atkV=-EL2.혈마단.weakV;log(`혈마단의 기운이 빠져 ${EL2.혈마단.weak}초 동안 공격·이동 -${Math.round(EL2.혈마단.weakV*100)}%.`,'info');thirst('혈마단')}});
+timerField('weakT','weakT');
 hook('tick',dt=>{if(!P||!playing)return;
-  if(P.hyeolT>0){P.hyeolT-=dt;if(P.hyeolT<=0){P.hyeolT=0;P.weakT=EL2.혈마단.weak;P.buff.atk=EL2.혈마단.weak;P.buff.atkV=-EL2.혈마단.weakV;log(`혈마단의 기운이 빠져 ${EL2.혈마단.weak}초 동안 공격·이동 -${Math.round(EL2.혈마단.weakV*100)}%.`,'info');thirst('혈마단')}}
-  if(P.weakT>0)P.weakT=Math.max(0,P.weakT-dt);
   if(P.jail&&P.medit&&P.mara>0&&typeof maraAdd==='function')maraAdd(-MARA.medit*dt)});   // 옥 안의 운기조식은 마성을 두 배로 내린다
 
 hook('hurt',c=>{if(!P.chGuard||G.duel||!(c.dm>=P.hp))return;c.dm=0;P.chGuard=0;P.hp=Math.max(P.hp,Math.round(P.maxHp*EL2.천마혈정.hp));P.inv=Math.max(P.inv||0,.5);
@@ -10148,7 +10187,8 @@ function foodHtml(){const f=foodHere();if(!f)return'';const m=P.meal;
 hook('npcDlg',c=>{if(c.html==null&&c.n.id==='inn')c.html=pNpcBase(c.n)+foodHtml()});
 hook('sectAct',c=>{if(c.a!=='meal')return;c.done=true;c.r=true;const f=foodHere();if(!f||P.silver<f.price)return;P.silver-=f.price;P.meal={n:f.n,t:f.t,v:f.v,left:FOOD.sec};recalc();
   addText(P.x,P.y,f.n,'#a6d47f');log(`${f.n}을(를) 먹었습니다. ${FOOD_T[f.t](f.v)} (${Math.round(FOOD.sec/60)}분)`,'sys')});
-hook('tick',dt=>{const m=P&&P.meal;if(!m)return;m.left-=dt;if(m.left<=0){P.meal=null;recalc();log(`${m.n}의 든든함이 가셨습니다.`,'info')}});
+
+timer({id:'meal',on:()=>!!P.meal,left:()=>P.meal.left,set:v=>{P.meal.left=v},end:()=>{const m=P.meal;P.meal=null;recalc();log(`${m.n}의 든든함이 가셨습니다.`,'info')}});
 hook('hit',c=>{const m=P.meal;if(m&&m.t==='atk'&&c.from===P)c.m*=1+m.v/100});
 hook('hurt',c=>{const m=P.meal;if(!m)return;if(m.t==='def')c.dm*=1-m.v/100;else if(m.t==='eva')c.hm=Math.max(0,c.hm-m.v)});
 hook('recalc',()=>{const m=P&&P.meal;if(m&&m.t==='hp'){P.maxHp=Math.round(P.maxHp*(1+m.v/100));P.hp=Math.min(P.hp,P.maxHp)}});
@@ -10729,7 +10769,9 @@ function mobilize(){
   showBanner(`${s.n} 동원`,`문파원 ${p.n}명`);return true}
 function mobilBack(why){const l=mobilOut();if(!l.length)return;allies=allies.filter(a=>a.kind!=='sect');for(const a of l)fx.push({t:'puff',x:a.x,y:a.y,life:.6});
   log(`문파원 ${l.length}명이 본산으로 돌아갔습니다${why?` (${why})`:''}.`,'sys')}
-hook('allyTick',(a,dt)=>{if(a.kind!=='sect')return;a.left-=dt;if(a.left<=0)mobilBack('동원 기한')});
+
+function mobilDrain(a){let back=false;for(const x of allies)if(x.kind==='sect'&&x.hp>0){x.left-=a;if(x.left<=0)back=true}if(back)mobilBack('동원 기한')}
+timer({id:'mobil',tick:dt=>mobilDrain(dt),skip:s=>mobilDrain(s)});
 hook('allyDown',a=>{if(a.kind!=='sect'||!a.sect)return;popLose(a.sect,MOBIL.loss[a.elite?1:0],'');log(`${SECTS[a.sect].n} 인원이 ${MOBIL.loss[a.elite?1:0]}명 줄었습니다.`,'dmg')});
 hook('sectActDone',c=>{if(c.a==='sleave'&&!P.sect)mobilBack('하산')});
 hook('sectAct',c=>{if(c.a==='mobil'){c.done=true;c.r=true;if(mobilize())closePanels()}else if(c.a==='mobback'){c.done=true;c.r=true;mobilBack('돌려보냄')}});
@@ -15110,8 +15152,9 @@ const DGT=GD.DANG||{sid:'dang',chance:.2,dur:15,drain:.008,meditMul:3,price:40,p
 const dangSrc=src=>!!(src&&src.sect===DGT.sid&&(src.rank>=2||src.d&&(src.d.boss||src.d.elite)));
 hook('hurtDone',c=>{if(!P||P.hp<=0||P.tdok>0||!dangSrc(c.src))return;if(typeof gangOn==='function'&&gangOn())return;if(Math.random()>=DGT.chance)return;
   P.tdok=DGT.dur;log('당가독에 중독되었습니다. 해독단으로는 풀리지 않습니다. 당가 해독제나 운기조식, 쉬기로 풀린다.','dmg');if(typeof showBanner==='function')showBanner('당가독','해독단 무효')});
-hook('tick',dt=>{if(!P||!playing||!(P.tdok>0)||paused)return;P.tdok=Math.max(0,P.tdok-dt*(P.medit?DGT.meditMul:1));P.hp-=P.maxHp*DGT.drain*dt;
-  if(P.hp<=0&&!G.duel){P.hp=0;die('당가독');return}if(!P.tdok)log('당가독이 빠졌습니다.','info')});
+
+timerField('tdok','tdok',{rate:()=>P.medit?DGT.meditMul:1,during:dt=>{P.hp-=P.maxHp*DGT.drain*dt;if(P.hp<=0&&!G.duel){P.hp=0;die('당가독');return false}},
+  end:how=>log(how==='skip'?'세월이 흐르는 사이 당가독이 빠졌습니다.':'당가독이 빠졌습니다.','info')});
 
 hook('useCon',c=>{if(c.k==='해독단'&&P.tdok>0&&!P.poison&&!(typeof sgOn==='function'&&sgOn())){c.done=true;log('해독단으로는 당가독이 풀리지 않습니다.','info')}
   else if(c.k==='당가해독제'){c.done=true;if(!(P.mats['당가해독제']>0))return;if(!(P.tdok>0)&&!P.poison){log('중독되지 않았습니다.','info');return}P.mats['당가해독제']--;P.tdok=0;P.poison=0;log('당가 해독제로 독을 풀었습니다.','xp')}});
@@ -15142,8 +15185,9 @@ hook('hurtDone',c=>{if(!P||P.hp<=0||P.inj>0||G.duel||!c.src)return;
   if(P._bm&&c.hp0>P.hp&&Math.random()<NSG.bm){nsHit('우두머리의 일격');return}
   if(nsBig(c.src)&&c.hp0>=P.maxHp*NSG.low&&P.hp<P.maxHp*NSG.low)nsHit('깊은 일격')});
 
-hook('tick',dt=>{if(!P||!playing||paused||!(P.inj>0)||P.injK!=='fight'||!P.medit)return;const m=(typeof hobeop==='function'&&hobeop())?NSG.heal:NSG.medit;
-  P.inj=Math.max(0,P.inj-dt*(m-1));if(P.inj===0){P.injS=0;P.injK=null;log('운기요상으로 내상을 다스렸다.','sys')}});
+const injRate=()=>P.injK==='fight'&&P.medit?((typeof hobeop==='function'&&hobeop())?NSG.heal:NSG.medit):1;
+timerField('inj','inj',{rate:injRate,end:how=>{const f=P.injK==='fight',med=f&&P.medit;P.injS=0;P.injK=null;
+  log(how==='skip'?(f?'세월이 흐르는 사이 내상이 다 나았습니다.':'세월이 흐르는 사이 상했던 경맥이 아물었습니다.'):med?'운기요상으로 내상을 다스렸다.':'상했던 경맥이 아물었습니다.','sys')}});
 
 function nsRest(){if(P&&P.injK==='fight'&&P.inj>0){P.inj=0;P.injS=0;P.injK=null;log('푹 쉬어 내상이 나았다.','sys')}}
 

@@ -32,7 +32,9 @@ function mobilize(){
   showBanner(`${s.n} 동원`,`문파원 ${p.n}명`);return true}
 function mobilBack(why){const l=mobilOut();if(!l.length)return;allies=allies.filter(a=>a.kind!=='sect');for(const a of l)fx.push({t:'puff',x:a.x,y:a.y,life:.6});
   log(`문파원 ${l.length}명이 본산으로 돌아갔습니다${why?` (${why})`:''}.`,'sys')}
-hook('allyTick',(a,dt)=>{if(a.kind!=='sect')return;a.left-=dt;if(a.left<=0)mobilBack('동원 기한')});
+// 문파원 동원 기한 시간 타이머 (g_timers.js). 기한이 다하면 돌아간다 (세월을 건너뛰면 그 사이 돌아가 있다)
+function mobilDrain(a){let back=false;for(const x of allies)if(x.kind==='sect'&&x.hp>0){x.left-=a;if(x.left<=0)back=true}if(back)mobilBack('동원 기한')}
+timer({id:'mobil',tick:dt=>mobilDrain(dt),skip:s=>mobilDrain(s)});
 hook('allyDown',a=>{if(a.kind!=='sect'||!a.sect)return;popLose(a.sect,MOBIL.loss[a.elite?1:0],'');log(`${SECTS[a.sect].n} 인원이 ${MOBIL.loss[a.elite?1:0]}명 줄었습니다.`,'dmg')});
 hook('sectActDone',c=>{if(c.a==='sleave'&&!P.sect)mobilBack('하산')});
 hook('sectAct',c=>{if(c.a==='mobil'){c.done=true;c.r=true;if(mobilize())closePanels()}else if(c.a==='mobback'){c.done=true;c.r=true;mobilBack('돌려보냄')}});

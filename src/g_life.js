@@ -12,15 +12,12 @@ function dust(e,dt){if(!e.moving||!(e.hp>0))return;e.dustT=(e.dustT||0)-dt;if(e.
 function update(dt){
   time+=dt;shake=Math.max(0,shake-dt);trainTick(dt);tombTick();gateTick(dt);
   // calendar, age, weather, day
-  G.cal+=dt/YEAR_SEC;P.age+=dt/YEAR_SEC;tod=(tod+dt/DAY_SEC)%1;
-  if(Math.floor(P.age)>lastYear){lastYear=Math.floor(P.age);newYear()}
+  clockAdvance(dt,'tick');   // 게임 시계 하나 (g_timers.js): 달력·나이·낮밤·모든 시간 타이머·해 넘김이 여기서 함께 흐른다
   runHooks('tick',dt);
   G.wT-=dt;if(G.wT<=0){G.wT=22+Math.random()*12;const tb=WEATHER[season()];let r=Math.random();for(const[w,p]of tb){if(r<p){if(w!==G.weather)log(`날씨가 ${w}(으)로 바뀌었습니다.`,'info');G.weather=w;break}r-=p}}
   // 맵에 저절로 생기던 기연 터는 없앴다 (v157, 사용자 2026-10-20): 기연은 소문으로 찾는 기연동굴에서 만난다 (g_gyc.js)
   spawnT-=dt;if(spawnT<=0){spawnT=2;spawnTick()}
   saveT-=dt;if(saveT<=0){saveT=30;saveGame()}
-  for(const p of GAE_PLOTS||plots)growPlot(p,dt);
-  for(const n of nodes)n.cd=Math.max(0,n.cd-dt);
   if(P.hp>0)updateP(dt);
   for(const e of mobs)updateMob(e,dt);
   prune(mobs,e=>e.hp>0);
@@ -35,11 +32,7 @@ function update(dt){
   const t=iso(P.x,P.y);t.y-=gH(P.x,P.y)+camDY();cam.x+=(t.x-cam.x)*Math.min(1,dt*8);cam.y+=(t.y-cam.y)*Math.min(1,dt*8);
 }
 function updateP(dt){
-  for(let i=0;i<6;i++)P.fcd[i]=Math.max(0,P.fcd[i]-dt);for(const k in P.scd)P.scd[k]=Math.max(0,P.scd[k]-dt);
-  for(const k of['bcd2','gcd','bcd','ucd','swing','palm','inv','hit','flash','jump','satk','sj'])P[k]=Math.max(0,P[k]-dt);
-  for(const k of['atk','hm','crit','ult'])P.buff[k]=Math.max(0,(P.buff[k]||0)-dt);
   P.lastHit+=dt;
-  if(P.poison>0){P.poison-=dt;P.hp-=P.maxHp*.02*dt;if(P.hp<=0){P.hp=0;die('독');return}}
   if(P.run){P.qi-=4*dt;if(P.qi<=0){P.qi=0;P.run=false;log('내공이 바닥나 질주를 멈춥니다.','info')}}
   // 내공은 저절로 차지 않는다: 운기조식(P.medit)과 회복약으로만 (사용자 결정 2026-10-13)
   if(P.medit)P.qi=Math.min(P.maxQi,P.qi+qiRegen()*dt);
@@ -49,7 +42,7 @@ function updateP(dt){
   let kx=0,ky=0;
   if(keys.arrowup){kx--;ky--}if(keys.arrowdown){kx++;ky++}if(keys.arrowleft){kx--;ky++}if(keys.arrowright){kx++;ky--}
   if(joy.on){kx+=joy.gx;ky+=joy.gy}
-  P.moving=false;const sp=moveSpd()*dt;P.runT=Math.max(0,(P.runT||0)-dt);
+  P.moving=false;const sp=moveSpd()*dt;
   if(P.leap){const L=P.leap;L.t+=dt;const k=Math.min(1,L.t/L.dur),e=k<.5?2*k*k:1-2*(1-k)*(1-k);P.x=L.sx+(L.ex-L.sx)*e;P.y=L.sy+(L.ey-L.sy)*e;P.z=(L.z0||0)+((L.z1||0)-(L.z0||0))*e+elevLeapZ(L,e);
     if(Math.random()<dt*20)fx.push({t:'ghost',x:P.x,y:P.y,life:.25,col:(typeof smLeapCol==='function'&&smLeapCol(L))||'170,200,255'});
     if(k>=1){P.leap=null;if(!L.to)fx.push({t:'dust',x:P.x-.1,y:P.y-.1,life:.45});leapLand(L);ggLand(L)}}
@@ -282,6 +275,9 @@ function growPlot(p,dt){
   if(m===0){p.dead+=dt;if(p.dead>8){log(`${p.crop}이(가) 눈에 얼어 죽었습니다.`,'dmg');p.crop=null;p.g=0}return}
   p.g=Math.min(1,p.g+dt/c.t*m);if(p.g>=1&&dist({x:p.x,y:p.y},P)<12)log(`${p.crop}이(가) 다 자랐습니다.`,'info');
 }
+// 밭 작물·채집터도 시간 타이머 표에 (g_timers.js). 세월을 건너뛰면 날씨·계절과 상관없이 그만큼 자란다
+timer({id:'crop',tick:dt=>{for(const p of GAE_PLOTS||plots)growPlot(p,dt)},skip:s=>{for(const p of GAE_PLOTS||plots)if(p.crop&&p.g<1){p.g=Math.min(1,p.g+s/CROPS[p.crop].t);p.dead=0}}});
+timer({id:'node',tick:dt=>{for(const n of nodes)n.cd=Math.max(0,n.cd-dt)},skip:s=>{for(const n of nodes)n.cd=Math.max(0,n.cd-s)}});
 const craftVit=r=>GD.HWADU.life.job[r.job]??6;
 const farmLv=()=>P.farm||0;
 function craft(r){
@@ -306,16 +302,8 @@ function useConBase(k){
   P.mats[k]--;addText(P.x,P.y,k,'#a6d47f');fx.push({t:'lvl',x:P.x,y:P.y,z:P.z||0,life:.6});renderOpen();
 }
 // ================= 나이 and 윤회 =================
-// 세월을 건너뛰면 그 사이 흘렀어야 할 몸의 시계도 함께 흘린다 (경맥 부상·내상·독·영약 기운·버프·재사용 대기). 독은 피를 깎지 않고 그냥 빠진다
-function skipTimers(sec){if(!P||!(sec>0))return;
-  if(P.inj>0){P.inj=Math.max(0,P.inj-sec);if(P.inj===0){const f=P.injK==='fight';P.injS=0;P.injK=null;log(f?'세월이 흐르는 사이 내상이 다 나았습니다.':'세월이 흐르는 사이 상했던 경맥이 아물었습니다.','sys')}}
-  if(P.hyeolT>0){P.hyeolT=0;if(typeof thirst==='function')thirst('혈마단')}   // 혈마단 기운은 세월 속에 다 빠진다 (뒤따르는 무거움도 지나감, 중독 갈증은 남음)
-  for(const k of['poison','tdok','weakT','bcd2','gcd','bcd','ucd','swing','palm','inv','hit','flash','jump','satk','sj'])if(P[k]>0)P[k]=Math.max(0,P[k]-sec);
-  if(P.fcd)for(let i=0;i<P.fcd.length;i++)P.fcd[i]=Math.max(0,P.fcd[i]-sec);if(P.scd)for(const k in P.scd)P.scd[k]=Math.max(0,P.scd[k]-sec);
-  if(P.buff)for(const k of['atk','hm','crit','ult'])if(P.buff[k]>0)P.buff[k]=Math.max(0,P.buff[k]-sec);
-  runHooks('skipTime',sec)}
 // 해를 한꺼번에 보낸다(폐관·창안·옥살이): 해마다 newYear를 부르고, 도중에 죽으면 멈춘다. 살아 있으면 true
-function passYears(yrs){skipTimers(yrs*YEAR_SEC);P.age+=yrs;G.cal+=yrs;while(Math.floor(P.age)>lastYear){lastYear++;newYear();if(!playing)return false}return playing&&P.hp>0}
+function passYears(yrs){return clockAdvance(yrs*YEAR_SEC,'skip')}   // 평소 흐름과 같은 시계를 한꺼번에 돌린다 (g_timers.js)
 function newYear(){
   const a=Math.floor(P.age);birthdayVit();rankStipend();runHooks('newYear');
   if(a>=50){recalc()}

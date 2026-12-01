@@ -90,7 +90,7 @@ const cv=cvSpawn('sang');damage(cv.cart,1,0,0,P);damage(cv.cart,1e6,0,0,P);
   ok(`사파 제자의 약탈: 공적 +${r12.merit}, 표물 털기 완료`,!r12.none&&r12.merit>0&&r12.q);
   // 9. 객잔 별미: 개봉 관탕포를 먹으면 최대 생명이 오르고, 시간이 지나면 가신다
   const r13=await p.evaluate(()=>{P.sect=null;loadRegion('gaebong');const n=NPCS.find(q=>q.id==='inn');openNpc(n);const h=$('wbody').innerHTML;P.silver=500;const m0=P.maxHp;act('meal');closePanels();
-    const m1=P.maxHp;P.meal.left=.01;runHooks('tick',.05);return{h:h.includes('관탕포'),m0,m1,after:P.maxHp,meal:P.meal}});
+    const m1=P.maxHp;P.meal.left=.01;timersTick(.05);return{h:h.includes('관탕포'),m0,m1,after:P.maxHp,meal:P.meal}});
   ok(`객잔에 이 고장 별미, 먹으면 최대 생명 ${r13.m0}→${r13.m1}, 끝나면 ${r13.after}`,r13.h&&r13.m1>r13.m0&&r13.after===r13.m0&&r13.meal===null);
   const r14=await p.evaluate(()=>{const o={};for(const k of Object.keys(PROV))if(!FOOD.list[k])o[k]=1;return Object.keys(o)});
   ok(`모든 성에 별미가 있음 (${r14.join(',')||'빠짐 없음'})`,!r14.length);
