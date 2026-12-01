@@ -20,15 +20,24 @@ function wallCheck(){if(!P||!atWall()||P.wallN===realmIdx())return;P.wallN=realm
   const nx=rk(realmIdx()+1);log(`세 기둥이 ${nx}의 문턱에 닿았지만 벽에 막혔습니다. 안전한 곳에서 수련 창의 벽 깨기로 넘어야 합니다.`,'xp');showBanner('벽에 막히다',`${nx}의 문턱`)}
 
 // ---- 폐관수련 ----
-// 자기 문파(본산 맵들), 개봉의 내 집 곁, 산 맵 정상에서만 할 수 있다
+// 자기 문파(본산 맵들과 그 전각 안), 직접 세운 문파의 장원(전각 안 포함), 개봉의 내 집 곁·집 안, 산 맵 정상에서 할 수 있다
+// v309 (사용자 2026-12-01): 장원·집·그 실내에서도 벽 깨기가 되게. 전각·누각 안은 바깥 맵(pgRoot)으로 따진다
 function sectRegs(sid){const s=SECTS[sid];if(!s)return[];const id=hqId(s),R=REGIONS[id];return R?(R.chain||[id]).concat(id):[]}
-const inOwnSect=()=>!!(P.sect&&P.sect!=='own'&&sectRegs(P.sect).includes(REG));
+function pgRoot(id){for(let i=0;i<8;i++){const R=REGIONS[id];if(!R)break;const n=R.tower&&R.tower.k>1?R.tower.hid:R.hall&&R.hall.out;if(!n||n===id)break;id=n}return id}
+const inOwnSect=()=>!!(P.sect&&P.sect!=='own'&&sectRegs(P.sect).includes(pgRoot(REG)));
+const inOwnEst=()=>{if(typeof estOf!=='function')return false;const e=estOf();return!!(e&&pgRoot(REG)===estId(e.town))};
 function pgPlace(){
-  if(inOwnSect())return SECTS[P.sect].n+' 후산';
+  if(inOwnSect())return SECTS[P.sect].n+(REGIONS[REG]&&REGIONS[REG].in?' '+REGIONS[REG].name:' 후산');
   if(inAcad())return acadOf(P.side).n+' 폐관실';   // 무관 (g_academy.js)
+  if(inOwnEst())return(typeof estName==='function'?estName():'내 장원')+(REGIONS[REG]&&REGIONS[REG].in?' '+REGIONS[REG].name:'');   // 장원 (g_estate.js)
   if(G.house&&G.house.built&&(REG===HOME_ID||REG==='gaebong'&&dist(houseDoor(),P)<6))return'내 집';   // 집 안 (g_home.js)
   const R=REGIONS[REG];if(R&&R.lm&&R.lm.t==='m'&&P.y<=9.5)return R.name+' 정상';
   return null}
+// 벽 깨기·폐관을 할 수 있는 곳 (지금 가진 것만): 안 될 때 어디로 가면 되는지 보여 준다
+function pgSpots(){const L=[];if(P.sect&&P.sect!=='own'&&SECTS[P.sect])L.push(SECTS[P.sect].n+' 본산');
+  if(typeof estOf==='function'&&estOf())L.push((typeof estTownName==='function'?estTownName(estOf().town)+' ':'')+'장원');
+  if(G.house&&G.house.built)L.push('개봉 내 집');L.push('산 정상');return L}
+const pgWhere=()=>pgSpots().join('·')+'에서만';
 const pgCost=()=>0;   // v248: 폐관에 활력은 들지 않는다. 벽은 화두로 채운 깨달음으로 깬다 (g_hwadu.js)
 const pgYears=()=>0;   // v296: 벽 깨기는 세월이 흐르지 않는다 (예전 .5+.5×경지년 폐관)
 const hobeop=()=>inOwnSect()||inAcad()||!!P.hob||allies.some(a=>a.kind!=='pet'&&a.kind!=='yasu'&&a.hp>0);
@@ -43,12 +52,12 @@ function pgChance(pill){const r=realmIdx()+1;if(r>=RANKS.length)return 0;const h
   let c=top*h;if(typeof talmaBonus==='function')c+=talmaBonus(r);return clamp(c,.05,Math.max(top,.05))}
 // 할 수 없는 까닭 (없으면 '')
 function pgWhy(){if(realmIdx()>=RANKS.length-1)return'더 오를 경지가 없다';if(!atWall())return'아직 벽에 닿지 않았다';
-  if(inCombat())return'싸움 중';if(!pgPlace())return'문파·내 집·산 정상에서만';if(P.inj>0)return'경맥이 아직 상해 있다';
+  if(inCombat())return'싸움 중';if(!pgPlace())return pgWhere();if(P.inj>0)return'경맥이 아직 상해 있다';
   if(hwSolved()<1)return'화두를 하나도 풀지 못했다';
   // v296 (사용자 2026-11-30): 벽 깨기와 폐관을 떼어 놓았다. 벽 깨기는 세월이 흐르지 않으니 강호의 사건·천하대전에 막히지 않는다
   if(typeof talmaWhy==='function'){const w=talmaWhy(realmIdx()+1);if(w)return w}return''}
 function pgRow(){if(!atWall())return'';const why=pgWhy(),r=realmIdx()+1,pill=(P.mats.소환단||0)>0,busy=trnBusy&&trnBusy.k.startsWith('pg');
-  return `<div class="trow"><div class="tname"><b>벽 깨기</b> <span class="num gold">${rk(r)}</span><small>${pgPlace()||'안전한 곳 필요'} · 깨달음 ${Math.round(hwRate()*100)}% · 성공 ${Math.round(pgChance()*100)}%${hobeop()?' · 호법':''}</small></div>
+  return `<div class="trow"><div class="tname"><b>벽 깨기</b> <span class="num gold">${rk(r)}</span><small>${pgPlace()||'할 곳: '+pgSpots().join('·')} · 깨달음 ${Math.round(hwRate()*100)}% · 성공 ${Math.round(pgChance()*100)}%${hobeop()?' · 호법':''}</small></div>
     <button type="button" class="btn tbtn${busy?' busy':''}" data-tr="pg"${why||trnBusy?' disabled':''}>${why||(hwFull()?`벽 깨기 · ${Math.round(pgChance()*100)}%`:`무릅쓰고 벽 깨기 · ${Math.round(pgChance()*100)}%`)}<i class="tcd"></i></button>
     ${pill&&!why&&pgChance()<1?`<button type="button" class="btn tbtn" data-tr="pg2"${trnBusy?' disabled':''}>소환단 먹고 · 후유증 가볍게<i class="tcd"></i></button>`:''}
     ${!hobeop()&&pgPlace()?`<button type="button" class="btn tbtn" data-tr="hob"${trnBusy||P.silver<hobCost()?' disabled':''}>호법 고용 · 은자 ${hobCost()}</button>`:''}</div>`}

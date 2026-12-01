@@ -50,7 +50,7 @@ const mkCost=g=>100+60*g,mkYears=g=>2+g,mkRealm=g=>MK_REALMS[Math.min(g,MK_REALM
 // v296 (사용자 2026-11-30): 창안은 폐관의 '참오·창안'에서 한다. 세월을 쓰되 다음 정세 사건·마디 앞까지만 (모자라면 그만큼 줄인다, g_pgw.js pgwGap)
 const mkYrs=g=>{const f=mkYears(g);return typeof pgwGap==='function'?Math.min(f,pgwGap()):f};
 function mkChance(g){let c=.85;if(hobeop())c+=.1;if(realmIdx()>mkRealm(g))c+=.05;return Math.min(.95,c)}
-function mkWhy(g){if(inCombat())return'싸움 중';if(!pgPlace())return'문파·내 집·산 정상에서만';if(P.inj>0)return'경맥이 아직 상해 있다';
+function mkWhy(g){if(inCombat())return'싸움 중';if(!pgPlace())return pgWhere();if(P.inj>0)return'경맥이 아직 상해 있다';
   if(realmIdx()<mkRealm(g))return`${rk(mkRealm(g))}의 경지 필요`;if(P.vit<mkCost(g))return`활력 ${mkCost(g)} 필요`;
   if(typeof pgwTimeWhy==='function'){const w=pgwTimeWhy();if(w)return w;if(mkYrs(g)<1/12)return'다음 일이 코앞이다'}return''}
 function mkRows(){return mkGroups().map(({cls,g,ids,subs})=>{const k=`mk:${cls}:${g}`,why=mkWhy(g),busy=trnBusy&&trnBusy.k===k;
