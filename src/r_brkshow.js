@@ -1,7 +1,7 @@
 // ================= 경지 돌파 연출 틀 (v241, 사용자 2026-11-09 "이펙트가 너무 약해", "설명 메시지 때문에 연출이 하나도 안 보여") =================
 // 1) 정적: 화면이 어두워지고 위아래 검은 띠, 카메라가 주인공에게 다가간다 (HUD 단추·알림은 잠시 걷는다)
 // 2) 몸 안: r_fx.js drawBrk (소주천·대주천 …) 3) 몸 밖: brkOuter, 머리 위·주변·하늘의 현상
-// 4) 터짐: 충격·주변 적 밀림·붓글씨 한자 이름 5) 잔상: 돌파 뒤 한동안 머리 위 현상이 은은하게 남는다 (P.brkA)
+// 4) 터짐: 충격·주변 적 밀림·붓글씨 한자 이름 5) 잔상(P.brkA): v297 사용자 2026-12-01 "경지가 오르고 나면 연출의 잔재가 남아있어" → 기본 끔(BRK_SHOW.aura 0). 숫자를 올리면 다시 켜진다
 // 연출 동안 뜨는 알림·배너는 붙잡아 두었다가(BRKH) 끝난 뒤 '돌파 결과' 한 장(brkCard)으로 묶어 보여 준다.
 // 수치는 data/brkfx.json BRK_SHOW
 const BKS=Object.assign({dim:.5,bar:.085,zoom:1.45,camy:.16,outro:1.6,burst:[],push:3.5,aura:45,auraFade:8},GD.BRK_SHOW||{});
@@ -22,7 +22,7 @@ function brkBurst(b){b.burst=true;b.bt=b.age;shake=Math.max(shake,.4+b.r*.04);if
   for(const e of mobs){if(e.hp<=0||e.d.boss)continue;const l=Math.hypot(e.x-P.x,e.y-P.y);if(l>BKS.push||l<.01)continue;const k=1.1*(1-l/BKS.push)+.3;e.kb={x:(e.x-P.x)/l*k,y:(e.y-P.y)/l*k};e.stun=Math.max(e.stun||0,.8)}}
 function brkShowEnd(){const b=BRKS;BRKS=null;document.body.classList.remove('brk-on');if(!b)return;
   if(P&&BKS.aura>0)P.brkA={r:b.r,t:BKS.aura,col:b.col};brkCard.trn=b.trn;brkHoldFlush(true);if(!brkCardEl()&&b.trn&&typeof openTrain==='function')openTrain()}
-hook('gLoaded',()=>{BRKS=null;BRKH=null;document.body.classList.remove('brk-on');brkCardClose(true)});   // 다른 칸을 불러오면 걷는다
+hook('gLoaded',()=>{BRKS=null;BRKH=null;if(P&&!(BKS.aura>0))delete P.brkA;document.body.classList.remove('brk-on');brkCardClose(true)});   // 다른 칸을 불러오면 걷는다
 hook('tick',dt=>{if(P&&P.brkA){P.brkA.t-=dt;if(P.brkA.t<=0)P.brkA=null}
   const b=BRKS;if(!b)return;b.age+=dt;const f=b.f,alive=fx.includes(f),t=alive?1-f.life/f.max:1;
   if(!b.burst&&t>=(BKS.burst[b.r]||.8))brkBurst(b);

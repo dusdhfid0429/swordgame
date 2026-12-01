@@ -25,7 +25,7 @@ const shot=n=>__dirname+'/shots/'+n+'.png';
   await p.evaluate(()=>{paused=false});
   await p.waitForFunction(()=>!BRKS,null,{timeout:15000}).catch(()=>{});await p.waitForTimeout(500);
   const cd=await p.evaluate(()=>{const e=document.getElementById('brkcard');return{on:!!(e&&e.classList.contains('on')),txt:e?e.textContent:'',brkOn:document.body.classList.contains('brk-on'),aura:!!P.brkA}});
-  ok(`연출이 끝나면 결과 한 장: "${cd.txt.slice(0,40)}…", 잔상 ${cd.aura}`,cd.on&&cd.txt.includes('벽을 깨다')&&cd.txt.includes('소주천')&&!cd.brkOn&&cd.aura);
+  ok(`연출이 끝나면 결과 한 장: "${cd.txt.slice(0,40)}…", 잔상 ${cd.aura}`,cd.on&&cd.txt.includes('벽을 깨다')&&cd.txt.includes('소주천')&&!cd.brkOn&&!cd.aura);   // v297: 돌파가 끝나면 머리 위 잔상도 남지 않는다
   await p.screenshot({path:shot('brk_card')});
   const cl=await p.evaluate(()=>{document.querySelector('#brkcard button').click();const e=document.getElementById('brkcard');return{off:!e.classList.contains('on'),trn:trnOpen}});
   ok(`확인을 누르면 닫히고 수련 창이 다시 열린다 ${JSON.stringify(cl)}`,cl.off&&cl.trn);
