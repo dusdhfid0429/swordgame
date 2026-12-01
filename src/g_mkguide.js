@@ -29,7 +29,7 @@ function mkChecks(){const L=mkPlan(),best=L[0],g=best?best.g:0,place=pgPlace(),o
     ok(best&&best.ready,'재료',best?`${mkGrpN(best)} ${best.have}/${MK_N}`:`같은 병기·같은 등급 무공 ${MK_N}개를 숙련 ${MK_MAST}까지`),
     ok(realmIdx()>=mkRealm(g),'경지',`${rk(mkRealm(g))} 이상 (지금 ${rk(realmIdx())})`),
     ok(P.vit>=mkCost(g),'활력',`${mkCost(g)} (지금 ${P.vit})`),
-    ok(!!place,'장소',place?`${place}에 있다`:'내 문파 후산·내 집·산 정상·무관 폐관실')].join('')}</ul>`}
+    ok(!!place,'장소',place?`${place}에 있다`:pgSpots().join('·'))].join('')}</ul>`}
 const mkReady=()=>mkGroups().length>0;
 // 무공 창 칸
 function mkGuideHtml(){if(!P||!mkPlan().length&&!(typeof openOf==='function'&&openOf('mk')))return'';
@@ -39,7 +39,7 @@ function mkGuideHtml(){if(!P||!mkPlan().length&&!(typeof openOf==='function'&&op
     ${chip('① 같은 병기·등급 다섯 숙련 100')} ${chip('② 경지 '+MK_REALMS.map((r,g)=>AGR[g]+' '+rk(r)).join('·'))} ${chip('③ 폐관 → 참오·창안')}
     ${mkChecks()}
     ${rdy?(place?`<div class="row2"><span class="note">${why?`<span class="bad">${why}</span>`:'수련 창 → 폐관 들기 → 참오·창안에서 시작한다.'}</span>${btn}</div>`
-      :`<p class="note gold">재료가 갖춰졌다. 내 문파 후산·내 집·산 정상으로 가서 수련 창의 '폐관 들기' → '참오·창안'을 고른다.</p>`):''}
+      :`<p class="note gold">재료가 갖춰졌다. ${esc(pgSpots().join('·'))}으로 가서 수련 창의 '폐관 들기' → '참오·창안'을 고른다.</p>`):''}
     ${fold('mkplan','재료 진척 · 대신할 수 있는 것',`${mkPlanHtml(4)}${briefList([['대신','다섯 가운데 '+MK_SUB+'자리까지는 다른 병기 같은 등급의 완본, 초식을 다 익힌 다른 병기 무공, 창안 조각으로 채울 수 있다.'],['잃는 것','재료 무공 다섯은 잊는다. 세월 '+mkYears(0)+'~'+mkYears(2)+'년이 흐르고(다음 정세 사건 앞까지만), 실패하면 재료는 남고 경맥을 다친다.']])}`)}</div>`}
 hook('sectAct',c=>{if(c.a!=='mkgo')return;c.done=true;c.r=true;pgwOpen('chamo')});
 // 재료 다섯이 처음 갖춰질 때 한 번 알린다
@@ -47,8 +47,8 @@ let mkSeenT=0;
 hook('tick',dt=>{if(!P||!playing||(mkSeenT-=dt)>0)return;mkSeenT=2;P.mkSeen=P.mkSeen||{};
   for(const q of mkGroups()){const k=q.cls+':'+q.g;if(P.mkSeen[k])continue;P.mkSeen[k]=1;
     const ok=realmIdx()>=mkRealm(q.g);
-    log(`무공 창안 재료가 갖춰졌다: ${CLASS[q.cls].n} ${AGR[q.g]} 다섯. ${ok?'문파 후산·내 집·산 정상에서 수련 창 → 폐관 들기 → 참오·창안.':`${rk(mkRealm(q.g))}에 오르면 폐관에서 창안할 수 있다.`} (무공 창 '무공 창안' 칸)`,'xp');
+    log(`무공 창안 재료가 갖춰졌다: ${CLASS[q.cls].n} ${AGR[q.g]} 다섯. ${ok?pgSpots().join('·')+'에서 수련 창 → 폐관 들기 → 참오·창안.':`${rk(mkRealm(q.g))}에 오르면 폐관에서 창안할 수 있다.`} (무공 창 '무공 창안' 칸)`,'xp');
     if(ok)showBanner('무공 창안 가능',`${CLASS[q.cls].n} ${AGR[q.g]} 다섯 → ${AGR[q.g+1]} 무공`)}});
 // 무공 창 맨 위 '지금 할 일'
 {const t0=todoOf;todoOf=p=>{if(p==='arts'&&P&&mkReady()&&realmIdx()>=mkRealm(mkGroups()[0].g)&&!(typeof acadOn==='function'&&acadOn())){const pl=pgPlace();
-  return pl?{t:'무공 창안 재료가 갖춰졌다. 폐관에 들어 새 무공을 만든다.',b:['mkgo','폐관에서 창안']}:{t:'무공 창안 재료가 갖춰졌다. 내 문파 후산·내 집·산 정상에서 폐관에 든다.'}}return t0(p)}}
+  return pl?{t:'무공 창안 재료가 갖춰졌다. 폐관에 들어 새 무공을 만든다.',b:['mkgo','폐관에서 창안']}:{t:`무공 창안 재료가 갖춰졌다. ${pgSpots().join('·')}에서 폐관에 든다.`}}return t0(p)}}

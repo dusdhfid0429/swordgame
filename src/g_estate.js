@@ -114,7 +114,7 @@ hook('afterLoad',()=>{if(!P||P.sect!=='own')return;if(!P.own)P.own={legacy:1,nam
 function estOwnHtml(){const e=estOf(),S=estSize(),D=estDis(),tag=typeof foundTag==='function'?foundTag():'';
   const head=`${estNamed()?`<b>${esc(P.sectName)}</b>의 문주`:'개파 준비 중'}${tag?` <small class="dim">${tag}</small>`:''}`;
   const steps=[['사문 정리',true],['장원 마련',!!e],['현판',estNamed()],['제자',D.length>0],['개파대전',!!P.own.recog]].map(([n,o],i)=>`${o?'<b class="good">●</b>':'<span class="dim">○</span>'} ${i+1} ${n}`).join(' · ');
-  const now=!e?'성도·고을 관아나 개봉의 토지 관리인에게서 장원을 산다.':!estNamed()?`${estTownName(e.town)} 장원의 집사에게 현판을 건다.`:`${estTownName(e.town)} ${S.n} · 제자 ${D.length}/${S.cap} · 동행 ${D.filter(d=>d.go).length}/${ESTATE.follow}. 제자는 장원 집사에게서 받는다.`;
+  const now=!e?'성도·고을 관아나 개봉의 토지 관리인에게서 장원을 산다.':!estNamed()?`${estTownName(e.town)} 장원의 집사에게 현판을 건다.`:`${estTownName(e.town)} ${S.n} · 제자 ${D.length}/${S.cap}${typeof ownOut==='function'&&estNamed()?` · 외문 제자 ${ownOut()}`:''} · 동행 ${D.filter(d=>d.go).length}/${ESTATE.follow}. 제자는 장원 집사에게서 받는다.`;
   return `<div class="row2"><span class="note">${head}<br>${steps}<br>${now}</span>${e&&REG!==estId(e.town)?B('goto:'+e.town,`${estTownName(e.town)} 가기 · 은자 ${CITY_FEE}`,{d:P.silver<CITY_FEE||REG===e.town}):''}</div>`}
 // 인물창 제자 칸 (g_ui.js)
 function estDisCard(){const D=estDis();if(!D.length)return '';const S=estSize();
