@@ -51,5 +51,14 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   // 8. 세월 넘기기도 열린 사건이 있으면 먼저 고르게 한다
   const r8=await p.evaluate(()=>{closePanels();P.age=SEV[1].age+.01;runHooks('tick',0);if(P.iny)P.iny.q=[];const s=PS();return{open:s.open,why:mdYears().why}});
   ok(`세월 넘기기: 열린 사건 ${r8.open} → '${r8.why}'`,!!r8.open&&/사건/.test(r8.why));
+  // 9. 사용자 신고 2026-12-01: 주화입마 보름 남기고 깊은 수련 1년 → 경맥이 그대로. 세월을 건너뛰면 몸의 시계(경맥·내상·독·버프·대기)도 흐른다
+  const r9=await p.evaluate(()=>{const s=PS();if(s.open){const e=SEV.find(q=>q.id===s.open);pickChoice(e,e.ch.length-1)}closePanels();
+    const nx=SEV.find(q=>q.age>realAge()+1.3)||SEV[SEV.length-1];P.age=nx.age-1.2;lastYear=Math.floor(P.age);if(P.iny)P.iny.q=[];
+    const ms=mdStop;mdStop=()=>P.age+2;   // 다른 마디(수련기 등)에 막히지 않게
+    P.inj=DAY_SEC*.5;P.injS=1;P.injK=null;P.poison=20;P.buff.atk=90;P.fcd[0]=30;const tw=pgwTimeWhy(),L=deepYears(),y=L.find(v=>Math.abs(v-1)<.01);
+    if(y!=null)deepGo(y);mdStop=ms;const a={tw,y,L:L.map(v=>+v.toFixed(2)),gap:+pgwGap().toFixed(2),inj:P.inj,injS:P.injS,poison:P.poison,buff:P.buff.atk,fcd:P.fcd[0],mul:injMul(),log:logHist.slice(-40).some(l=>/경맥이 아물었/.test(l.t))};
+    closePanels();P.inj=DAY_SEC*1.5;P.injS=2;P.injK='fight';passYears(1/24);const b={inj:P.inj,left:Math.ceil(P.inj/DAY_SEC)};passYears(1/12);return{a,b,inj2:P.inj,k:P.injK}});
+  ok(`깊은 수련 1년(막힘 '${r9.a.tw}', 해 ${r9.a.y}, 고를 해 ${r9.a.L}, 남은 ${r9.a.gap}) 뒤 경맥 ${r9.a.inj}(배율 ${r9.a.mul}, 알림 ${r9.a.log}) · 독 ${r9.a.poison} · 버프 ${r9.a.buff} · 대기 ${r9.a.fcd} / 한 달 반 내상에 보름 → ${r9.b.left}달 남음, 한 달 더 → ${r9.inj2}`,
+    r9.a.y!=null&&r9.a.inj===0&&r9.a.injS===0&&r9.a.mul===1&&r9.a.log&&r9.a.poison===0&&r9.a.buff===0&&r9.a.fcd===0&&r9.b.left===1&&r9.inj2===0&&r9.k===null);
   ok('오류 없음 '+errs.join(' | '),!errs.length);
   await b.close();process.exit(fail?1:0)})();
