@@ -244,9 +244,9 @@ function bakeHQ(th,k=Math.min(1,40/Math.max(N,NH)),x0=0,y0=0,C=N,CH=C===N&&!x0&&
   c.sm={k,X0,Y0,x0,y0,C,CH,chunk:C!==N||CH!==NH||x0||y0};   // v173: 계절 겹(g_season.js)이 칸 좌표를 되찾는다
   const g=c.getContext('2d'),TR=th==='hall'||th==='dark'&&!(TP&&TP.key==='십만대산')?null:TP,gc=TR&&TR.grass||HQ_GRASS[th]||HQ_GRASS.peak,stair=th==='peak'||th==='snow',MI=TR&&TR.mist;   // v155: TR = 지역 지형(g_terrain.js)
   const o={gw,gh,k,X0,Y0,x0,y0,C,CH,N,NH,th,gc,stair,MI,TW,TH,tw:TR?{water:TR.water,rock:TR.rock,pat:TR.pat}:null,G:bakeTiles()},
-    fin=d=>{const img=g.createImageData(gw,gh);img.data.set(d);g.putImageData(img,0,0);bakeDeco(g,o,TR)};
+    fin=(d,b=g)=>{b.putImageData(pixImg(d,gw,gh,b),0,0);bakeDeco(b,o,TR)};   // b: 일꾼 뒤에는 나눠 긋는 붓 (g_hitch.js)
   // 놀이 중에 바닥(맵 한 장이든 큰 지역 조각이든)을 구울 때는 일꾼에게 맡긴다 (지역 이동 때 0.4~1초 멈춤 없앰, pixLater)
-  if(pixLater('hq',o,c,fin))return c;
+  if(pixLater('hq',o,c,fin,decoJob('bake',TR)))return c;
   fin(bakePix(o));return c}
 // 바닥 위 풀잎·자갈 (픽셀을 다 구운 뒤에 그린다)
 function bakeDeco(g,o,TR){const{th,k,X0,Y0,x0,y0,C,CH,N,NH}=o,tileG=pixTile(o);   // 칸은 구울 때 넘긴 o.G로 본다 (다 굽기 전에 지역을 떠나도 맞게)
@@ -265,7 +265,7 @@ const BAKE_BLUR=.9;
 const pixTile=o=>{const{N,NH,G}=o;return(x,y)=>{x=Math.max(0,Math.min(N-1,Math.floor(x)));y=Math.max(0,Math.min(NH-1,Math.floor(y)));return G[y*N+x]}};
 function bakeTiles(){const G=new Uint8Array(N*NH);for(let y=0;y<NH;y++){const r=map[y];for(let x=0;x<N;x++)G[y*N+x]=r[x].g}return G}
 // 바닥 픽셀 함수들. 모두 o만 보고(칸은 tileG 또는 o.G) Uint8ClampedArray를 돌려준다. o.k로 줄여 구울 수 있어야 한다
-const PIXF=()=>({hq:bakePix,gae:gaePix});
+const PIXF=()=>({hq:bakePix,gae:gaePix,sea:seaPix});   // sea: 계절 바닥 겹 (g_season.js, 2026-12-01)
 // 일꾼: 픽셀 함수와 잡음 함수를 글로 옮겨 Blob으로 띄운다. tileG·N·NH·RIV는 일감마다 o에서 채운다. 못 띄우면(CSP 등) null → 동기로 굽는다
 let BAKE_W,BAKE_N=0;const BAKE_JOB=new Map;
 function bakeWorker(){if(BAKE_W!==undefined)return BAKE_W;BAKE_W=null;
@@ -273,19 +273,27 @@ function bakeWorker(){if(BAKE_W!==undefined)return BAKE_W;BAKE_W=null;
     const src=`${hash}\n${vn}\nconst fbm=${fbm},frac=${frac},clamp=${clamp},TW=${TW},TH=${TH},MID=${MID};let N,NH,RIV,GT;
 const tileG=(x,y)=>{x=Math.max(0,Math.min(N-1,Math.floor(x)));y=Math.max(0,Math.min(NH-1,Math.floor(y)));return GT[y*N+x]};
 ${Object.values(F).join('\n')}\nconst PIX={${Object.entries(F).map(([k,f])=>k+':'+f.name).join(',')}};
-onmessage=e=>{const o=e.data.o;N=o.N;NH=o.NH;RIV=o.RIV;GT=o.G;const d=PIX[e.data.f](o);postMessage({id:e.data.id,d},[d.buffer])}`,
+${decoWSrc()}
+onmessage=e=>{const m=e.data,o=m.o;N=o.N;NH=o.NH;RIV=o.RIV;GT=o.G;const d=PIX[m.f](o);
+  let ops=null;if(m.deco)try{ops=decoOps(o,m.deco)}catch(err){ops=null}postMessage({id:m.id,d,ops},ops?[d.buffer,ops.code.buffer,ops.num.buffer]:[d.buffer])}`,
       w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
-    w.onmessage=e=>{const j=BAKE_JOB.get(e.data.id);if(!j)return;BAKE_JOB.delete(e.data.id);pixDone(j,e.data.d)};
-    w.onerror=()=>{BAKE_W=null;const F=PIXF();for(const[id,j]of BAKE_JOB){BAKE_JOB.delete(id);pixDone(j,F[j.f](j.o))}};   // 일꾼이 죽으면 남은 일을 여기서 마저 굽는다
+    w.onmessage=e=>{const j=BAKE_JOB.get(e.data.id);if(!j)return;BAKE_JOB.delete(e.data.id);bakeIdle();if(j.cb)j.cb(e.data.d);else pixDone(j,e.data.d,e.data.ops)};
+    w.onerror=()=>{BAKE_W=null;const F=PIXF();for(const[id,j]of BAKE_JOB){BAKE_JOB.delete(id);if(j.cb)j.cb(F[j.f](j.o));else pixDone(j,F[j.f](j.o))}};   // 일꾼이 죽으면 남은 일을 여기서 마저 굽는다
     BAKE_W=w}catch(e){BAKE_W=null}return BAKE_W}
 // 다 구운 픽셀을 붙인다. 높낮이 맵은 g_elev가 미리보기로 만든 그림(src가 이 바닥)을 지금 지역이면 다시 짓고, 아니면 버려 다음에 새로 굽게 한다
-function pixDone(j,d){j.c.baking=0;j.fin(d);
-  for(const k in GROUND){const e=GROUND[k];if(e.src!==j.c)continue;if(k===REG&&ground===e){GROUND[k]=ground=j.c;elevBuild()}else delete GROUND[k]}}
+function pixDone(j,d,ops){if(ops)pixSlicedOps(j.c,d,j.o.gw,j.o.gh,ops,()=>pixDone2(j));else pixSliced(j.c,d,j.fin,()=>pixDone2(j))}   // 2026-12-01: 다 구운 픽셀과 풀포기를 프레임마다 나눠 붙인다 (g_hitch.js)
+// 이미지 데이터: 일꾼이 넘긴 배열을 베끼지 않고 그대로 감싼다
+function pixImg(d,gw,gh,g){if(d instanceof Uint8ClampedArray&&d.length===gw*gh*4)return new ImageData(/** @type {any} */(d),gw,gh);const img=g.createImageData(gw,gh);img.data.set(d);return img}
+function pixDone2(j){j.c.baking=0;
+  for(const k in GROUND){const e=GROUND[k];if(e.src!==j.c)continue;if(k===REG&&ground===e){GROUND[k]=ground=j.c;elevBuildSliced(e)}else delete GROUND[k]}}
 // 놀이 중이면 픽셀 함수 f를 일꾼에게 맡기고, 그동안 c에 줄여 구운 미리보기를 늘려 깐다. 다 되면 fin(d). 맡기지 못하면 false (부른 쪽이 동기로 굽는다)
-function pixLater(f,o,c,fin){if(!playing||window.BAKE_SYNC)return false;const w=bakeWorker();if(!w)return false;
-  const q=BAKE_PREVIEW,o2={...o,k:(o.k||1)*q,gw:Math.max(1,Math.round(o.gw*q)),gh:Math.max(1,Math.round(o.gh*q))},t=document.createElement('canvas');t.width=o2.gw;t.height=o2.gh;
-  const tg=t.getContext('2d'),im=tg.createImageData(o2.gw,o2.gh);im.data.set(PIXF()[f](o2));tg.putImageData(im,0,0);{const cg=c.getContext('2d');cg.imageSmoothingQuality='high';if('filter' in cg)cg.filter=`blur(${Math.max(1,BAKE_BLUR/q*(o.k||1)).toFixed(1)}px)`;cg.drawImage(t,0,0,o.gw,o.gh);cg.filter='none'}
-  const id=++BAKE_N;BAKE_JOB.set(id,{f,o,c,fin});c.baking=1;w.postMessage({id,f,o});return true}
+function pixLater(f,o,c,fin,deco){if(!playing||window.BAKE_SYNC)return false;if(PIX_ASYNC)bakeDropStale();const w=bakeWorker();if(!w)return false;
+  const q=BAKE_PREVIEW,o2={...o,k:(o.k||1)*q,gw:Math.max(1,Math.round(o.gw*q)),gh:Math.max(1,Math.round(o.gh*q))};
+  const prev=d=>{const t=document.createElement('canvas');t.width=o2.gw;t.height=o2.gh;const tg=t.getContext('2d');tg.putImageData(pixImg(d,o2.gw,o2.gh,tg),0,0);{const cg=c.getContext('2d');cg.imageSmoothingQuality='high';if('filter' in cg)cg.filter=`blur(${Math.max(1,BAKE_BLUR/q*(o.k||1)).toFixed(1)}px)`;cg.drawImage(t,0,0,o.gw,o.gh);cg.filter='none'}};
+  // 2026-12-01: 출입구 이동(암전 중)이면 미리보기도 일꾼에 먼저 맡긴다 (휴대폰에서 암전이 0.2초쯤 덜 멎는다). 높낮이 맵·조각 바닥은 미리보기가 바로 있어야 해서 예전처럼
+  if(PIX_ASYNC&&!ELV&&!(c.sm&&c.sm.chunk)){const pid=++BAKE_N;c.prevPend=1;HITCH_PEND++;BAKE_JOB.set(pid,{f,o:o2,cb:d=>{HITCH_PEND--;c.prevPend=0;prev(d)}});w.postMessage({id:pid,f,o:o2})}
+  else prev(PIXF()[f](o2));
+  const id=++BAKE_N;BAKE_JOB.set(id,{f,o,c,fin});c.baking=1;w.postMessage({id,f,o,deco:deco||null});return true}
 // 큰 지역(성) 바닥: 한 장으로 구우면 휴대폰 메모리가 모자라서, 12×12칸 조각을 화면 가까이에서만 굽고 멀어진 조각은 버린다
 const CHUNK=12,CHUNK_K=.6,CHUNK_KEEP=64;
 const chunkGround=th=>({chunked:1,th,cache:new Map,n:0});

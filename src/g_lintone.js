@@ -60,6 +60,7 @@ if(LIN||LMIX){
       g.fillStyle=`rgb(${128*m|0},${120*m|0},${104*m|0})`;g.beginPath();g.ellipse(x,y,s*1.2,s*.75,(r()-.5)*.6,0,7);g.fill();
       g.fillStyle=`rgba(235,228,210,${.18+r()*.2})`;g.beginPath();g.ellipse(x-s*.35,y-s*.3,s*.55,s*.28,0,0,7);g.fill()}};
 
+  DECO_W.bake=[['_deco2',_deco2],['bakeDeco',bakeDeco]];   // 2026-12-01: 일꾼도 같은 풀포기 층을 돌린다 (g_hitch.js)
   // 나무·바위 그림
   const shadow=(g,x,y,w,h)=>{for(let s=0;s<6;s++){g.fillStyle='rgba(0,0,0,.06)';g.beginPath();g.ellipse(x-4,y,w-s*w/8,h-s*h/9,0,0,7);g.fill()}};
   // 줄기: 밑동이 퍼지고 껍질 결이 있는 가는 줄기. 가지 끝 목록을 돌려준다
