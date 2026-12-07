@@ -10,7 +10,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   await p.evaluate(()=>localStorage.clear());await p.click('[data-s="new"]');await p.click('[data-s="side:정"]');await p.click('[data-s="start"]');await p.waitForFunction(()=>playing);
   // 1) 낭인 개파 + 장원: 현판 전에는 잡히지 않는다
   const r1=await p.evaluate(()=>{paused=true;P.sect=null;P.realm=3;P.fame=200;P.silver=30000;act('fask:nang');act('fgo:nang');
-    const T=estTowns();window.TT=T.find(id=>REGIONS[id].city==='town')||T[0];act(`ebuy:${TT}:small`);popSync();window.POW0=G.W.pow[P.own.fac];
+    const T=estTowns();window.TT=T.find(id=>REGIONS[id].city==='town')||T[0];act(`ebuy:${TT}:small`);wld();popSync();window.POW0=G.W.pow[P.own.fac];
     return{fac:P.own.fac,pop:ownPop(),str:ownStr(),card:popCard().includes('내 문파')}});
   ok(`현판 전: 인원 ${r1.pop} · 몫 ${r1.str} · 인원표에 없음`,r1.fac==='정'&&r1.pop===0&&r1.str===0&&!r1.card);
   // 2) 현판 + 제자 셋 → 인원표에 '청운문' 줄, 세력 힘이 오른다

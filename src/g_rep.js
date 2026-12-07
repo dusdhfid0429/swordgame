@@ -32,6 +32,7 @@ function repFoe(e){const f=e.d.fac,pf=pfac();if(!REPF.includes(f))return facFoe(
 // 값 바꾸기. 단계가 바뀌면 알린다
 function repAdd(sid,fdv,sdv,f){if(!P)return;const r=repD(),s=SECTS[sid];f=f||(s&&alFac(s.al));if(!f||!REPF.includes(f))return;
   const f0=repStageOf(repFac(f)),s0=s?repStageOf(repSect(sid)):0,L=REP.lim;
+  if(typeof tcRepK==='function'){const k=tcRepK(f);if(fdv>0)fdv*=k;if(sdv>0)sdv*=k}   // v310 의협·사도·성향 세트 (g_tcard.js)
   if(fdv)r.fac[f]=clamp(Math.round(((r.fac[f]||0)+fdv)*10)/10,-L,L);
   if(sdv&&typeof dangRepMul==='function')sdv*=dangRepMul(sid,sdv);   // v259 당가: 은혜 두 배·원한 세 배 (g_dang.js)
   if(sdv&&s)r.sect[sid]=clamp(Math.round(((r.sect[sid]||0)+sdv)*10)/10,-L,L);

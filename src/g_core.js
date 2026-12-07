@@ -65,10 +65,10 @@ const realmIdx=()=>P.realm??qiRealm();
 // 주화입마로 경맥이 상하면 한동안 공격력과 운기조식 회복이 떨어진다
 const injMul=()=>P.inj>0?(P.injS>=2?.7:.85):1;
 const realmName=()=>rk(realmIdx());   // 화경·현경은 심법 계열마다 이름이 다르다 (g_realmfx.js)
-const moveSpd=()=>(3+P.st.agi*.04+gear('spd'))*(1+pv('spd')+simTv('spd')/100)*(typeof ggSpdMul==='function'?ggSpdMul():1)*(P.ride?1.8:P.run?1.55:1)*(P.poison>0?.85:1)*(P.weakT>0?.8:1)*(P.binsa?GD.DANGER.binsa.sp:1)*(typeof magiSpd==='function'?magiSpd():1)*(typeof cpSpdMul==='function'?cpSpdMul():1);   // 혈마단 뒤 30초 둔화 (g_magyo2.js)
-const cdMul=()=>1-Math.min(.35,P.st.agi*.01);
+const moveSpd=()=>(3+P.st.agi*.04+gear('spd'))*(1+pv('spd')+simTv('spd')/100)*(typeof ggSpdMul==='function'?ggSpdMul():1)*(typeof tcSpdK==='function'?tcSpdK():1)*(P.ride?1.8:P.run?1.55:1)*(P.poison>0?.85:1)*(P.weakT>0?.8:1)*(P.binsa?GD.DANGER.binsa.sp:1)*(typeof magiSpd==='function'?magiSpd():1)*(typeof cpSpdMul==='function'?cpSpdMul():1);   // 혈마단 뒤 30초 둔화 (g_magyo2.js)
+const cdMul=()=>(1-Math.min(.35,P.st.agi*.01))*(typeof tcCdK==='function'?tcCdK():1);   // v310 쾌수 (g_tcard.js)
 // 내공은 운기조식(P.medit) 중에만 찬다(g_life.js). 아래 배율(운기 효율 패시브·순환 특색·경지)도 모두 운기조식 회복량에만 걸린다
-const qiRegen=()=>(2+baseQi()*.025)*(P.medit?5:1)*(1+pv('qreg')+simTv('qreg')/100)*(typeof jnQiMul==='function'?jnQiMul():1)*injMul()*realmQiMul()*(P.thirst?.5:1);   // 마교 영약 중독의 갈증 (g_magyo2.js)
+const qiRegen=()=>(2+baseQi()*.025)*(P.medit?5:1)*(1+pv('qreg')+simTv('qreg')/100)*(typeof tcQregK==='function'?tcQregK():1)*(typeof jnQiMul==='function'?jnQiMul():1)*injMul()*realmQiMul()*(P.thirst?.5:1);   // 마교 영약 중독의 갈증 (g_magyo2.js)
 const wisMul=()=>.5+P.wis*.1;
 const artCap=()=>2+Math.floor(P.wis/2);
 const learnedArts=()=>Object.keys(P.arts).filter(k=>k!=='base');
@@ -246,7 +246,7 @@ function hitE(X,e,m,kb,stun,from=P,echo){
   // v215: 무공에는 속성이 없다. 상극은 치는 사람의 심법 속성만 (적은 e.el = 그 적 심법)
   const a=X.art,el=mine?pEl():elOf(from);let d=atk()*m*X.mul*X.combo*(X.qm||1)*elMul(el,elOf(e),scOf(c.from),scOf(e))*(.92+Math.random()*.16)*(from===P&&(P.perch||elevAbove(P,e))?1.2:1);
   if(el==='혈'&&e.hp<e.maxHp*.5)d*=1.2;   // v216 혈기: 생명이 절반 아래인 적에게 피해 +20%
-  const crit=P.buff.crit>0||Math.random()<.05+(el==='금'?.15:0)+pv('crit')+simTv('crit')/100;if(crit)d*=1.6;
+  const crit=P.buff.crit>0||Math.random()<.05+(el==='금'?.15:0)+pv('crit')+simTv('crit')/100+(typeof tcCrit==='function'?tcCrit():0);if(crit)d*=1.6;
   d=Math.max(1,Math.round(d-(el==='금'||el==='뇌'?0:c.def)));
   if(el==='토'){stun=(stun||0)+.3;kb=(kb||0)+.3}
   if(el==='풍')kb=(kb||0)+.45;   // v216 풍기: 크게 밀쳐낸다
@@ -272,7 +272,7 @@ function hitE(X,e,m,kb,stun,from=P,echo){
 }
 function gainMast(id,v){
   const s=A(id);if(!s||s.p>=100)return;const cap=typeof kyulCap==='function'?kyulCap(id):100;if(s.p>=cap){kyulWarn(id);return}   // v255 구결이 없으면 cap에서 멈춘다 (g_kyul.js)
-  const before=s.p;s.p=Math.min(cap,s.p+v*.3*wisMul()*(1-s.p/125)*GMAST[artGrade(id)]*(typeof inyMast==='function'?inyMast():1)*(typeof wuMast==='function'?wuMast(id):1));   // v220: 인연 '사부의 가르침'
+  const before=s.p;s.p=Math.min(cap,s.p+v*.3*wisMul()*(1-s.p/125)*GMAST[artGrade(id)]*(typeof inyMast==='function'?inyMast():1)*(typeof wuMast==='function'?wuMast(id):1)*(typeof tcMastK==='function'?tcMastK():1));   // v220: 인연 '사부의 가르침'
   const a=ARTS[id];
   if(Math.floor(before/10)!==Math.floor(s.p/10))log(`${a.n} 숙련도 ${Math.floor(s.p)}`,'sys');
   if(tierOf(before)!==tierOf(s.p))showBanner(`${a.n} ${TIERS[tierOf(s.p)]}`,`숙련도 ${Math.floor(s.p)}`);
@@ -314,7 +314,7 @@ function randomBook(){
 }
 function pickUp(d){
   const it=d.it;
-  if(it.silver){P.silver+=it.silver;addText(P.x,P.y,`은자 ${it.silver}`,'#e8c66e');return true}
+  if(it.silver){const sv=Math.round(it.silver*(typeof tcSilverK==='function'?tcSilverK():1));P.silver+=sv;addText(P.x,P.y,`은자 ${sv}`,'#e8c66e');return true}
   if(it.mat){addMat(it.mat,it.n);log(`${it.mat} ${it.n}개를 얻었습니다.`,'sys');return true}
   if(it.page){P.sg.pages[it.page]=(P.sg.pages[it.page]||0)+1;log(`절세신공 [${it.page}] 한 장을 얻었습니다. (${P.sg.pages[it.page]}/10)`,'xp');
     if(!P.sg.name&&P.sg.pages[it.page]>=10){P.sg.name=it.page;log(`절세신공 [${it.page}]을(를) 완성했습니다. 수동초식 상태에서 V로 펼칩니다.`,'xp');showBanner('절세신공',it.page)}return true}
@@ -339,17 +339,17 @@ function engage(f){
   switch(f.p){case'melee':case'multi':return CLASS[curCls()].reach;case'arc':return meleeRad({art:art()},f)*.9;case'circle':return meleeRad({art:art()},f)*.85;case'line':return f.len*.9;
   case'proj':return f.full?f.len*.8:f.len*.9;case'pull':return f.rad;case'dash':return f.dist+1.2;case'blinkMulti':return 5;default:return f.r||4}}
 const SLOTKEY=['Q','A','Z','E','D','C'],PADKEY=['7','4','1','9','6','3'];
-function formReady(i){const a=art(),f=a.forms[i],s=A(a.id);return f&&s&&s.f[i]&&P.fcd[i]<=0&&P.qi>=formQi(f)&&P.gcd<=0&&hasWeaponFor(a.cls)}
+function formReady(i){const a=art(),f=a.forms[i],s=A(a.id);return f&&s&&s.f[i]&&P.fcd[i]<=0&&(P.qi>=formQi(f)||typeof tcSunCan==='function'&&tcSunCan(formQi(f)))&&P.gcd<=0&&hasWeaponFor(a.cls)}
 function useForm(i,silent){
   if(P.hp<=0)return false;const a=art(),s=A(a.id);let f=a.forms[i];if(!f)return false;if(typeof bcForm==='function')f=bcForm(a.id,i,f);   // v247 변초 (g_chamo.js)
   if(!s.f[i]){if(!silent)log(`[${f.n}]은(는) 아직 익히지 못했습니다. ${typeof acadOn==='function'&&acadOn()?'교두에게 전수받아야 합니다':typeof acadMainArt==='function'&&acadPast()&&acadMainArt()===a?'무관 병기 교두에게 전수받거나 비급을 읽어야 합니다':'비급을 읽거나 사부의 가르침을 받아야 합니다'}.`,'info');return false}
   if(!hasWeaponFor(a.cls)){if(!silent)log(wpnNeed(a.cls),'info');return false}
-  if(P.fcd[i]>0||P.gcd>0)return false;const q=formQi(f);if(P.qi<q){if(!silent)log('내공이 부족합니다.','info');return false}
+  if(P.fcd[i]>0||P.gcd>0)return false;const q=formQi(f);if(P.qi<q&&!(typeof tcSunPay==='function'&&tcSunPay(q))){if(!silent)log('내공이 부족합니다.','info');return false}
   // 연속기: forms entered in order inside the window stack their 추가 공력
   const ch=P.chain;if(time-ch.t<1.7&&i>ch.last){ch.sum+=f.bonus;ch.n++}else{ch.sum=f.bonus;ch.n=1}ch.last=i;ch.t=time;
   const X=mkX(a.id,1+ch.sum/100);qsX(X,f);const r=engage(f),e=P.target&&P.target.hp>0&&dist(P.target,P)<r?P.target:nearest(r);
-  P.qi-=Math.round(q*(1-simTv('qcost')/100));P.fcd[i]=P.fmax[i]=(f.cd*2.2+i*.35)*(X.t>=2?.9:1)*cdMul();P.gcd=.2;P.lastAtk=time;heroAtk(HKIND[f.p],f);if(e)face(e.x,e.y);P.chan=null;P.medit=false;
-  texts.push({x:P.x,y:P.y,t:(ch.n>1?`${f.n} · 연속기 ${ch.n} (${100+ch.sum}%)`:f.n)+(X.qs<QS.n?` · ${X.qs}성`:''),c:`rgb(${a.ct})`,life:.9,call:1});exec(f,e,X);return true;
+  P.qi-=Math.round(q*(1-simTv('qcost')/100)*(typeof tcFqK==='function'?tcFqK():1));P.fcd[i]=P.fmax[i]=(f.cd*2.2+i*.35)*(X.t>=2?.9:1)*cdMul();P.gcd=.2;P.lastAtk=time;heroAtk(HKIND[f.p],f);if(e)face(e.x,e.y);P.chan=null;P.medit=false;
+  texts.push({x:P.x,y:P.y,t:(ch.n>1?`${f.n} · 연속기 ${ch.n} (${100+ch.sum}%)`:f.n)+(X.qs<QS.n?` · ${X.qs}성`:''),c:`rgb(${a.ct})`,life:.9,call:1});if(typeof tcForm==='function')tcForm(i,X);exec(f,e,X);return true;
 }
 function basicStrike(e){
   if(P.bcd>0||P.gcd>0||!e)return;const useArt=hasWeaponFor(curCls())?P.cur:'base',a=ARTS[useArt];const X=mkX(useArt);X.pj=CLASS[a.cls].pj;
@@ -363,9 +363,10 @@ function ultimate(){
   if(P.hp<=0||P.ultCast)return;const a=art();
   if(!allLearned(a.id)){log(`필살기는 ${a.n}의 초식을 모두 익혀야 쓸 수 있습니다.`,'info');return}
   if(!hasWeaponFor(a.cls)){log(wpnNeed(a.cls),'info');return}
-  const cost=Math.round(ultQi(a)*(P.buff.ult>0?.3:1));   // v269: 최대 내공의 비율 × 경지 효율 (g_qstar.js ultQi). 예전 55 고정은 삼류에 69%, 자연경에 2.5%였다if(P.ucd>0)return;if(P.qi<cost){log('내공이 부족합니다.','info');return}
+  const cost=Math.round(ultQi(a)*(P.buff.ult>0?.3:1)*(typeof tcUltK==='function'?tcUltK(a):1));   // v269: 최대 내공의 비율 × 경지 효율 (g_qstar.js ultQi). 예전 55 고정은 삼류에 69%, 자연경에 2.5%였다
+  if(P.ucd>0)return;if(P.qi<cost){log('내공이 부족합니다.','info');return}   // 2026-12-07: 이 검사가 위 설명 줄 끝에 붙어 주석이 되어 있었다 (재사용·내공 검사 없이 필살기가 나갔다)
   const ch=P.chain,combo=time-ch.t<1.7?1+ch.sum/100:1;P.chain={last:-1,t:-9,sum:0,n:0};
-  P.qi-=cost;P.ucd=8;const e=P.target&&P.target.hp>0?P.target:nearest(6);if(e)face(e.x,e.y);
+  P.qi-=cost;P.ucd=8;if(typeof tcUltDone==='function')tcUltDone();const e=P.target&&P.target.hp>0?P.target:nearest(6);if(e)face(e.x,e.y);
   showBanner(a.ult.n,`${a.n} 필살기${combo>1?` · 공력 ${Math.round(combo*100)}%`:''}`);log(`필살기 [${a.ult.n}]!`,'sys');
   // v232 발동 연출(오의 외치기)이 끝난 뒤에 무공이 나간다. 그 사이 강하게 맞으면 내공만 쓰고 끊긴다 (g_ult.js)
   if(typeof ultCastStart==='function'&&ultCastStart(a,combo,e))return;

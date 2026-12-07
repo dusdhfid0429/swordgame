@@ -459,6 +459,20 @@ body{--gut:16px;--gl:calc(var(--gut) + env(safe-area-inset-left,0px));--gr:calc(
 #cpnight .cpl{display:inline-block;width:14px;height:20px;border-radius:7px 7px 4px 4px;background:radial-gradient(circle at 50% 60%,#ffd27a,#c2601c 70%);box-shadow:0 0 28px 10px rgba(255,170,80,.35);animation:cpl 2.6s forwards}
 #cpnight.morn .cpl{background:radial-gradient(circle,#fff2c8,#f0b860);box-shadow:0 0 60px 30px rgba(255,220,150,.4);border-radius:50%;width:22px;height:22px;animation:none}
 @keyframes cpl{0%{opacity:1}70%{opacity:1}100%{opacity:0;box-shadow:0 0 0 0 rgba(0,0,0,0)}}
+/* v310 경지 카드 (g_tcard.js): 상태 칸 '카드' 표, 아래에서 올라오는 세 장, 인물 창 칩 */
+.status{position:relative}.touch .status{position:absolute}
+.tcb{position:absolute;right:4px;top:4px;font:bold 11px var(--body);color:#1a1206;background:var(--exp);border:1px solid #f6e7b8;padding:2px 6px;border-radius:9px;min-height:20px;cursor:pointer;animation:tcp 1.4s ease-in-out infinite;z-index:2}
+.status.tc-on{box-shadow:0 0 0 1px var(--exp),0 0 10px rgba(201,161,74,.55)}
+@keyframes tcp{50%{filter:brightness(1.35);transform:scale(1.06)}}
+.tcs{position:absolute;left:0;right:0;bottom:0;z-index:60;background:linear-gradient(#15110cf0,#0b0a09f8);border-top:1px solid var(--bronze-hi);padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px));display:grid;gap:8px;animation:tcup .25s ease-out}
+@keyframes tcup{from{transform:translateY(40%);opacity:0}}
+.tch{display:flex;align-items:baseline;gap:8px}.tch b{font:17px var(--display);color:#f6e7b8}.tch small{color:var(--paper-dim);font-size:12px}
+.tcrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:7px}
+.tcc{display:grid;align-content:start;gap:4px;text-align:left;font:12px var(--body);color:var(--paper);background:#1d1710;border:1px solid rgba(var(--rc),.55);border-top:3px solid rgb(var(--rc));padding:7px 7px 9px;min-height:132px;cursor:pointer;border-radius:3px}
+.tcc small{color:rgb(var(--rc));font-size:11px}.tcc b{font:15px var(--display);color:#f3e6c4}.tcc b i{font-style:normal;color:var(--exp);font-size:12px}.tcc span{line-height:1.35;color:#d8ccb0}.tcc em{font-style:normal;font-size:11px;color:var(--good)}
+.tcc.on{background:#2c2215;box-shadow:0 0 0 2px rgb(var(--rc)),0 0 14px rgba(var(--rc),.45)}.tcc.r3{background:linear-gradient(#2a2112,#1d1710)}
+.tcb2{display:flex;gap:8px;justify-content:flex-end}.tcb2 .btn{min-height:38px}.tcb2 .btn.pri{flex:1}
+.tcchips{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0}.tcchip{font-size:12px;padding:2px 7px;border:1px solid rgba(var(--rc),.7);color:rgb(var(--rc));border-radius:10px;background:#15110c}
 </style></head><body>
 <div id="app">
   <div id="stage">
