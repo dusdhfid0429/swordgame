@@ -178,7 +178,7 @@ const tcFoeNames=e=>e&&e.tc?e.tc.map(id=>TCFI[id].n):[];
 
 // ---- 상태 칸 표 + 카드 고르기 창 ----
 function tcBadge(force){const st=document.getElementById('pstat');if(!st)return;let b=document.getElementById('tcb');
-  if(!b){b=document.createElement('button');b.type='button';b.id='tcb';b.className='tcb';b.hidden=true;b.addEventListener('click',ev=>{ev.stopPropagation();tcOpen()});st.appendChild(b)}
+  if(!b){b=document.createElement('button');b.setAttribute('type','button');b.id='tcb';b.className='tcb';b.hidden=true;b.addEventListener('click',ev=>{ev.stopPropagation();tcOpen()});st.appendChild(b)}
   const n=P&&P.tc?P.tc.pend.length:0;b.hidden=!n||!playing;if(n)b.textContent=`카드 ${n}`;st.classList.toggle('tc-on',!!n&&playing)}
 let tcSel=null;
 function tcOpen(){if(!P||!playing)return;const t=tcAll();if(!t.pend.length)return;if(inCombat()){log('싸움이 끝난 뒤에 카드를 고를 수 있습니다.','info');return}
@@ -190,7 +190,7 @@ function tcCardHtml(id,sel){const c=TCI[id],n=tcN(id);
 function tcPaint(){let el=document.getElementById('tcs');
   if(!el){el=document.createElement('div');el.id='tcs';el.className='tcs';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
     ((document.getElementById('win')||{}).parentNode||document.body).appendChild(el);
-    el.addEventListener('click',ev=>{const b=ev.target.closest('[data-tc]');if(!b||b.disabled)return;const[a,x]=b.dataset.tc.split(':');
+    el.addEventListener('click',ev=>{const b=/** @type {HTMLButtonElement} */(/** @type {HTMLElement} */(ev.target).closest('[data-tc]'));if(!b||b.disabled)return;const[a,x]=b.dataset.tc.split(':');
       if(a==='pick'){tcSel=x;tcPaint()}else if(a==='ok'){if(tcSel&&tcPick(tcSel)){tcSel=null;if(P.tc.pend.length)tcPaint();else tcClose()}}
       else if(a==='rr'){if(tcReroll()){tcSel=null;tcPaint()}}else if(a==='later')tcClose()})}
   const t=tcAll(),p=tcCur();if(!p){tcClose();return}
