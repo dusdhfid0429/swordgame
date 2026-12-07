@@ -94,6 +94,12 @@ function shoot(kind,elc){place();const e=tgt();face(e.x,e.y);heroAtk('flat');
   const X={art:{c:V.col,cls:'검',pt:'spark',elc:!!elc,el:null},key:null,t:V.tier,mul:1,combo:1};
   for(const d of[-.25,0,.25]){const a=Math.atan2(P.fy,P.fx)+d;projs.push({x:P.x,y:P.y,vx:Math.cos(a)*9,vy:Math.sin(a)*9,left:6,m:0,kb:0,stun:0,pierce:1,size:1+.15*V.tier,hit:new Set,X,c:V.col,kind,trail:[],ph:Math.random()*6})}}
 const BASIC=[
+  // v310 경지 카드 (g_tcard.js): 고른 카드에 따라 발밑 고리·몸 둘레가 바뀐다. 누르면 그 카드 묶음을 쥐어 준다
+  ['경지 카드: 몸 세트 + 등급 점',()=>{tcAll();P.tc.own={iron:2,vigor:1,light:1,chain:1,undying:1};P.hp=P.maxHp;fx.push({t:'ring',x:P.x,y:P.y,life:.8,max:.8,col:'232,198,110'})}],
+  ['경지 카드: 빈사 붉은 기운 (칠살불사·혈투)',()=>{tcAll();P.tc.own={undying:1,blood:1};P.hp=Math.round(P.maxHp*.2);fx.push({t:'ring',x:P.x,y:P.y,life:.8,max:.8,col:'232,198,110'})}],
+  ['경지 카드: 성향 세트 정 / 양날 세트',()=>{tcAll();P.tc.own={hyeop:1,fame:1,genius:1,rage:1,lone:1,blood:1};P.hp=P.maxHp;fx.push({t:'ring',x:P.x,y:P.y,life:.8,max:.8,col:'232,198,110'})}],
+  ['경지 카드: 내공 세트 운기 물결',()=>{tcAll();P.tc.own={vessel:2,medit:1};P.medit=true;fx.push({t:'ring',x:P.x,y:P.y,life:.8,max:.8,col:'232,198,110'})}],
+  ['경지 카드: 모두 끄기',()=>{tcAll();P.tc.own={};P.medit=false;P.hp=P.maxHp;fx.push({t:'ring',x:P.x,y:P.y,life:.8,max:.8,col:'232,198,110'})}],
   ['먼지 (dust)',()=>fx.push({t:'dust',x:P.x-.1,y:P.y-.1,life:.45})],
   ['푸른 고리 (ring)',()=>fx.push({t:'ring',...at('p'),life:.6,max:.6})],
   ['칼 휘두름 (slash)',()=>fx.push({t:'slash',...at(),life:.2,side:1})],

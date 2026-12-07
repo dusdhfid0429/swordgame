@@ -96,7 +96,7 @@ function clashStart(e){const C=FT.clash;fClashCd=time+C.cd;const rr=(mobRealm(e)
   clearTimeout(el._t);document.body.classList.add('clash-on');clashAtk(true);el.hidden=false;el.classList.remove('fin','win','lose');el.classList.add('on');sfx('crit',{v:1});shake=Math.max(shake,.25);P.target=e;clashPaint()}
 function clashTap(){if(!fClash)return;const C=FT.clash,c=fClash;c.taps++;
   const cost=Math.max(1,Math.round((P.maxQi||0)*C.tapQi)),dry=(P.qi||0)<cost;if(!dry)P.qi-=cost;
-  const pw=C.tap*(1+Math.min(.5,(P.maxQi||0)/4000))*(dry?C.dryK:1);c.v=Math.min(1,c.v+pw);c.eq=Math.max(0,c.eq-c.eq0*pw*C.eDrain);c.bump=1;
+  const pw=C.tap*(1+Math.min(.5,(P.maxQi||0)/4000))*(dry?C.dryK:1)*(typeof tcClashK==='function'?tcClashK():1);c.v=Math.min(1,c.v+pw);c.eq=Math.max(0,c.eq-c.eq0*pw*C.eDrain);c.bump=1;
   clashBurst(10);const b=document.getElementById('t_atk');if(b){b.classList.remove('clhit');void b.offsetWidth;b.classList.add('clhit')}
   shake=Math.max(shake,.06);clashPaint();if(navigator.vibrate)try{navigator.vibrate(8)}catch(e){}if(c.v>=1)clashEnd(true)}
 function clashPaint(){const el=document.getElementById('clash');if(!el||!fClash)return;const c=fClash,f=(c.v+1)/2;

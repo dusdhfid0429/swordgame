@@ -81,7 +81,7 @@ function sangong(sc){const{gone,base}=sangongLoss(sc);if(!gone.length&&!base)ret
   log(`${sc} 심법을 받아들이려 ${[...gone.map(x=>x.n),...(base?[simBase().n+'(봉인)']:[])].join('·')}을(를) 버리고 산공했습니다. 쌓은 내공 ${lost}이 흩어졌습니다.`,'dmg');showBanner('산공',`${sc}과 상극인 심법을 버렸다`);
   feat(`${sc}에 들려 산공했다`);return true}
 const sangongTxt=sc=>{const{gone,base}=sangongLoss(sc);if(!gone.length&&!base)return'';return`${sc}은 ${[...gone.map(x=>x.n),...(base?[simBase().n]:[])].join('·')}과 상극이라 입문하면 그 심법을 버리고(산공) 쌓은 내공 절반이 흩어진다.`};
-const simGain=()=>Math.round(SIDES[P.side].gain*SIM_GQ[simCur().g]*10)/10;
+const simGain=()=>Math.round(SIDES[P.side].gain*SIM_GQ[simCur().g]*(typeof tcQgainK==='function'?tcQgainK():1)*10)/10;   // v310 정순 (g_tcard.js)
 const simMine=()=>[...(P.noBase?[]:[simBase()]),...Object.keys(P.sims||{}).map(id=>SIM[id]).filter(Boolean)].sort((a,b)=>a.g-b.g);
 function simBlock(x){if(!x)return'없는 심법';if(simKnown(x.id))return'';
   if(simHeld().some(h=>simClash(h.sc,x.sc)))return`상극 심법(${simHeld().find(h=>simClash(h.sc,x.sc)).sc})을 지녀 못 익힌다`;

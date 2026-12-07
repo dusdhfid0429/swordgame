@@ -23,7 +23,7 @@ function capWhy(k){if(!P)return'';
 const hwDef=id=>HW.pool.find(h=>h.id===id);
 const hwAt=(k,r)=>{const a=HW[k];return a[Math.min(r,a.length-1)]};
 const hwSc=()=>HW.school[typeof pSchool==='function'?pSchool():'정']||HW.school['정'];
-const hwPer=r=>hwAt('per',r)*(hwSc().per[r]??1)/100;            // 화두 하나가 채우는 깨달음 (0~1)
+const hwPer=r=>hwAt('per',r)*(hwSc().per[r]??1)/100*(typeof tcEnlK==='function'?tcEnlK():1);            // 화두 하나가 채우는 깨달음 (0~1)
 const hwTop=r=>clamp(hwAt('top',r)+(hwSc().top[r]??0),.05,1);    // 깨달음이 다 차도 넘지 못하는 성공률
 const hwNeedN=r=>Math.ceil(1/hwPer(r)-1e-9);                      // 다 채우려면 풀어야 할 화두 수
 const hwGoal=(h,r,k=0)=>{const g0=h.base+Math.floor(r/(h.every||1))*(h.step||0),g=h.id==='giyeon'?g0:Math.ceil(g0*hwAt('gk',r));return k?Math.ceil(g*Math.pow(HW.repK,k)):g};

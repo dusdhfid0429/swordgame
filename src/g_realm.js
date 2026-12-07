@@ -49,7 +49,7 @@ const PG_BASE=GD.PG_BASE;
 // v248 (사용자 2026-11-11): 성공률은 화두로 채운 깨달음이 정한다. 호법·소환단은 실패했을 때 후유증을 덜어 준다 (qiDeviation)
 // v266 (사용자 2026-11-13): 깨달음이 다 차도 반드시 성공하지 않는다. 성공 = 상한 top[다음 경지](심법 계열 가감 포함) × 깨달음. 탈마 덤은 그 위에 (g_mara.js)
 function pgChance(pill){const r=realmIdx()+1;if(r>=RANKS.length)return 0;const h=hwRate();if(h<=0)return 0;const top=hwTop(r);
-  let c=top*h;if(typeof talmaBonus==='function')c+=talmaBonus(r);return clamp(c,.05,Math.max(top,.05))}
+  let c=top*h;if(typeof talmaBonus==='function')c+=talmaBonus(r);c=clamp(c,.05,Math.max(top,.05));return typeof tcPgK==='function'?Math.min(c,tcPgK(c)):c}
 // 할 수 없는 까닭 (없으면 '')
 function pgWhy(){if(realmIdx()>=RANKS.length-1)return'더 오를 경지가 없다';if(!atWall())return'아직 벽에 닿지 않았다';
   if(inCombat())return'싸움 중';if(!pgPlace())return pgWhere();if(P.inj>0)return'경맥이 아직 상해 있다';
@@ -69,7 +69,7 @@ function pgStart(k){
 // v241: 폐관이 끝나는 동안(세월이 흐르며 뜨는 정세 배너 포함) 알림을 붙잡는다. 벽을 깼으면 돌파 연출이 끝난 뒤 한 장으로, 아니면 바로 내보낸다
 function pgFinish(pill){if(typeof brkHoldBegin==='function')brkHoldBegin();try{pgFinish0(pill)}finally{if(typeof BRKS!=='undefined'&&!BRKS)brkHoldFlush(false)}}
 function pgFinish0(pill){P.qiTraining=false;const why=pgWhy();if(why){log(`벽 깨기가 끊겼습니다: ${why}.`,'info');return}
-  const r=realmIdx()+1,ch=pgChance(pill),soft=!!pill||hobeop();if(pill)P.mats.소환단--;P.hob=0;   // v296: 세월은 흐르지 않는다
+  const r=realmIdx()+1,ch=pgChance(pill),soft=!!pill||hobeop()||typeof tcSoft==='function'&&tcSoft();if(pill)P.mats.소환단--;P.hob=0;   // v296: 세월은 흐르지 않는다
   if((typeof srnd==='function'?srnd():Math.random())<ch){P.realm=r;P.wallN=null;recalc();P.qi=P.maxQi;P.hp=P.maxHp;const bf=brkFx(r);if(!bf)fx.push({t:'lvl',x:P.x,y:P.y,z:P.z||0,life:2});shake=Math.max(shake,.25);   // 경지마다 다른 돌파 연출 (r_fx.js, v163)
     log(`벽을 깨고 ${rk(r)}의 경지에 올랐습니다.`,'xp');if(bf)log(bf.d,'xp');showBanner('벽을 깨다',`${rk(r)}의 경지${bf?' · '+bf.n:''}`);
     feat(`벽을 깨고 ${rk(r)}의 경지에 올랐다`);P.hw=null;wallCheck();realmGain(r);if(typeof talmaGain==='function')talmaGain(r);runHooks('pgDone',true);return}

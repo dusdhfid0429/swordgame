@@ -6,7 +6,7 @@ function drawFighter(e,isP){
   const jump=isP&&P.jump>0?Math.sin((1-P.jump/.35)*Math.PI)*28:0;
   ctx.save();ctx.translate(p.x,p.y);if(isP){const ak=heroAgeK();if(ak<1)ctx.scale(ak,ak)}   // v197: 어린 주인공은 발을 축으로 작게
   const sh=1-jump/70;ctx.fillStyle='rgba(0,0,0,.32)';ctx.beginPath();ctx.ellipse(0,0,13*sc*sh,5.5*sc*sh,0,0,7);ctx.fill();
-  if(isP)heroRing(sh);   // v219: 주인공 발밑 심법 색 고리 (g_read.js)
+  if(isP){heroRing(sh);if(typeof tcDrawFoot==='function')tcDrawFoot(sh)}   // v219: 주인공 발밑 심법 색 고리 (g_read.js)
   // v172: 칠 준비 고리는 g_danger.js drawTop 이 나를 노리는 치명 공격에만 그린다 (사용자 2026-10-24: 몹끼리 싸울 때는 없어야)
   if(isP&&P.inv>0)ctx.globalAlpha=.6;
   if(isP&&heroSprite()){let[fi,useB,lk,a2,sh]=heroFrame(),f=sh?SHEETS[sh].frames[fi]:a2?HF2[fi]:HF[fi];

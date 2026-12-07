@@ -39,7 +39,7 @@ function sbTake(k){const b=P.sabu,M=sbMasters(b.sid)[k],s=SECTS[b.sid];if(!M)ret
   log(`${M.n}: "${M.say}"`,'info');log(`${M.n}의 제자가 되었습니다. 사부의 길: ${M.path.map(id=>`[${ARTS[id].n}]`).join(' → ')}`,'xp');showBanner(`${M.n}의 제자`,s.n);feat(`${s.n} ${M.n}의 제자가 되었다`);sbGive(true)}
 // 로드맵 다음 무공을 줄 수 있나 ('' = 줄 수 있음)
 function sbNextWhy(){const b=P.sabu,M=sbMy();if(!M)return'사부가 없다';if(b.step>=M.path.length)return'사부의 무공을 모두 받았다';
-  const id=M.path[b.step],a=ARTS[id],g=artGrade(id);if(b.step>0){const pv=A(M.path[b.step-1]);if(!pv||pv.p<SB.mast)return`[${ARTS[M.path[b.step-1]].n}] 숙련 ${SB.mast} 필요 (지금 ${Math.floor(pv?pv.p:0)})`}
+  const id=M.path[b.step],a=ARTS[id],g=artGrade(id);if(b.step>0){const pv=A(M.path[b.step-1]);if(!pv||pv.p<SB.mast-(typeof tcSabu==='function'?tcSabu():0))return`[${ARTS[M.path[b.step-1]].n}] 숙련 ${SB.mast} 필요 (지금 ${Math.floor(pv?pv.p:0)})`}
   if(rankIdx(b.sid)<SB.rank[g])return`${rankName(b.sid,SB.rank[g])} 이상`;if(!P.arts[id]&&capArts().length>=artCap())return`오성 ${P.wis}로는 ${artCap()}가지까지 (무공 하나를 잊으면 빈다)`;return''}
 function sbGive(first){const b=P.sabu,M=sbMy();if(!M||(!first&&sbNextWhy()))return;
   while(b.step<M.path.length){const id=M.path[b.step],a=ARTS[id];

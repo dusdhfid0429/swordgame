@@ -9,7 +9,8 @@ const BYH=GD.BYH,EW=GD.EW,VS=GD.VS,MADANG=GD.MADANG;
 const fill=(s,o)=>josa(String(s).replace(/\{(\w+)\}/g,(_,k)=>o[k]!=null?o[k]:''));
 const FACKIND={정:'정파 무인',사:'사파 무인',마:'마교도',관:'관군'};
 // ---- 1 별호 ----
-function byhOf(){if(!P)return'';const kc=P.kc||{},top=Object.keys(kc).sort((a,b)=>kc[b]-kc[a])[0]||curCls();
+function byhOf(){if(!P)return'';if(typeof tcByh==='function'&&tcByh())return tcByh();   // v310 경지 카드 세트 별호 (g_tcard.js)
+  const kc=P.kc||{},top=Object.keys(kc).sort((a,b)=>kc[b]-kc[a])[0]||curCls();
   if((P.fame||0)<BYH.fame||(P.bosses||0)<BYH.bosses)return'';
   const pre=BYH.pre[top]||BYH.pre['검'],seed=[...(P.name||'')].reduce((s,c)=>s+c.charCodeAt(0),0)+(P.lifeNo||0);
   const hi=realmIdx()>=BYH.realmUp?'hi':'lo',k=P.good-P.evil,mt=typeof maraTier==='function'?maraTier():0;

@@ -81,7 +81,7 @@ function bobeop(){
   return true}
 // 보법 특징을 더한 내공·간파 실패 (g_sectmove.js bobTv)
 const bobQi=b=>Math.max(1,Math.round(BG.qi[b.g]*(1-bobTv('qcost',b)/100)));
-const bobFail=b=>Math.max(0,BG.fail[b.g]-bobTv('fail',b));
+const bobFail=b=>Math.max(0,BG.fail[b.g]-bobTv('fail',b)-(typeof tcGan==='function'?tcGan():0));
 // 보법 도트 (r_atlas2.js): 직선은 쾌속 대시 줄, 간파는 등 뒤를 잡으면 사각 이동, 아니면 회전 회피. 미끄러지는 동안 + 0.3초 수습
 function bobAnim(b,dst){if(typeof hero2Ok!=='function'||!hero2Ok()||!P.leap)return;
   const r=(row,is)=>is.map(i=>A2[row][0]+Math.min(i,A2[row][1]-1));let seq;

@@ -18,7 +18,7 @@ const wuMast=id=>{const a=ARTS[id];return a?1+WU.mast*wuOf(a.cls)/100:1};
 function wuGain(c,v=1,dummy){if(!WU.cls.includes(c))return;const w=wuAll();let cap=dummy?Math.min(WU.dummyMax,wuCap()):wuCap();const u=w[c]||0;
   const gate=wsGate(c);if(gate!=null&&gate<cap){cap=gate;if(u>=cap){wsAtGate(c);return}}   // v295: 깨치지 못한 단계의 문턱에서 멈춘다
   if(u>=cap)return;
-  const nu=Math.min(cap,u+v*WU.gain*(wuBelt(c)?WU.beltGain:1)*wisMul()*(1-u/125)*wsOtherK(c));w[c]=nu;
+  const nu=Math.min(cap,u+v*(typeof tcWuK==='function'?tcWuK(c):1)*WU.gain*(wuBelt(c)?WU.beltGain:1)*wisMul()*(1-u/125)*wsOtherK(c));w[c]=nu;
   if(gate!=null&&nu>=gate)wsAtGate(c);
   if(Math.floor(u/10)!==Math.floor(nu/10))log(`${c} 이해도 ${Math.floor(nu)}`,'sys');
   if(nu>=cap&&!dummy)log(`${c}의 이치가 지금 경지에서 닿을 수 있는 데까지 닿았습니다.`,'xp')}
