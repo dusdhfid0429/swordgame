@@ -26,7 +26,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   const r3=await p.evaluate(()=>{const r=pyoRuns(PYO.gaebong)[0];act('pyojoin:gaebong:0');const q=P.quests.find(q=>q.hired);openNpc(NPCS.find(q=>q.pyo==='gaebong'));const h=$('wbody').innerHTML;closePanels();
     const n0=P.quests.length;act('pyojoin:gaebong:1');P.silver=100;return{reg:q&&q.reg,dst:q&&q.dst,me:r.me,h:h.includes('따라나서기로 했다'),twice:P.quests.length-n0,where:q&&questWhere(q),from:q&&questFrom(q).n}});
   ok(`참여: ${r3.reg} · ${r3.dst} 쪽 (${r3.from}), 두 표행은 못 따라감`,r3.reg==='pv_henan'&&r3.me===1&&r3.h&&r3.twice===0&&/출발까지/.test(r3.where));
-  await p.evaluate(()=>{const g=REGIONS.gaebong.gates.find(g=>g.to==='pv_henan');travel(g)});await p.waitForTimeout(900);
+  await p.evaluate(()=>{const g=REGIONS.gaebong.gates.find(g=>g.to==='pv_henan');travel(g)});await p.waitForFunction(()=>!LOAD_ON&&!P.traveling,null,{timeout:15000});await p.waitForTimeout(900);   // 2026-12-08: 로딩 화면 동안은 세상이 멈춘다
   const r4=await p.evaluate(()=>{const cv=CVS[0];return{reg:REG,n:CVS.length,esc:!!(cv&&cv.q&&cv.q.hired),went:cv&&cv.q.went,hire:cv&&cv.mem.filter(m=>m.name==='모집 표사').length,hands:cv&&cv.q.hands,mem:cv&&cv.mem.length,dest:cv&&cv.dest.label,tw:cv&&cvToward(cvExits(),cv.q.dst).map(g=>g.label),waves:cv&&cv.waves.length,legs:cv&&cv.q.legs}});
   ok(`하남성에 들어서면 표행 출발 (인원 ${r4.mem}, 모집 표사 ${r4.hire}/${r4.hands}, ${r4.dest} 길목, 습격 ${r4.waves}번 예정)`,r4.reg.startsWith('pv_henan')&&r4.esc&&r4.went&&r4.hire===r4.hands&&r4.mem>=3&&r4.waves===(r4.legs>1?0:2));   // v247: 여러 맵 표행은 첫 맵엔 습격이 없고 둘째·셋째 맵에서 한 번씩 (t164)
   ok(`표행은 목적지 쪽 길목으로 간다 (${r4.dest} ∈ ${r4.tw.join('·')})`,!r4.tw.length||r4.tw.includes(r4.dest));

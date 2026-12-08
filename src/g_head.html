@@ -109,7 +109,24 @@ canvas#game{display:block;width:100%;height:100%;cursor:crosshair}
 .card h3,.card h4{margin:0;font-family:var(--display);font-weight:400;font-size:17px}
 .card h4{font-size:15px}
 .card p,.note{margin:0;font-size:12px;color:var(--paper-dim);line-height:1.5}
-.fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .3s;z-index:4}.fade.on{opacity:1}
+.fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .3s;z-index:45}.fade.on{opacity:1}
+.fade.snap{transition:none}.fade.on{pointer-events:auto}
+/* 맵 이동 로딩 화면 (2026-12-08, g_loading.js): 짧은 이동은 검은 화면만, --ld-delay 뒤에 글자가 떠오른다 */
+.ld{position:absolute;inset:0;opacity:0;transition:opacity .25s;background:radial-gradient(120% 70% at 50% 42%,#1b1712 0%,#0b0907 55%,#000 100%);overflow:hidden}
+.fade.on .ld{opacity:1;transition:opacity .4s var(--ld-delay,.35s)}
+.ld-mt,.ld-mt::before{position:absolute;left:-8%;right:-8%;bottom:16%;height:34%;background:linear-gradient(#2a241c,#0d0b08 80%);
+  clip-path:polygon(0 100%,0 62%,9% 48%,16% 55%,27% 22%,35% 38%,42% 30%,53% 58%,63% 34%,71% 12%,80% 40%,88% 30%,100% 52%,100% 100%);opacity:.7;animation:ldmt 10s ease-in-out infinite alternate}
+.ld-mt::before{content:"";left:-10%;right:-10%;bottom:-12%;height:80%;background:linear-gradient(#1a1611,#060504 75%);opacity:1;animation:none;
+  clip-path:polygon(0 100%,0 50%,12% 35%,22% 58%,33% 40%,46% 66%,58% 28%,68% 48%,79% 36%,90% 60%,100% 42%,100% 100%)}
+.ld-mt::after{content:"";position:absolute;left:0;right:0;bottom:-40%;height:70%;background:linear-gradient(transparent,#000 60%)}
+.ld-box{position:absolute;left:0;right:0;top:38%;transform:translateY(-50%);text-align:center;padding:0 28px}
+.ld-sub{font-size:12px;letter-spacing:.3em;color:var(--paper-dim);margin-bottom:10px}
+.ld-name{font-family:var(--display);font-size:30px;color:var(--paper);letter-spacing:.12em;text-shadow:0 0 18px rgba(201,161,74,.25),0 2px 4px #000}
+.ld-bar{margin:20px auto 0;width:min(220px,60%);height:2px;background:rgba(232,220,192,.12);border-radius:2px;overflow:hidden}
+.ld-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,rgba(201,161,74,.2),var(--exp));box-shadow:0 0 8px var(--exp);transition:width .15s linear}
+.ld-tip{position:absolute;left:24px;right:24px;bottom:calc(14% + env(safe-area-inset-bottom,0px));text-align:center;font-size:13px;line-height:1.6;color:var(--paper-dim);font-family:var(--display)}
+.ld-on #tbar{pointer-events:none;opacity:.4;transition:opacity .3s}
+.ld-tip::before{content:"";display:block;width:28px;height:1px;margin:0 auto 12px;background:rgba(201,161,74,.5)}
 .wnote{position:static;flex:none;z-index:1;margin:0;padding:7px 10px;font-size:13px;background:#0b0a09f2;border:1px solid var(--bronze);color:#9db8e0}
 .wnote.xp{color:var(--good)}
 /* 천하 지도 */

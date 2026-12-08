@@ -70,7 +70,9 @@ function arrestSquad(hunt){if(!P||!REGION()||G.duel)return false;let made=0;cons
 hook('hurt',c=>{if(P.jail||!c.src||!c.src.arrest||P.sect!=='cheonma')return;if(!(c.dm>=P.hp)&&!P.jailQ)return;c.dm=0;P.hp=Math.max(P.hp,1);
   if(!P.jailQ){P.jailQ=1;setTimeout(()=>{P.jailQ=0;if(playing&&P.hp>0)jailEnter('연행조에게 제압당했다')},60)}});
 // 지역을 바로 옮긴다 (출입구 없이)
-function regionJump(id,x,y){P.chan=null;P.medit=false;P.burst=null;enterRegion(id,x,y);closePanels()}
+// 2026-12-08: 출입구 없이 옮길 때(역참 말·소환 등)도 새 맵이 다 준비될 때까지 로딩 화면으로 가린다 (g_loading.js)
+function regionJump(id,x,y){P.chan=null;P.medit=false;P.burst=null;const same=id===REG;if(!same)loadSnap(id);
+  if(same)enterRegion(id,x,y);else{PIX_ASYNC=1;try{enterRegion(id,x,y)}finally{PIX_ASYNC=0}}closePanels();if(!same)loadWait()}
 function jailEnter(why){if(!P||P.jail)return;const yrs=Math.max(1,Math.ceil((P.sin||0)/J2.perYear));P.jail={t:yrs,sin:P.sin||0};
   regionJump(JAIL_ID,20.5,20.5);showBanner('흑혈옥',`형기 ${yrs}년`);log(`${why}. 천마동 아래 흑혈옥에 갇혔습니다. 형기 ${yrs}년: 해를 넘기거나 옥주에게 복역을 청하면 풀려난다. 옥주를 치고 나가면 배교자다.`,'dmg');
   feat(`교율을 어겨 흑혈옥에 갇혔다`);if(typeof saveGame==='function')saveGame(true)}
