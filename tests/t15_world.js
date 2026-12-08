@@ -34,7 +34,7 @@ const T=REGIONS[gt.to];const me=R.win?'pv_'+R.win.k:id;if(!T||!T.gates.some(b=>b
   const walkTo=async(to)=>{await p.evaluate(to=>{let g=REGION().gates.find(q=>q.to===to);
     // 성이 여러 맵이면 그 출입구가 든 맵으로 먼저 간다
     if(!g&&REGION().win){const k=REGION().win.k,id=Object.keys(REGIONS).find(i=>REGIONS[i].win&&REGIONS[i].win.k===k&&REGIONS[i].gates.some(q=>q.to===to));P.reg=id;loadRegion(id);g=REGION().gates.find(q=>q.to===to)}P.gateLock=0;const dx=g.x<5?1.6:g.x>N-5?-1.6:0,dy=g.y<5?1.6:g.y>N-5?-1.6:dx?0:1.6;P.x=g.x+dx;P.y=g.y+dy;P.path=[{x:g.x,y:g.y}]},to);
-    await p.waitForFunction(to=>(REG===to||REGIONS[REG].win&&'pv_'+REGIONS[REG].win.k===to)&&!P.traveling,to,{timeout:9000}).catch(()=>{});await p.waitForTimeout(500);return p.evaluate(()=>({reg:REGIONS[REG].win?'pv_'+REGIONS[REG].win.k:REG,n:N,x:P.x.toFixed(1),y:P.y.toFixed(1),zone:$('zone').textContent,walk:walkAt(P.x,P.y)}))};
+    await p.waitForFunction(to=>(REG===to||REGIONS[REG].win&&'pv_'+REGIONS[REG].win.k===to)&&!P.traveling&&!LOAD_ON,to,{timeout:15000}).catch(()=>{});await p.waitForTimeout(500);return p.evaluate(()=>({reg:REGIONS[REG].win?'pv_'+REGIONS[REG].win.k:REG,n:N,x:P.x.toFixed(1),y:P.y.toFixed(1),zone:$('zone').textContent,walk:walkAt(P.x,P.y)}))};
   await p.evaluate(()=>{P.maxHp*=60;P.hp=P.maxHp});
   // 화산파 산문은 화산 맵(산 중턱 포털)을 거쳐 간다 (g_lmmap.js)
   const hs=await p.evaluate(()=>REGIONS.hq_hwasan_gate.lmVia);

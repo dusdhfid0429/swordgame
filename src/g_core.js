@@ -324,6 +324,7 @@ function pickUp(d){
 }
 function hurtP(dm,src,sure){   // sure: 피할 수 없는 피해 (내공 대결에 밀림 등)
   if(P.inv>0||P.hp<=0)return;
+  if(typeof LOAD_SAFE!=='undefined'&&LOAD_SAFE)return;   // 2026-12-08: 출입구 이동 로딩 화면이 덮여 있는 동안은 맞지 않는다 (g_loading.js)
   const c={src,dm,raw:dm,hm:src.hm||0,hp0:P.hp};runHooks('hurt',c);dm=c.dm;
   if(!sure&&Math.random()<clamp((hmv()-c.hm)/200+.06,.03,.5)){addText(P.x,P.y,'회피','#9db8e0');P.dA=time;return}
   dm=Math.max(1,Math.round(dm*(1-guard())));P.hp-=dm;P.hit=.2;P.lastHit=0;shake=.12;addText(P.x,P.y,dm,'#e0675a','in');P.chan=null;

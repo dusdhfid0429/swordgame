@@ -22,10 +22,11 @@ const {chromium}=require(process.env.PWPATH||'playwright');
     c._sl={};const sent=seaLater(c,'fall');const ph=c._sl.fall===1;const t=performance.now();while(c._sl.fall===1&&performance.now()-t<8000)await new Promise(r=>setTimeout(r,20));
     const L=c._sl.fall,d=L.getContext('2d').getImageData(0,0,L.width,L.height).data;let diff=0;for(let i=0;i<a.length;i++)if(a[i]!==d[i])diff++;seasonGround=sg;paused=false;return{sent,ph,diff,n:a.length}});
   ok(`계절 겹 일꾼에 맡김 ${r.sent}, 굽는 동안 자리표 ${r.ph}, 바로 구운 것과 차이 ${r.diff}/${r.n}`,r.sent&&r.ph&&r.diff===0);
-  // 3. 출입구 암전: 이동 직후(같은 작업 안)에는 아직 검고, 프레임이 돈 뒤 걷힌다
-  r=await p.evaluate(async()=>{const g=REGION().gates.find(g=>!g.door&&g.gyc==null);P.traveling=0;let at=null;const er=enterRegion;
-    let pend=null;enterRegion=function(){const v=er.apply(this,arguments);pend=!!ground.prevPend||!!ELV;queueMicrotask(()=>{at=FADE.classList.contains('on')});return v};travel(g);
+  // 3. 출입구 암전: 이동 직후(같은 작업 안)에는 아직 검고, 새 맵이 다 준비된 뒤 걷힌다 (2026-12-08 로딩 화면, t224에서 자세히)
+  r=await p.evaluate(async()=>{const g=REGION().gates.find(g=>!g.door&&g.gyc==null);P.traveling=0;let at=null,busyAtOff=null;const er=enterRegion;
+    enterRegion=function(){const v=er.apply(this,arguments);queueMicrotask(()=>{at=FADE.classList.contains('on')});return v};travel(g);
     const t=performance.now();while(at===null&&performance.now()-t<3000)await new Promise(r=>setTimeout(r,5));
-    await new Promise(r=>setTimeout(r,600));enterRegion=er;return{at,pend,prev:!ground.prevPend,after:FADE.classList.contains('on'),traveling:P.traveling}});
-  ok(`이동 직후 암전 유지 ${r.at}, 미리보기 일꾼에 ${r.pend}→도착 ${r.prev}, 조금 뒤 걷힘 ${!r.after}, 이동 끝 ${!r.traveling}`,r.at===true&&r.pend&&r.prev&&!r.after&&!r.traveling);
+    while(FADE.classList.contains('on')&&performance.now()-t<12000)await new Promise(r=>setTimeout(r,5));busyAtOff=loadBusy();
+    enterRegion=er;return{at,busyAtOff,after:FADE.classList.contains('on'),traveling:P.traveling}});
+  ok(`이동 직후 암전 유지 ${r.at}, 걷힐 때 남은 일 없음 ${!r.busyAtOff}, 걷힘 ${!r.after}, 이동 끝 ${!r.traveling}`,r.at===true&&!r.busyAtOff&&!r.after&&!r.traveling);
   if(errs.length){console.log('ERRORS');console.log(errs.join('\n'))}await b.close()})();

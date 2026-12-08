@@ -284,16 +284,17 @@ onmessage=e=>{const m=e.data,o=m.o;N=o.N;NH=o.NH;RIV=o.RIV;GT=o.G;const d=PIX[m.
 function pixDone(j,d,ops){if(ops)pixSlicedOps(j.c,d,j.o.gw,j.o.gh,ops,()=>pixDone2(j));else pixSliced(j.c,d,j.fin,()=>pixDone2(j))}   // 2026-12-01: 다 구운 픽셀과 풀포기를 프레임마다 나눠 붙인다 (g_hitch.js)
 // 이미지 데이터: 일꾼이 넘긴 배열을 베끼지 않고 그대로 감싼다
 function pixImg(d,gw,gh,g){if(d instanceof Uint8ClampedArray&&d.length===gw*gh*4)return new ImageData(/** @type {any} */(d),gw,gh);const img=g.createImageData(gw,gh);img.data.set(d);return img}
-function pixDone2(j){j.c.baking=0;
+function pixDone2(j){j.c.baking=0;BAKE_LIVE.delete(j.c);
   for(const k in GROUND){const e=GROUND[k];if(e.src!==j.c)continue;if(k===REG&&ground===e){GROUND[k]=ground=j.c;elevBuildSliced(e)}else delete GROUND[k]}}
 // 놀이 중이면 픽셀 함수 f를 일꾼에게 맡기고, 그동안 c에 줄여 구운 미리보기를 늘려 깐다. 다 되면 fin(d). 맡기지 못하면 false (부른 쪽이 동기로 굽는다)
 function pixLater(f,o,c,fin,deco){if(!playing||window.BAKE_SYNC)return false;if(PIX_ASYNC)bakeDropStale();const w=bakeWorker();if(!w)return false;
   const q=BAKE_PREVIEW,o2={...o,k:(o.k||1)*q,gw:Math.max(1,Math.round(o.gw*q)),gh:Math.max(1,Math.round(o.gh*q))};
   const prev=d=>{const t=document.createElement('canvas');t.width=o2.gw;t.height=o2.gh;const tg=t.getContext('2d');tg.putImageData(pixImg(d,o2.gw,o2.gh,tg),0,0);{const cg=c.getContext('2d');cg.imageSmoothingQuality='high';if('filter' in cg)cg.filter=`blur(${Math.max(1,BAKE_BLUR/q*(o.k||1)).toFixed(1)}px)`;cg.drawImage(t,0,0,o.gw,o.gh);cg.filter='none'}};
   // 2026-12-01: 출입구 이동(암전 중)이면 미리보기도 일꾼에 먼저 맡긴다 (휴대폰에서 암전이 0.2초쯤 덜 멎는다). 높낮이 맵·조각 바닥은 미리보기가 바로 있어야 해서 예전처럼
-  if(PIX_ASYNC&&!ELV&&!(c.sm&&c.sm.chunk)){const pid=++BAKE_N;c.prevPend=1;HITCH_PEND++;BAKE_JOB.set(pid,{f,o:o2,cb:d=>{HITCH_PEND--;c.prevPend=0;prev(d)}});w.postMessage({id:pid,f,o:o2})}
-  else prev(PIXF()[f](o2));
-  const id=++BAKE_N;BAKE_JOB.set(id,{f,o,c,fin});c.baking=1;w.postMessage({id,f,o,deco:deco||null});return true}
+  // 2026-12-08 (동훈님 '저품질 텍스처가 보이는게 별로'): 출입구 이동 중(PIX_ASYNC)이면 로딩 화면이 다 구울 때까지 가리므로 미리보기를 굽지 않는다.
+  // 높낮이 맵·조각 바닥은 미리보기가 바로 있어야 해서(벼랑 그림이 그 위에 지어진다) 예전처럼
+  if(!(PIX_ASYNC&&!ELV&&!(c.sm&&c.sm.chunk)))prev(PIXF()[f](o2));
+  const id=++BAKE_N;BAKE_JOB.set(id,{f,o,c,fin});c.baking=1;BAKE_LIVE.add(c);w.postMessage({id,f,o,deco:deco||null});return true}
 // 큰 지역(성) 바닥: 한 장으로 구우면 휴대폰 메모리가 모자라서, 12×12칸 조각을 화면 가까이에서만 굽고 멀어진 조각은 버린다
 const CHUNK=12,CHUNK_K=.6,CHUNK_KEEP=64;
 const chunkGround=th=>({chunked:1,th,cache:new Map,n:0});

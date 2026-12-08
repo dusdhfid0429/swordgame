@@ -40,7 +40,7 @@ const shot=n=>__dirname+'/shots/'+n+'.png';
   await p.evaluate(()=>{P.x=20.5;P.y=20.5;const t=iso(P.x,P.y);cam.x=t.x;cam.y=t.y});await p.waitForTimeout(800);await p.screenshot({path:shot('stage_outer')});
   await p.evaluate(()=>openNpc(findNpc(REG,n=>n.steward)));await p.waitForTimeout(200);
   ok('외원 총관 창에 임무와 비급',await p.evaluate(()=>{const t=$('wbody').textContent;return t.includes('임무')&&t.includes('고유 무공')}));
-  await p.evaluate(()=>{closePanels();travel(REGION().gates.find(g=>g.to==='hq_hwasan'))});await p.waitForTimeout(1200);
+  await p.evaluate(()=>{closePanels();travel(REGION().gates.find(g=>g.to==='hq_hwasan'))});await p.waitForFunction(()=>!LOAD_ON&&!P.traveling,null,{timeout:15000});await p.waitForTimeout(300);
   const bk=await p.evaluate(()=>{const g=REGION().gates.find(q=>q.to==='hq_hwasan_back');P.gateLock=0;P.x=g.x;P.y=g.y;gateTick();const blocked=REG==='hq_hwasan';P.sect='hwasan';P.gateLock=0;P.x=g.x;P.y=g.y;gateTick(9);return{blocked}});
   await p.waitForTimeout(1200);
   const bk2=await p.evaluate(()=>({reg:REG,elder:npcsHere().some(n=>n.elder==='hwasan')||(REGION().halls||[]).some(h=>/장경각/.test(h.n))}));

@@ -63,17 +63,15 @@ function enterRegion(id,x,y){if(P)runHooks('leaveRegion',{from:REG,to:id});mobs=
   P.reg=id;P.x=x;P.y=y;P.path=null;P.target=null;P.goal=null;P.talk=null;P.gateLock=1;P.gateT=0;P.gateAt=null;P.perch=null;P.z=0;P.leap=null;P.jump=0;P.sj=0;P.roofGoal=null;   // 경공 도중에 문을 지나면 도약은 거기서 끝난다 (지난 맵의 지붕에 내려앉지 않게)
   allies.forEach((a,i)=>{a.x=P.x+(i%2?.8:-.8);a.y=P.y+.6+i*.3;a.path=null;a.tgt=null});
   const t=iso(P.x,P.y);cam.x=t.x;cam.y=t.y-gH(P.x,P.y)-camDY();runHooks('enteredRegion',id)}
-// 암전 걷기: 새 맵의 첫 프레임(건물·바닥 그림을 처음 굽는 무거운 프레임)이 그려진 다음에 걷는다 (2026-12-01 끊김: 걷히는 중에 화면이 멎어 보였다)
-function fadeOff(){let done=false;const off=()=>{if(done)return;done=true;FADE.classList.remove('on')},t0=performance.now();
-  const wait=()=>{if(ground&&ground.prevPend&&performance.now()-t0<1500){requestAnimationFrame(wait);return}requestAnimationFrame(()=>requestAnimationFrame(off))};   // 일꾼이 미리보기를 보낼 때까지 (g_faction pixLater)
-  wait();setTimeout(off,1800)}
+// 암전 걷기: 새 맵이 다 준비될 때까지(바닥 굽기·풀포기·벼랑·계절 겹) 로딩 화면으로 가리고, 그 뒤 첫 무거운 프레임까지 그린 다음 걷는다 (g_loading.js loadWait)
+function fadeOff(){loadWait()}
 function travel(g){
   {const c={g};runHooks('travel',c);g=c.g}
-  if(P.traveling)return;P.traveling=1;FADE.classList.add('on');
+  if(P.traveling)return;P.traveling=1;FADE.classList.add('on');loadShow(g.to,1);
   setTimeout(()=>{
     try{
       PIX_ASYNC=1;try{enterRegion(g.to,g.tx,g.ty)}finally{PIX_ASYNC=0}spawnTick();spawnTick();
-      showBanner(REGION().name,regionAt(Math.floor(P.x),Math.floor(P.y)));log(`${REGION().name}(으)로 왔습니다.${REGION().neutral?' 이곳은 중립지대라 싸움이 없습니다.':''}`,'sys');
+      {const R=REGION(),at=regionAt(Math.floor(P.x),Math.floor(P.y));loadAfter(()=>{if(REGION()!==R)return;showBanner(R.name,at);log(`${R.name}(으)로 왔습니다.${R.neutral?' 이곳은 중립지대라 싸움이 없습니다.':''}`,'sys')})}   // 도착 알림은 로딩 화면이 걷힌 뒤
     }finally{
       // 이동 중 표시를 먼저 내리고 저장한다 (표시가 저장에 남으면 불러온 뒤 다시는 이동하지 못한다)
       fadeOff();P.traveling=0;saveGame(true)}

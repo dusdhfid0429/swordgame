@@ -3,8 +3,9 @@
 // 이 획 긋기가 한 번에 돌면 PC에서 50~70ms, 휴대폰에서 0.2~0.3초 화면이 멎었다 (페이드가 걷힌 뒤 걸어가는 중에).
 // 고침: 그을 획을 먼저 '적어 두기만' 하는 가짜 붓(ctxRec)으로 받아 적고, 프레임마다 HITCH_MS 안에서만 진짜 캔버스에 옮겨 긋는다.
 // 순서·값이 그대로라 다 그은 그림은 한 번에 그린 것과 픽셀까지 같다. 다 그을 때까지는 흐린 미리보기가 그대로 깔려 있다.
-const HITCH_MS=4;   // 한 프레임에 옮겨 긋는 시간 (ms)
+let HITCH_MS=4;   // 한 프레임에 옮겨 긋는 시간 (ms). 로딩 화면이 떠 있는 동안은 더 크게 (g_loading.js)
 let HITCH_PEND=0;   // 나눠 그리거나 일꾼이 굽는 중인 일 수 (시험이 다 끝나기를 기다릴 때 본다)
+const BAKE_LIVE=new Set;   // 다 구워 붙이기 전인 바닥 캔버스 (pixLater에서 넣고 pixDone2에서 뺀다; 로딩 화면이 끝을 기다린다)
 let PIX_ASYNC=0;   // 출입구 이동 중(암전)이라 바닥 미리보기도 일꾼에 맡겨도 된다 (g_region travel)
 const REC_NOW={createLinearGradient:1,createRadialGradient:1,createConicGradient:1,createPattern:1,createImageData:1,measureText:1,getImageData:1,getLineDash:1,isPointInPath:1,isPointInStroke:1,getTransform:1,getContextAttributes:1};
 // 가짜 붓: 값 넣기와 그리기 부르기를 ops에 적는다. 무언가 돌려받는 부르기(그라디언트 만들기 등)는 진짜 붓에 바로 묻는다 (그리지 않는 것들).
@@ -92,7 +93,7 @@ function seaLater(c,k){if(!playing||/** @type {any} */(window).BAKE_SYNC)return 
 // 출입구로 옮길 때 일꾼이 아직 지난 맵 바닥을 굽고 있으면(휴대폰에서 2~3초) 새 맵 미리보기가 그 뒤에 줄을 서서 암전이 길어진다.
 // 그때 남은 일감은 모두 지난 맵 것이라 일꾼을 내리고 새로 띄운다 (지난 맵 바닥은 어차피 버린다: loadRegion이 지금 맵 것만 남긴다)
 function bakeDropStale(){if(!BAKE_W||!BAKE_JOB.size)return;   // 출입구 이동(PIX_ASYNC) 중 새 맵을 굽기 직전에만 부른다: 남은 일감은 모두 지난 맵 것
-  try{BAKE_W.terminate()}catch(e){}for(const j of BAKE_JOB.values()){if(j.c)j.c.baking=0;if(j.cb)HITCH_PEND--}BAKE_JOB.clear();BAKE_W=undefined}
+  try{BAKE_W.terminate()}catch(e){}for(const j of BAKE_JOB.values()){if(j.c){j.c.baking=0;BAKE_LIVE.delete(j.c)}if(j.cb)HITCH_PEND--}BAKE_JOB.clear();BAKE_W=undefined}
 // 일감이 다 끝나면 곧바로 일꾼을 내린다: 일꾼 안의 그림판(OffscreenCanvas)·큰 배열이 렌더러 메모리에 남아 결전장에서 40~70MB 더 들었다 (t145).
 // 다음 맵 이동 때 bakeWorker()가 새로 띄운다 (띄우기는 일꾼 쪽 컴파일이라 화면은 멎지 않는다)
 const BAKE_IDLE=0;let BAKE_IDLE_T=0;
