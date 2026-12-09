@@ -6,14 +6,14 @@
 //  · 같은 갈래 3장이면 세트 특성과 별호 후보 (TCSET). 별호는 인물 창에서 직접 고른다
 //  · 정예·두목·장문인도 경지에 맞춰 적 카드 1~3장을 갖는다 (숫자를 올리는 대신 버릇으로 어렵게)
 //  · 옛 저장(P.tc 없음): 지금 경지까지 지나온 마디만큼 고를 카드가 쌓인 채로 시작한다
-//  · 카드가 나오면 상태 칸이 반짝이고 '카드' 표가 붙는다. 누르면 아래에서 카드가 올라온다 (싸움 중이면 끝난 뒤에)
+//  · 카드가 나오면 상태 칸이 반짝이고 '카드' 표가 붙는다. 싸움이 끝나 조용해지면 화면 가운데에서 카드 연출이 저절로 나온다 (g_tcshow.js, v314). 표를 누르면 연출 없이 바로 펼친다
 // 데이터 data/tcard.json, 테스트 tests/t224_tcard.js
 const TC=GD.TCARD,TCL=GD.TCARDS,TCS=GD.TCSET,TCI={};for(const c of TCL)TCI[c.id]=c;
 const TCG=['몸','내공','무공','성향','양날'];
 function tcAll(){if(!P)return null;if(P.tc)return P.tc;
   const t=P.tc={own:{},got:{},pend:[],opt:null,rr:0,seed:(Math.random()*4294967296)>>>0,wl:[],used:{},hwaR:-1,byh:''};
   const R=typeof realmIdx==='function'?realmIdx():0;   // 옛 저장: 지나온 마디를 쌓아 둔다
-  for(let r=0;r<R;r++){t.pend.push({r,s:1},{r,s:2},{r:r+1,s:3});t.got[r]=7}
+  for(let r=0;r<R;r++){t.pend.push({r,s:1,a:1},{r,s:2,a:1},{r:r+1,s:3,a:1});t.got[r]=7}   // a = 저절로 펼치는 연출을 이미 했다(옛 저장은 표만)
   return t}
 const tcN=id=>{const t=P&&P.tc;return t&&t.own[id]||0};
 const tcHas=id=>tcN(id)>0;
@@ -35,9 +35,8 @@ const tcPill=k=>pillarVal(k);
 function tcProg(r=realmIdx()){if(r>=RANKS.length-1)return null;let m=1;
   for(const{k}of PILLARS){const a=REALM_NEED[k][r],b=REALM_NEED[k][r+1];if(!(b>a))continue;m=Math.min(m,(tcPill(k)-a)/(b-a))}return clamp(m,0,1)}
 const TC_SN=['초입','소성','대성','돌파'];
-function tcPush(r,s){const t=tcAll();t.pend.push({r,s});const n=t.pend.length;
-  log(`${rk(Math.min(RANKS.length-1,s===3?r:r))} ${TC_SN[s]}: 경지 카드를 고를 수 있습니다. 상태 칸의 '카드'를 누르세요.`,'xp');
-  if(!inCombat())showBanner(`${TC_SN[s]} · 경지 카드`,n>1?`고를 카드 ${n}장`:'세 장 중 하나를 고른다');tcBadge(true)}
+function tcPush(r,s){const t=tcAll();t.pend.push({r,s});
+  log(`${rk(Math.min(RANKS.length-1,s===3?r:r))} ${TC_SN[s]}: 경지 카드를 고를 수 있습니다.${inCombat()?' 싸움이 끝나면 카드가 펼쳐집니다.':''}`,'xp');tcBadge(true)}
 function tcCheck(){if(!P||!playing)return;const t=tcAll(),r=realmIdx(),p=tcProg(r);
   if(p!=null){const g=t.got[r]||0;TC.steps.forEach((v,i)=>{const bit=1<<i;if(!(g&bit)&&p>=v-1e-9){t.got[r]=(t.got[r]||0)|bit;tcPush(r,i+1)}})}
   // 천하의 그릇: 벽에 닿을 때마다 화두 하나를 푼 것으로
@@ -79,8 +78,7 @@ function tcPick(id){const t=tcAll(),p=t.pend[0],c=TCI[id];if(!p||!c||!t.opt||!t.
   fx.push({t:'ring',x:P.x,y:P.y,z:P.z||0,life:.8,max:.8,col:TC.rc[c.r]});
   const setN=TCG.filter(g=>tcSetOn(g)&&!setB.includes(g));
   for(const g of setN){const s=TCS[g];log(`세트 특성 [${s.n}] · ${s.d}. 인물 창에서 별호로 삼을 수 있습니다.`,'xp');showBanner(`세트 특성 · ${s.n}`,s.d)}
-  if(!setN.length&&!inCombat())showBanner(`${c.n}`,`${TC.rn[c.r]} · ${c.d}`);
-  tcBadge(true);return true}
+    tcBadge(true);return true}
 function tcReroll(){const t=tcAll();if(!t.pend.length||t.rr>=tcRrMax())return false;t.rr++;t.opt=tcRoll(t.pend[0]);return true}
 
 // ---- 별호 ----
@@ -180,25 +178,7 @@ const tcFoeNames=e=>e&&e.tc?e.tc.map(id=>TCFI[id].n):[];
 function tcBadge(force){const st=document.getElementById('pstat');if(!st)return;let b=document.getElementById('tcb');
   if(!b){b=document.createElement('button');b.setAttribute('type','button');b.id='tcb';b.className='tcb';b.hidden=true;b.addEventListener('click',ev=>{ev.stopPropagation();tcOpen()});st.appendChild(b)}
   const n=P&&P.tc?P.tc.pend.length:0;b.hidden=!n||!playing;if(n)b.textContent=`카드 ${n}`;st.classList.toggle('tc-on',!!n&&playing)}
-let tcSel=null;
-function tcOpen(){if(!P||!playing)return;const t=tcAll();if(!t.pend.length)return;if(inCombat()){log('싸움이 끝난 뒤에 카드를 고를 수 있습니다.','info');return}
-  if(typeof closePanels==='function'&&panel)closePanels();tcSel=null;paused=true;tcPaint()}
-function tcClose(){const el=document.getElementById('tcs');if(el)el.hidden=true;tcSel=null;if(playing&&!panel)paused=false;tcBadge()}
-const tcOpenNow=()=>{const el=document.getElementById('tcs');return!!(el&&!el.hidden)};
-function tcCardHtml(id,sel){const c=TCI[id],n=tcN(id);
-  return `<button type="button" class="tcc r${c.r}${sel?' on':''}" data-tc="pick:${id}" style="--rc:${TC.rc[c.r]}"><small>${TC.rn[c.r]} · ${c.g}</small><b>${esc(c.n)}${n?` <i>${'ⅠⅡⅢ'[n]||''}</i>`:''}</b><span>${esc(c.d)}</span>${tcGroupN(c.g)===TC.set-1?`<em>세트 [${TCS[c.g].n}]까지 한 장</em>`:''}</button>`}
-function tcPaint(){let el=document.getElementById('tcs');
-  if(!el){el=document.createElement('div');el.id='tcs';el.className='tcs';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
-    ((document.getElementById('win')||{}).parentNode||document.body).appendChild(el);
-    el.addEventListener('click',ev=>{const b=/** @type {HTMLButtonElement} */(/** @type {HTMLElement} */(ev.target).closest('[data-tc]'));if(!b||b.disabled)return;const[a,x]=b.dataset.tc.split(':');
-      if(a==='pick'){tcSel=x;tcPaint()}else if(a==='ok'){if(tcSel&&tcPick(tcSel)){tcSel=null;if(P.tc.pend.length)tcPaint();else tcClose()}}
-      else if(a==='rr'){if(tcReroll()){tcSel=null;tcPaint()}}else if(a==='later')tcClose()})}
-  const t=tcAll(),p=tcCur();if(!p){tcClose();return}
-  const rl=tcRrMax()-t.rr;
-  el.innerHTML=`<div class="tch"><b>${rk(p.r)} ${TC_SN[p.s]}</b><small>경지 카드 · ${t.opt.length}장 중 하나${t.pend.length>1?` · 남은 ${t.pend.length}번`:''}</small></div>
-    <div class="tcrow">${t.opt.map(id=>tcCardHtml(id,id===tcSel)).join('')}</div>
-    <div class="tcb2"><button type="button" class="btn" data-tc="later">나중에</button><button type="button" class="btn" data-tc="rr"${rl>0?'':' disabled'}>다시 뽑기 ${rl}</button><button type="button" class="btn pri" data-tc="ok"${tcSel?'':' disabled'}>고르기</button></div>`;
-  el.hidden=false}
+// 카드 고르기 화면(가운데 연출)은 g_tcshow.js
 // 인물 창 칸
 function tcCard(){if(!P)return'';const t=tcAll(),ids=Object.keys(t.own).filter(id=>TCI[id]).sort((a,b)=>TCI[b].r-TCI[a].r||TCG.indexOf(TCI[a].g)-TCG.indexOf(TCI[b].g));
   const total=ids.reduce((a,id)=>a+t.own[id],0),p=tcProg();
@@ -213,7 +193,6 @@ hook('sectAct',c=>{if(c.a!=='tc')return;c.done=true;c.r=true;
   if(c.x==='open'){closePanels();tcOpen();c.r=false;return}
   if(c.x==='byh'){const b=tcByhOf(c.y);if(!b)return;P.tc.byh=P.tc.byh===b?'':b;if(typeof byhCheck==='function'){if(!P.tc.byh)P.byh='';byhCheck(true)}
     log(P.tc.byh?`이제부터 「${b}」(이)라는 별호를 씁니다.`:'세트 별호를 내려놓았습니다.','sys')}});
-hook('panelOpen',()=>{if(tcOpenNow())tcClose()});
 
 // ---- 그림: 발밑 고리의 등급 점·세트 표시·몸 둘레 기운 (r_fighter.js가 heroRing 바로 뒤에 부른다) ----
 function tcDrawFoot(sh){if(!P||!P.tc)return;const t=P.tc,R=READ.ring,rx=R.rx,ry=R.ry;ctx.save();
