@@ -21,8 +21,10 @@ function slotPanel(){const i=SLOT,s=slotInfo(i);
       <div class="center tsmall">${s.hist?'<button class="btn" data-s="hist" type="button">강호사</button>':''}<button class="btn" data-s="reset" type="button" title="이 칸의 세상(세력 구도·봉문·점령)과 강호사를 모두 지우고 1회차부터">처음부터 새로</button><button class="btn" data-s="del" type="button" title="이 칸의 기록을 지워 빈 칸으로">삭제</button></div>`;
   return `<div class="card tcard" id="slotinfo">${body}${btns}</div>`}
 // 메뉴 → 저장 칸 고르기 (v139, 사용자 요청 2026-10-18): 지금 칸에 기록하고, 다른 칸을 이어 할 때 앞 판의 상태가 섞이지 않게 인물·세계를 비운다
+// regStale: 첫 화면으로 나가며 몹을 비웠으니, 다시 시작할 때 같은 맵이라도 새로 연다 (2026-12-09 사용자 "초기 무관에 목인장들이 없어졌어": 무관에서 저장소 선택 → 이어하기면 맵을 안 열어 목인장이 안 섰다)
+let regStale=false;
 function toTitle(){if(!P)return;saveGame(true);closePanels();if(G.duel)G.duel=null;
-  P=null;G=G0();if(typeof pursueClear==='function')pursueClear();allies=[];mobs=[];drops=[];projs=[];eprojs=[];fx=[];texts=[];sched=[];
+  P=null;regStale=true;G=G0();if(typeof pursueClear==='function')pursueClear();allies=[];mobs=[];drops=[];projs=[];eprojs=[];fx=[];texts=[];sched=[];
   for(const b of builds.filter(b=>b.home)){for(let j=b.y;j<b.y+b.h;j++)for(let i=b.x;i<b.x+b.w;i++)objs[j][i]=null}builds=builds.filter(b=>!b.home);
   showTitle()}
 // 메뉴 → 종료 (사용자 2026-10-26): '저장소 선택'은 toTitle, '완전 종료'는 기록하고 앱을 닫는다.
@@ -132,13 +134,13 @@ function renderSkip(){
       <div class="choice">${ACAD_BOB.map(id=>{const b=BOBS[id];return `<button type="button" class="opt" data-s="sbob:${id}" aria-pressed="${CR.bob===id}"><b>${b.n}</b><span>${b.t==='line'?'직선':'간파'} · ${b.d}</span></button>`}).join('')}</div></div>
     <div class="center"><button type="button" class="btn" data-s="skipback">돌아가기</button><button type="button" class="btn pri" data-s="skipstart" style="font-size:18px;padding:8px 26px">8세, 강호에 나서다</button></div>`);
 }
-function beginLife(skip){
+function beginLife(skip){const reborn=!!P;   // 이전 생이 있던 맵 그대로면 다시 연다 (몹을 비우므로, regStale)
   const nm=(CR.name||'').trim()||rname();const heir=CR.heir;
   newLife({name:nm.slice(0,8),side:CR.side,gg:CR.gg,wis:CR.wis,status:CR.status,cls:ACAD_OFF||skip?CR.cls:null,bonusVit:G.bonusVit||0,silver:heir?G.heir.silver:0});
   if(skip&&!ACAD_OFF)acadSkipStart(CR.sim,CR.bob);
   if(heir){P.feats.push(`${G.lives}번째 생의 자식으로 가문을 이었다`)}else{G.house=null;G.storage={mats:{},bag:[]}}
   G.heir=null;G.bonusVit=0;G.bonusParts=null;G.wisCarry=0;G.board=null;
-  allies=[];mobs=[];drops=[];projs=[];eprojs=[];fx=[];texts=[];sched=[];if(typeof pursueClear==='function')pursueClear();
+  allies=[];mobs=[];drops=[];projs=[];eprojs=[];fx=[];texts=[];sched=[];if(reborn)regStale=true;if(typeof pursueClear==='function')pursueClear();
   for(const b of builds.filter(b=>b.home)){for(let j=b.y;j<b.y+b.h;j++)for(let i=b.x;i<b.x+b.w;i++)objs[j][i]=null}builds=builds.filter(b=>!b.home);
   if(G.house&&G.house.built)buildHouse();
   runHooks('lifeBegin');   // v294 윤회록 시작 해금 (g_prog.js)
@@ -156,7 +158,7 @@ function startPlay(fresh){
   // 새로 태어나면 개봉 성내에서, 이어 할 때는 마지막에 있던 곳에서 가장 가까운 성도에서 시작한다 (사용자 결정 2026-10-11)
   // 무관(g_academy.js)을 졸업하기 전에는 새 생도 이어 하기도 무관 본관에서
   const start=acadOn()?acadReg():fresh?'gaebong':nearestCapital(P.reg||'gaebong');
-  if(REG!==start){mobs=[];drops=[];loadRegion(start)}P.reg=start;P.gateLock=0;
+  if(REG!==start||regStale){regStale=false;mobs=[];drops=[];loadRegion(start)}P.reg=start;P.gateLock=0;
   const at=start==='gaebong'?{x:20.5,y:20.5}:arriveAt(start);P.x=at.x;P.y=at.y;const t=iso(P.x,P.y);cam.x=t.x;cam.y=t.y-camDY();spawnTick();spawnTick();
   if(!fresh&&start!=='gaebong')log(`${REGIONS[start].name}에서 다시 길을 나섭니다.`,'sys');saveGame(true);
 }
