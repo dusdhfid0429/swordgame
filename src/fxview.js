@@ -3,6 +3,7 @@
 // 게임 코드를 그대로 싣고, 연무장에 목인장을 세워 둔 채 게임의 이펙트 함수(exec·GL·fx·brkFx 등)를 직접 부른다.
 // 그래서 r_fx.js 나 데이터가 바뀌면 python3 build.py 한 번으로 뷰어도 같이 바뀐다.
 // 아직 없는 함수(다른 브랜치의 경지 돌파 연출 등)는 typeof 로 보고 있을 때만 단추를 낸다.
+TCX.auto=0;   // v314: 뷰어에서는 경지 카드 연출이 저절로 떠서 화면을 가리지 않게
 (()=>{
 const V={el:'',shake:true,zoom:innerWidth<760?1:1.5,speed:1,loop:false,last:null,timer:null,night:false,tier:0,qs:12,cls:'검',art:null,col:'140,205,255',realm:0,sect:'',dum:6,ammo:''};
 const HOME={x:15.5,y:17.5},DUMMY=[[15.5,14.6],[13.4,15.6],[17.6,15.6],[12.6,17.8],[18.4,17.8],[15.5,20.2]];

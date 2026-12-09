@@ -46,13 +46,13 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   const e=await p.evaluate(()=>{const B=mkMob('흑풍채주',P.x+3,P.y);const n=mkMob(Object.keys(MOBS).find(k=>!MOBS[k].boss&&!MOBS[k].elite&&!MOBS[k].villager&&!MOBS[k].passive),P.x+3,P.y+1);
     const r=mobRealm(B);return{bn:(B.tc||[]).length,want:GD.TCARD.foe.boss[r],nn:(n.tc||[]).length,names:tcFoeNames(B).join('·')}});
   ok(`두목 적 카드 ${e.bn}장 (${e.names}, 표 ${e.want}), 졸개 ${e.nn}장`,e.bn===e.want&&e.bn>0&&e.nn===0);
-  // 9) 화면: 상태 칸 '카드' 표 → 아래 카드 창 → 고르기 → 인물 창 칸
-  await p.evaluate(()=>{delete P.tc;P.realm=0;const t=tcAll();for(let i=0;i<9;i++)t.got[i]=7;t.own={iron:1,rage:1,genius:1};t.pend=[{r:2,s:1}];mobs=[];paused=false;tcBadge(true)});await p.waitForTimeout(300);
+  // 9) 화면: 상태 칸 '카드' 표 → 가운데 카드 (연출 없이, v314) → 고르기 → 인물 창 칸
+  await p.evaluate(()=>{delete P.tc;P.realm=0;const t=tcAll();for(let i=0;i<9;i++)t.got[i]=7;t.own={iron:1,rage:1,genius:1};t.pend=[{r:2,s:1,a:1}];mobs=[];paused=false;tcBadge(true)});await p.waitForTimeout(300);
   const ui0=await p.evaluate(()=>{const b=document.getElementById('tcb');return{vis:!!b&&!b.hidden,txt:b&&b.textContent,glow:document.getElementById('pstat').classList.contains('tc-on')}});
   await p.tap('#tcb',{force:true});await p.waitForTimeout(400);
   const ui1=await p.evaluate(()=>({n:document.querySelectorAll('#tcs .tcc').length,open:tcOpenNow(),paused}));
   await p.screenshot({path:require('path').resolve(__dirname,'shots/t224_tcard.png')});
-  await p.tap('#tcs .tcc');await p.tap('#tcs [data-tc="ok"]');await p.waitForTimeout(200);
+  await p.tap('#tcs .tcc');await p.tap('#tcs [data-tc="ok"]');await p.waitForTimeout(1400);
   const ui2=await p.evaluate(()=>({own:Object.values(P.tc.own).reduce((a,b)=>a+b,0),open:tcOpenNow(),pend:P.tc.pend.length,paused}));
   await p.evaluate(()=>{openPanel('char')});const ui3=await p.evaluate(()=>{const t=document.getElementById('tccard');return t?t.textContent.slice(0,80):''});
   ok(`상태 칸 표 '${ui0.txt}' 반짝 ${ui0.glow} → 카드 창 ${ui1.n}장 (멈춤 ${ui1.paused}) → 고르고 닫힘 ${!ui2.open}, 고른 카드 ${ui2.own}장 · 인물 창 '${ui3}'`,ui0.vis&&ui0.glow&&ui1.n===3&&ui1.open&&ui1.paused&&!ui2.open&&ui2.own===4&&ui2.pend===0&&!ui2.paused&&ui3.includes('경지 카드'));
