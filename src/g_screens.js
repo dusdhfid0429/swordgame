@@ -140,7 +140,7 @@ function beginLife(skip){const reborn=!!P;   // 이전 생이 있던 맵 그대�
   if(skip&&!ACAD_OFF)acadSkipStart(CR.sim,CR.bob);
   if(heir){P.feats.push(`${G.lives}번째 생의 자식으로 가문을 이었다`)}else{G.house=null;G.storage={mats:{},bag:[]}}
   G.heir=null;G.bonusVit=0;G.bonusParts=null;G.wisCarry=0;G.board=null;
-  allies=[];mobs=[];drops=[];projs=[];eprojs=[];fx=[];texts=[];sched=[];if(reborn)regStale=true;if(typeof pursueClear==='function')pursueClear();
+  allies=[];mobs=[];drops=[];projs=[];eprojs=[];fx=[];texts=[];sched=[];if(reborn)regStale=true;if(typeof pursueClear==='function'){pursueClear();ledClear()}
   for(const b of builds.filter(b=>b.home)){for(let j=b.y;j<b.y+b.h;j++)for(let i=b.x;i<b.x+b.w;i++)objs[j][i]=null}builds=builds.filter(b=>!b.home);
   if(G.house&&G.house.built)buildHouse();
   runHooks('lifeBegin');   // v294 윤회록 시작 해금 (g_prog.js)

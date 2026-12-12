@@ -27,9 +27,9 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   // 1. 쫓던 결사대가 따라온다
   let r=await p.evaluate(({a,to})=>{go(a);mobs=[];const e=squad(3,777),m=mkMob('산적',P.x+2,P.y);mobs.push(m);window.E=e;window.M=m;return{d:dist(e,P)}},pair);
   await hop(pair.to);
-  r=await p.evaluate(()=>{const before=mobs.includes(E);run(2.5);const e=E;return{before,in:mobs.includes(e),hp:e.hp,d:dist(e,P),m:mobs.includes(M)||pursueAll().includes(M),log:logEl.textContent.includes('뒤쫓아 왔다'),aggro:e.aggro}});
+  r=await p.evaluate(()=>{const before=mobs.includes(E);run(2.5);const e=E;return{before,in:mobs.includes(e),hp:e.hp,d:dist(e,P),m:mobs.includes(M),kept:pursueAll().includes(M),log:logEl.textContent.includes('뒤쫓아 왔다'),aggro:e.aggro}});
   ok(`결사대가 출입구를 따라 넘어온다 (도착 전 ${r.before}, 뒤 ${r.in}, 생명 ${r.hp}, 거리 ${r.d.toFixed(1)}, 알림 ${r.log})`,!r.before&&r.in&&r.hp===777&&r.d<6&&r.log&&r.aggro);
-  ok(`보통 산적은 예전처럼 그 맵에 두고 온다 (남음 ${r.m})`,!r.m);
+  ok(`보통 산적은 따라오지 않고 그 맵에 남는다 (따라옴 ${r.m}, 기록장 ${r.kept})`,!r.m&&r.kept);
   // 2. 멀리 따돌리면 그 맵에 남고, 돌아가면 그대로
   r=await p.evaluate(({a,to})=>{for(const m of mobs)m.hp=0;mobs=[];go(to);const e=squad(22,555);window.qF=e;return{d:dist(e,P)}},pair);
   await hop(pair.a);
@@ -53,15 +53,18 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   r=await p.evaluate(()=>{run(3);const L=mobs.filter(m=>m.remn===sid&&m.hp>0);return{n0:qR.length,n:L.length,same:L.every(m=>qR.includes(m)),hurt:L.every(m=>m.hp<m.maxHp*.5)}});
   ok(`잔당은 그 맵에 다친 채 남는다 (처음 ${r.n0}, 돌아와 ${r.n}, 같은 무리 ${r.same}, 다친 그대로 ${r.hurt})`,r.n0===2&&r.n===2&&r.same&&r.hurt);
   await p.evaluate(()=>{delete G.remn[sid];G.pop[sid]=qPop});
-  // 3c. 두 맵 건너면 잊는다: A(남김) → B → C → B → A 이면 없다
+  // 3c. 기억하는 맵은 최근 LEDGER.maps곳 (동훈님 2026-12-12 '최근 8개 맵 + 기연동굴'): A → B → C → B → A 이면 남아 있고, maps=1이면 잊는다
   const third=await p.evaluate(({to})=>{const R=REGIONS[to],e=R.edges;return [e.s,e.n,e.e].find(k=>k&&k!==window.pairA)||null},{to:pair.to});
   await p.evaluate(a=>{window.pairA=a},pair.a);
   if(third){
-    await p.evaluate(({a})=>{for(const m of mobs)m.hp=0;mobs=[];go(a);const s1=spot(4),e=mkMob('산적',s1.x,s1.y);e.pursue='stay';e.maxHp=1000;e.hp=250;mobs.push(e);window.qA=e},pair);
-    await hop(pair.to);const k1=await p.evaluate(a=>Object.keys(PURSUE_KEEP).includes(a),pair.a);
-    await hop(third);const k2=await p.evaluate(a=>Object.keys(PURSUE_KEEP),pair.a);
-    await hop(pair.to);await hop(pair.a);r=await p.evaluate(()=>mobs.includes(qA));
-    ok(`바로 전 맵만 기억한다 (한 걸음 뒤 ${k1}, 두 걸음 뒤 기억 [${k2}], 돌아가니 남음 ${r})`,k1&&!k2.includes(pair.a)&&!r);
+    for(const m of [8,1]){
+      await p.evaluate(({a,m})=>{LEDGER.maps=m;for(const x of mobs)x.hp=0;mobs=[];go(a);const s1=spot(4),e=mkMob('산적',s1.x,s1.y);e.pursue='stay';e.maxHp=1000;e.hp=250;mobs.push(e);window.qA=e},{a:pair.a,m});
+      await hop(pair.to);const k1=await p.evaluate(a=>Object.keys(PURSUE_KEEP).includes(a),pair.a);
+      await hop(third);const k2=await p.evaluate(a=>Object.keys(PURSUE_KEEP),pair.a);
+      await hop(pair.to);await hop(pair.a);r=await p.evaluate(()=>mobs.includes(qA));
+      if(m===8)ok(`최근 8곳을 기억한다 (한 걸음 뒤 ${k1}, 두 걸음 뒤 기억 ${k2.includes(pair.a)}, 돌아가니 남음 ${r})`,k1&&k2.includes(pair.a)&&r);
+      else ok(`maps=1이면 바로 전 맵만 기억한다 (한 걸음 뒤 ${k1}, 두 걸음 뒤 기억 [${k2}], 돌아가니 남음 ${r})`,k1&&!k2.includes(pair.a)&&!r)}
+    await p.evaluate(()=>{LEDGER.maps=8});
   }else ok('세 번째 맵이 없어 건너뜀',true);
   // 3d. 기연동굴: 수호자까지 모두 남는다. 다친 수호자는 그대로, 쓰러뜨린 수호자는 다시 나오지 않는다
   r=await p.evaluate(()=>{const c=G.gyc&&G.gyc.list.find(c=>!c.done);if(!c)return{skip:1};window.qC=c;regionJump(c.host,20.5,20.5);paused=true;fixP();
