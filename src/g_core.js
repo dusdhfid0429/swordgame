@@ -189,11 +189,11 @@ function nearest(r,from=P,ok){let b=null,bd=r;for(const e of mobs)if(e.hp>0&&!e.
 const BIG_N=64,NEAR_R=24,FAR_R=44;
 function spawnTick(){
   const big=N>BIG_N;if(big&&P)mobs=mobs.filter(m=>m.d.boss||m.kept||m.tomb||m.tombGuard||m.duel||Math.hypot(m.x-P.x,m.y-P.y)<FAR_R);
-  for(const[k,cap0,test,mk]of REGION().spawns||SPAWNS){const cap=typeof facCap==='function'?facCap(k,cap0):cap0,n=mobs.filter(m=>m.kind===k&&m.hp>0&&!m.fixed).length;if(n>=cap)continue;   // facCap: 궁지 몰린 문파는 더 많이 낸다 (g_pop.js v113)
+  for(const[k,cap0,test,mk]of REGION().spawns||SPAWNS){const cap=typeof facCap==='function'?facCap(k,cap0):cap0,n=mobs.filter(m=>m.kind===k&&m.hp>0&&!m.fixed).length+(typeof ledHold==='function'?ledHold(k):0);if(n>=cap)continue;   // ledHold: 맵 기록장이 아직 비워 두는 자리 (g_pursue.js)   // facCap: 궁지 몰린 문파는 더 많이 낸다 (g_pop.js v113)
     if(typeof facSpawn==='function'&&facSpawn(k,cap,test,mk,n))continue;   // 세력 무인: 60%만 먼저 세우고, 죽으면 출입구에서 충원 (g_pop.js)
     for(let t=0;t<30;t++){const x=big?Math.max(1,Math.min(N-2,Math.floor(P.x+(Math.random()*2-1)*NEAR_R))):1+Math.floor(Math.random()*(N-2)),
       y=big?Math.max(1,Math.min(NH-2,Math.floor(P.y+(Math.random()*2-1)*NEAR_R))):1+Math.floor(Math.random()*(NH-2));
-      if(!test(x,y)||!walk(x,y)||!elevSpawnOk(x,y))continue;if(k!=='양민'&&Math.hypot(x+.5-P.x,y+.5-P.y)<8)continue;mobs.push(mk?mk(x+.5,y+.5):mkMob(k,x+.5,y+.5));break}}
+      if(!test(x,y)||!walk(x,y)||!elevSpawnOk(x,y))continue;if(k!=='양민'&&Math.hypot(x+.5-P.x,y+.5-P.y)<8)continue;{const m=mk?mk(x+.5,y+.5):mkMob(k,x+.5,y+.5);if(typeof ledWalk==='function')ledWalk(m,k);mobs.push(m)}break}}   // ledWalk: 풀린 자리는 출입구로 걸어 들어온다
   for(const[k,x,y,t]of REGION().bosses){
     if(mobs.some(m=>m.kind===k))continue;G.bossT[k]=(G.bossT[k]??20)-2;
     if(G.bossT[k]<=0&&Math.hypot(x-P.x,y-P.y)>7){mobs.push(mkMob(k,x,y));G.bossT[k]=t;log(`${k}이(가) 모습을 드러냈다는 소문이 돕니다.`,'dmg')}}
