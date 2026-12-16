@@ -8,7 +8,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   await p.evaluate(()=>localStorage.clear());await p.click('[data-s="new"]');await p.click('[data-s="side:정"]');await p.click('[data-s="cls:검"]');await p.click('[data-s="start"]');await p.waitForFunction(()=>playing);await p.waitForTimeout(300);
   // 1. 초기 인원과 힘
   const t1=await p.evaluate(()=>{update(.1);return{hwasan:sectPop('hwasan'),cheonma:sectPop('cheonma'),n:Object.keys(G.pop).length,pow:G.W.pow,init:STORY.INIT.pow}});
-  ok(`초기 인원 화산파 ${t1.hwasan}, 천마신교 ${t1.cheonma}, 문파 ${t1.n}곳 · 힘 ${JSON.stringify(t1.pow)}`,t1.hwasan===300&&t1.cheonma===400&&t1.n===51&&JSON.stringify(t1.pow)===JSON.stringify(t1.init));
+  ok(`초기 인원 화산파 ${t1.hwasan}, 천마신교 ${t1.cheonma}, 문파 ${t1.n}곳 · 힘 ${JSON.stringify(t1.pow)}`,t1.hwasan===300&&t1.cheonma===400&&t1.n===60&&JSON.stringify(t1.pow)===JSON.stringify(t1.init));
   // 2. 해마다 증가(마교가 더 빨리), 봉문은 더, 점령은 0
   const t2=await p.evaluate(()=>{G.seal.emei={by:'마',y:0};G.occ.hwasan={by:'사',y:0};const a={h:sectPop('hwasan'),e:sectPop('emei'),c:sectPop('cheonma'),s:sectPop('shaolin')};P.age=9;lastYear=8;update(.1);
     const r={h:sectPop('hwasan')-a.h,e:sectPop('emei')-a.e,c:sectPop('cheonma')-a.c,s:sectPop('shaolin')-a.s,ma:G.W.pow.마};G.seal={};G.occ={};return r});

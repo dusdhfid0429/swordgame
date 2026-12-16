@@ -44,8 +44,10 @@ const ART_RANK=GD.ART_RANK||[0,0,1,2,3];
 const artNeedRank=(a,fi)=>{const v=Math.max(ART_RANK[Math.min(artGrade(a.id),ART_RANK.length-1)]||0,a.hi?HI_RANK[fi]||0:0),k=typeof kinPen==='function'?kinPen(a):0;return k?Math.min(v+k,rankTop(artSect(a.id).id)):v};
 const gradeTag=g=>`<small class="${AGR_C[g]}">${AGR[g]}</small>`;
 // buildArts에서 부른다: 문파 무공을 일반 무공과 같은 틀(초식 무늬 풀)로 만든다
-function addSectArts(arts,pool,ults,formName,ultName){
-  for(const late of[false,true])for(const s of Object.values(SECTS))for(const a of s.arts){if(!!a.late!==late)continue;
+// v316 SECT_ADD (사파 소문파 9곳, 2026-12-17): 나중에 더한 문파의 무공은 buildArts 맨 끝에서 따로 만든다(add=true). 다른 무공의 초식 이름이 밀리지 않게
+const SECT_ADD=new Set(GD.SECT_ADD||[]);
+function addSectArts(arts,pool,ults,formName,ultName,add){
+  for(const late of[false,true])for(const s of Object.values(SECTS))for(const a of s.arts){if(!!a.late!==late||SECT_ADD.has(s.id)!==!!add)continue;
     const side=ALLY[s.al].side,k=a.hi?6:a.mid?5:Math.max(3,Math.min(4,FORMN[a.el])),r=rng(31+a.n.charCodeAt(0)*17+a.n.charCodeAt(a.n.length-1)*5+s.i);
     const pick=pickForms(pool[a.cls],r,k);
     // 입문공(START.art, 사용자 2026-10-14 v101)은 문파 등급과 상관없이 하승이다: 가입 때 받는 무공은 늘 제일 낮은 등급이어야 한다
@@ -63,8 +65,8 @@ function addSectArts(arts,pool,ults,formName,ultName){
 // 문파에 원래 있는 같은 병기·같은 등급의 일반 무공은 그 칸에 쓰고, 빈 칸은 사부의 비전 무공을 새로 만든다 (data/sabu.json, g_sabu.js)
 const SABU={};   // v236 마교(천마신교)도 장로원 장로가 인연 사부다 (g_imagok.js). 마교 당 무공은 당 규칙(mgArtBlock)을 따르므로 사부 길에 넣지 않는다
 const sabuOn=s=>!!s&&(s.al==='jeong'||s.al==='sacheon'||s.al==='seoe');
-function addSabuArts(arts,pool,ults,formName,ultName){const D=GD.SABU;if(!D)return;const used=new Set(Object.values(arts).map(a=>a.n));
-  for(const s of Object.values(SECTS)){if(!sabuOn(s)&&s.id!=='cheonma')continue;const r=rng(7717+s.i*131),pk=a=>a[Math.floor(r()*a.length)];
+function addSabuArts(arts,pool,ults,formName,ultName,add){const D=GD.SABU;if(!D)return;const used=new Set(Object.values(arts).map(a=>a.n));
+  for(const s of Object.values(SECTS)){if(!sabuOn(s)&&s.id!=='cheonma'||SECT_ADD.has(s.id)!==!!add)continue;const r=rng(7717+s.i*131),pk=a=>a[Math.floor(r()*a.length)];
     const top=s.tier==='small'?2:3,n=D.n[s.tier]||2,st=START[s.id]||{},cl=[st.w,...s.arts.map(a=>a.cls)].filter((c,i,a)=>c&&a.indexOf(c)===i&&CLS.includes(c));
     for(const c of['검','도','권','창','봉'])if(cl.length<n&&!cl.includes(c))cl.push(c);
     const el=(s.arts[0]||{}).el||'금',hoP=(D.ho[el]||D.ho.금).slice(),title=D.title[s.id]||D.title._,taken=new Set();SABU[s.id]=[];
@@ -80,6 +82,7 @@ function addSabuArts(arts,pool,ults,formName,ultName){const D=GD.SABU;if(!D)retu
         path.push(id)}
       SABU[s.id].push({k,ho,n:`${ho} ${title}`,cls,path,say:D.say[cls]||''})}}
   // v254 종남 세 검관 (data/jongnam.json, g_jongnam.js): 위에서 만든 사부 길을 계통에 맞게 다시 다듬는다. formName·ultName을 부르지 않아 다른 문파 초식 이름이 밀리지 않는다
+  if(add)return;
   const J=GD.JONGNAM,js=J&&SECTS[J.sid];if(js&&SABU[js.id]){const r=rng(7717+js.i*131+5);
     for(const gw of J.gwan){const m=SABU[js.id][gw.k];if(!m)continue;Object.assign(m,{ho:gw.ho,hall:gw.hall,n:`${gw.hall}${gw.title||'주'}`,gd:gw.d});if(m.cls!==gw.cls){m.cls=gw.cls;m.say=D.say[gw.cls]||''}
       const cls=gw.cls,el=(js.arts[0]||{}).el||'금',dd=g=>`${js.n} ${gw.hall}의 ${AGR[g]} 무공 · ${CLASS[cls].n}. ${gw.d}. 그 관주의 제자만 관주에게 직접 받는다.`;

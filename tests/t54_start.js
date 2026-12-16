@@ -12,7 +12,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
       if(!BOBS[st.bob]||BOBS[st.bob].g!==1)bad.push(s.id+' 보법 '+st.bob);if(!GGS[st.gg]||GGS[st.gg].g!==1)bad.push(s.id+' 경공 '+st.gg);if(!SIM['N_'+s.id+'_1'])bad.push(s.id+' 심법');
       const k=startSet(s);if(k.art.id!==a.id||ARTS[k.art.id].grade!==0)bad.push(s.id+' 등급')}
     return{n,bad}});
-  ok(`데이터: 경공 특징 모두 있음, 입문공 세트 ${d.n}문파 (${d.bad.join(', ')||'문제 없음'})`,d.n===51&&!d.bad.length);
+  ok(`데이터: 경공 특징 모두 있음, 입문공 세트 ${d.n}문파 (${d.bad.join(', ')||'문제 없음'})`,d.n===60&&!d.bad.length);
   // 2. 절감: 청풍답월은 내공 25% 덜 든다 (12 → 9). 비거리: 제운종은 15% 더 멀리
   const r2=await p.evaluate(()=>{mobs=[];P.gk.g_cheongpung=1;P.gkcur='g_cheongpung';P.qi=P.maxQi;const q0=P.qi;leap();const a=q0-P.qi,q9=ggQi(1);P.leap=null;P.ggc=null;
     P.gkcur='g_basic';P.qi=P.maxQi;const x0=P.x,y0=P.y;P.fx=0;P.fy=1;leap();const d0=Math.hypot(P.leap.ex-x0,P.leap.ey-y0);P.leap=null;P.ggc=null;
