@@ -62,6 +62,15 @@
   "hyeolrang": {"b": {"n": "낭아보", "t": "flank", "d": "늑대처럼 옆구리를 물고 늘어진다", "tr": ["back", "counter", "after"]}, "g": {"n": "혈랑질주", "d": "굶주린 늑대처럼 내달려 덮친다", "tr": ["spd", "shock", "chain"]}},
   "gwiyeong": {"b": {"n": "귀영보", "t": "flank", "d": "귀신 그림자처럼 사라졌다 등 뒤에 선다", "tr": ["back", "hide", "fail"]}, "g": {"n": "귀영무종", "d": "그림자처럼 자취 없이 사라진다", "tr": ["hide", "inv", "qcost"]}},
   "heukpung": {"b": {"n": "흑풍보", "t": "line", "d": "검은 바람처럼 몰아쳐 지나며 벤다", "tr": ["cut", "after", "slow"]}, "g": {"n": "흑풍질주", "d": "검은 바람처럼 산채를 내달린다", "tr": ["spd", "len", "shock"]}},
+  "cheolsa": {"b": {"n": "철사보", "t": "line", "d": "쇠사슬이 감기듯 곧장 파고들어 붙잡는다", "tr": ["slow", "counter", "cut"]}, "g": {"n": "흑도질주", "d": "뒷골목 지붕을 타고 내달린다", "tr": ["spd", "chain", "qcost"]}},
+  "yeomra": {"b": {"n": "귀문보", "t": "flank", "d": "저승 문을 열듯 사라졌다 목덜미 뒤에 선다", "tr": ["back", "hide", "fail"]}, "g": {"n": "유명신행", "d": "저승길처럼 소리 없이 미끄러진다", "tr": ["hide", "inv", "spd"]}},
+  "baekgol": {"b": {"n": "백골보", "t": "flank", "d": "뼈마디 꺾이듯 기괴하게 돌아 등을 친다", "tr": ["back", "slow", "counter"]}, "g": {"n": "설원귀행", "d": "눈밭을 발자국 없이 건넌다", "tr": ["qcost", "len", "hide"]}},
+  "haeryong": {"b": {"n": "노도참보", "t": "line", "d": "큰 파도처럼 밀고 들어 지나는 자리를 벤다", "tr": ["cut", "slow", "len"]}, "g": {"n": "파랑비약", "d": "뱃전을 차고 파도 위를 건너뛴다", "tr": ["chain", "len", "spd"]}},
+  "eumpung": {"b": {"n": "음풍보", "t": "line", "d": "찬 바람처럼 스쳐 지나며 찌른다", "tr": ["cut", "after", "slow"]}, "g": {"n": "협곡풍행", "d": "골바람을 타고 벼랑을 넘는다", "tr": ["spd", "len", "chain"]}},
+  "yacha": {"b": {"n": "야차보", "t": "flank", "d": "야차처럼 펄쩍 돌아 옆구리를 찍는다", "tr": ["back", "counter", "after"]}, "g": {"n": "운하답수", "d": "운하 배 지붕을 밟고 건너뛴다", "tr": ["chain", "spd", "qcost"]}},
+  "dokryong": {"b": {"n": "독룡출동보", "t": "line", "d": "굴에서 나온 용처럼 창끝을 앞세워 꿰뚫고 지난다", "tr": ["cut", "len", "counter"]}, "g": {"n": "산적질주", "d": "산길을 익숙하게 내달린다", "tr": ["spd", "len", "shock"]}},
+  "bicheon": {"b": {"n": "비천보", "t": "flank", "d": "제비처럼 솟아 돌며 활을 당긴다", "tr": ["back", "hide", "after"]}, "g": {"n": "비천신행", "d": "하늘을 날 듯 멀리 뛴다", "tr": ["len", "spd", "qcost"]}},
+  "geumjeon": {"b": {"n": "추채보", "t": "line", "d": "빚쟁이를 쫓듯 끝까지 따라붙어 내려친다", "tr": ["counter", "slow", "after"]}, "g": {"n": "항구질주", "d": "부두와 골목을 누빈다", "tr": ["spd", "chain", "len"]}},
   "cheonma": {"b": {"n": "천마군림보", "t": "line", "d": "천마가 군림하듯 적을 짓밟고 지나간다", "tr": ["cut", "counter", "slow"]}, "g": {"n": "천마행공", "d": "하늘 마귀처럼 솟아 떨어지며 사방을 친다", "tr": ["len", "shock", "hide"]}},
   "geumgun": {"b": {"n": "금군진보", "t": "line", "d": "어림군 진법대로 버티며 비켜서고 되친다", "tr": ["inv", "counter", "after"]}, "g": {"n": "어림신행", "d": "황궁을 지키는 어림군의 날랜 걸음", "tr": ["spd", "qcost", "chain"]}}
  }

@@ -368,6 +368,28 @@ SAPA_SMALL = {
  # 광풍사: 사막 마적, 모래 마당에 천막, 흙담, 모닥불·깃발·해골
  "gwangpung": lair([{"form": "tentB"}, {"form": "tentB"}, {"form": "tentB"}], pts("fire", (20, 12)) + pts("rag", (14, 5), (26, 5), (13, 12), (27, 12)) + pts("skull", (16, 15), (24, 15)) + pts("logs", (15, 11)),
                    yardG=12, wall="mudw"),
+ # v316 사파 소문파 9곳 (동훈님 2026-12-17)
+ # 철사방: 하북 흑도 방회의 총타, 기와 본채와 판잣집, 병기 걸이·횃불
+ "cheolsa": lair([{"form": "giwa"}, {"form": "shack"}, {"form": "shack"}], pts("rack", (15, 12), (25, 12)) + pts("torch", (18, 8), (23, 8)) + pts("junk", (14, 15), (26, 15)) + pts("well", (20, 13)), wall="pal"),
+ # 염라전: 석림 바위굴 살수 소굴, 해골·찢긴 깃발·바위
+ "yeomra": lair([{"form": "cave"}, {"form": "hut"}, {"form": "hut"}], pts("skull", (16, 13), (24, 13), (20, 15)) + pts("rag", (14, 5), (26, 5)) + pts("grock", (13, 11), (27, 11), (14, 16)) + pts("torch", (18, 8), (23, 8)), yardG=11),
+ # 백골문: 설원 굴, 해골 더미·가죽 걸이·모닥불
+ "baekgol": lair([{"form": "cave"}, {"form": "tentB"}, {"form": "tentB"}], pts("skull", (14, 12), (26, 12), (17, 15), (23, 15), (20, 11)) + pts("hide", (15, 5), (25, 5)) + pts("fire", (20, 13)), yardG=11),
+ # 해룡방: 바닷가 해채, 물가 나루에 배, 망루
+ "haeryong": lair([{"form": "loghall", "txt": 0}, {"form": "shack"}, {"form": "shack"}], pts("boat", (24, 14), (26, 12), (23, 16)) + pts("logs", (14, 13)) + pts("rag", (15, 5)) + pts("fire", (17, 13)),
+                  wall="pal", ground=[[22, 11, 27, 16, 2], [21, 13, 24, 13, 3]], add=[{"k": "bell", "x": 13, "y": 4, "w": 2, "h": 2, "form": "watch"}]),
+ # 음풍곡: 협곡 그늘의 검객채, 통나무집·바위·횃불
+ "eumpung": lair([{"form": "log"}, {"form": "log"}, {"form": "log"}], pts("grock", (13, 12), (27, 12), (15, 16), (25, 16)) + pts("rack", (17, 13), (23, 13)) + pts("torch", (18, 8), (23, 8)), yardG=7),
+ # 야차방: 운하 뒷거리 총타, 기와 본채·판잣집, 잡동사니·횃불
+ "yacha": lair([{"form": "giwa"}, {"form": "shack"}, {"form": "shack"}], pts("junk", (14, 13), (26, 13), (17, 16)) + pts("rack", (24, 16)) + pts("torch", (18, 8), (23, 8), (15, 11), (25, 11)), wall="pal"),
+ # 독룡채: 황산 숲속 산채, 통나무 전각·망루·창 걸이·모닥불
+ "dokryong": lair([{"form": "loghall", "txt": 0}, {"form": "log"}, {"form": "log"}], pts("rack", (15, 12), (25, 12)) + pts("fire", (20, 13)) + pts("logs", (14, 15), (26, 15)) + pts("rag", (15, 5), (25, 5)),
+                  yardG=7, wall="pal", add=[{"k": "bell", "x": 13, "y": 4, "w": 2, "h": 2, "form": "watch"}]),
+ # 비천문: 산중 사문, 망루 둘·과녁 대신 창 걸이·횃불
+ "bicheon": lair([{"form": "log"}, {"form": "hut"}, {"form": "hut"}], pts("rack", (16, 12), (24, 12)) + pts("torch", (18, 8), (23, 8)) + pts("rag", (14, 5), (26, 5)) + pts("logs", (20, 15)),
+                 add=[{"k": "bell", "x": 13, "y": 4, "w": 2, "h": 2, "form": "watch"}, {"k": "bell", "x": 26, "y": 4, "w": 2, "h": 2, "form": "watch"}]),
+ # 금전방: 항구 전장, 기와 본채 둘, 우물·궤짝 더미
+ "geumjeon": lair([{"form": "giwa"}, {"form": "giwa"}, {"form": "shack"}], pts("junk", (14, 14), (16, 15), (24, 15), (26, 14)) + pts("well", (20, 13)) + pts("torch", (18, 8), (23, 8)), wall="pal"),
 }
 for k, v in SAPA_SMALL.items():
     L[k] = v

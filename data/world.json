@@ -1294,7 +1294,8 @@
    "sects": [
     "paeng",
     "eon",
-    "geumgun"
+    "geumgun",
+    "cheolsa"
    ],
    "d": "북경을 품은 메마른 북방의 들"
   },
@@ -1311,7 +1312,8 @@
     "ak",
     "taesan",
     "yangga",
-    "jeonjin"
+    "jeonjin",
+    "geumjeon"
    ],
    "d": "태산과 동쪽 바다"
   },
@@ -1339,7 +1341,8 @@
    ],
    "sects": [
     "namgung",
-    "danri"
+    "danri",
+    "dokryong"
    ],
    "d": "황산의 기암과 소나무"
   },
@@ -1382,7 +1385,8 @@
     650
    ],
    "sects": [
-    "kunlun"
+    "kunlun",
+    "baekgol"
    ],
    "d": "청해호와 곤륜의 설산 고원"
   },
@@ -1399,7 +1403,8 @@
     "cheongseong",
     "dang",
     "ungga",
-    "seolsan"
+    "seolsan",
+    "eumpung"
    ],
    "d": "숲이 짙은 천부지국. 아미산·청성산"
   },
@@ -1468,7 +1473,9 @@
     1140,
     1125
    ],
-   "sects": [],
+   "sects": [
+    "yeomra"
+   ],
    "d": "봉우리가 숲처럼 솟은 남방의 카르스트"
   },
   "guangdong": {
@@ -1536,7 +1543,8 @@
     790
    ],
    "sects": [
-    "mosan"
+    "mosan",
+    "yacha"
    ],
    "d": "운하와 물길의 고장, 모산"
   },
@@ -1551,7 +1559,8 @@
    "sects": [
     "sanggwan",
     "danmok",
-    "bota"
+    "bota",
+    "bicheon"
    ],
    "d": "항주 서호와 동해의 보타산"
   },
@@ -1564,7 +1573,8 @@
     1275
    ],
    "sects": [
-    "haenam"
+    "haenam",
+    "haeryong"
    ],
    "d": "남쪽 바다 끝의 섬"
   },
@@ -2674,6 +2684,33 @@
   },
   "heukpung": {
    "roof": "brown"
+  },
+  "cheolsa": {
+   "roof": "brown"
+  },
+  "yeomra": {
+   "roof": "brown"
+  },
+  "baekgol": {
+   "roof": "brown"
+  },
+  "haeryong": {
+   "roof": "brown"
+  },
+  "eumpung": {
+   "roof": "brown"
+  },
+  "yacha": {
+   "roof": "brown"
+  },
+  "dokryong": {
+   "roof": "brown"
+  },
+  "bicheon": {
+   "roof": "brown"
+  },
+  "geumjeon": {
+   "roof": "red"
   },
   "hyeolrang": {
    "roof": "brown"
