@@ -11,7 +11,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
     const q=P.quests.find(q=>q.war===1),raid=mobs.filter(m=>m.raid);
     return{war:G.war&&G.war.plan.n,round:G.war.round,q:q&&q.n,mob:q&&q.mob,raid:raid.length,raidFac:[...new Set(raid.map(m=>m.d.fac))],foeSa:facFoe('사','정'),foeMa:facFoe('마','정'),peace:raid.some(m=>peaceful(m)),me:mySide()}});
   ok(`26세 발발: ${t1.war}, 제${t1.round}차 임무 [${t1.q}] 대상 ${t1.mob}`,t1.war==='정파·사파 대 마교'&&t1.round===1&&t1.q==='제1차 결전: 적 세력 격파'&&t1.mob.join()==='마교도,마교 고수'&&t1.me===0);
-  ok(`습격 ${t1.raid}명(${t1.raidFac}), 전쟁 중 사파는 아군(적 ${t1.foeSa}) 마교는 적(${t1.foeMa})`,t1.raid===5&&t1.raidFac.join()==='마'&&t1.foeSa===false&&t1.foeMa===true&&!t1.peace);
+  ok(`습격은 플레이어 자리에 오지 않는다 ${t1.raid}명 (v317, 결전장에서 싸운다), 전쟁 중 사파는 아군(적 ${t1.foeSa}) 마교는 적(${t1.foeMa})`,t1.raid===0&&t1.foeSa===false&&t1.foeMa===true&&!t1.peace);
   // 2. 임무를 끝내 보고 → 공(+25). 해가 바뀌면 1차 승패, 2차 시작. 세 차례 뒤 끝
   const t2=await p.evaluate(()=>{const q=P.quests.find(q=>q.war===1);q.have=q.cnt;closePanels();openPanel('story');const btn=document.querySelector('[data-act^="qdone:"]');act(btn.dataset.act);const done=G.war.cur.done;
     setPow('정',80);setPow('사',60);setPow('마',30);P.age=27;lastYear=26;update(.1);const r1=G.war.rounds[0];const q2=P.quests.find(q=>q.war===2);

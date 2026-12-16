@@ -8,13 +8,11 @@ const evAt=id=>EV_AT[id]||(id&&id.startsWith('b2_')?S2.AT:null);   // v153: 2막
 function evNpcOk(rule,n){if(!rule||!n)return false;for(const k in rule){const v=rule[k];
   if(k==='id'){if(n.id!==v)return false}else if(k==='hqFac'){if(!n.hq||!SECTS[n.hq]||alFac(SECTS[n.hq].al)!==v)return false}
   else if(k==='maeng'){if(n.maeng!==v)return false}else if(k==='role'){if(n.role!==v)return false}else if(k==='emperor'){if(!n.emperor)return false}else if(n[k]!==v)return false}return true}
-const evAtNpc=n=>{const s=P&&PS();if(!s||!s.open)return null;const e=evOf(s.open),a=evAt(s.open);return e&&a&&a.at.some(r=>evNpcOk(r,n))?e:null};
-hook('npcDlg',c=>{const e=evAtNpc(c.n);if(!e)return;const base=c.html??pNpcBase(c.n);c.html=`<p class="note">"${e.n} 이야기를 들었소? 강호가 술렁이오."</p>`+evCard(e)+base});
-{const oe=openEvent;openEvent=function(e){oe(e);const a=evAt(e.id);if(a&&a.where)log(`${a.where}에게서 이야기를 들을 수 있다. 정세 창(N)에서도 고른다.`,'info')}}
-{const ec=evCard;evCard=function(e){let h=ec(e);const a=evAt(e.id);if(a&&a.where&&evState(e)==='open')h=h.replace('<div class="list">',`<p class="note">장소: ${a.where}</p><div class="list">`);return h}}
+// v317: 사건 카드는 부른 사람 대화에만 붙는다(g_sflow.js). 아무 인물에게서나 고르던 카드와 '장소' 줄은 없앴다
 // ---- 사건 전용 적 ----
 const kindFac=k=>Object.keys(FAC_KIND).find(f=>FAC_KIND[f].includes(k));
-function evFoes(e,q){if(!P||!playing||!REGION()||G.duel||/^in_/.test(REG)||P.jail)return 0;q=q||P.quests.find(x=>x.story===e.id);if(!q||q.have>=q.cnt)return 0;
+function evFoes(e,q){if(!P||!playing||!REGION()||G.duel||/^in_/.test(REG)||P.jail)return 0;q=q||P.quests.find(x=>x.story===e.id);if(!q||q.have>=q.cnt)return 0;if(q.reg&&REG!==q.reg)return 0;   // v317: 사건 적은 그 현장에서만 (플레이어가 있는 아무 데서나 나오지 않는다)
+  
   if(mobs.some(m=>m.story===e.id&&m.hp>0))return 0;const a=evAt(e.id)||{},want=Math.min(6,q.cnt-q.have+1);let made=0;
   for(let t=0;t<80&&made<want;t++){const an=Math.random()*Math.PI*2,r=7+Math.random()*3,x=P.x+Math.cos(an)*r,y=P.y+Math.sin(an)*r;if(!walkAt(x,y))continue;
     const k=q.mob[made%q.mob.length],f=kindFac(k);let m;

@@ -10,7 +10,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   const d=await p.evaluate(()=>{const o={n:STORY.EV.length,pov:0,fac:0,neutral:0};for(const e of STORY.EV){if(e.pov&&['정','사','마','관'].every(f=>e.pov[f]))o.pov++;if(['정','사','마','관'].every(f=>e.ch.filter(c=>c.fac===f).length===1))o.fac++;if(e.ch.some(c=>!c.fac))o.neutral++}o.unify=STORY.UNIFY&&STORY.UNIFY.pow;return o});
   ok(`사건 ${d.n}개: 네 관점 ${d.pov} · 세력 전용 선택 ${d.fac} · 중립 선택 ${d.neutral} · UNIFY.pow ${d.unify}`,d.n===10&&d.pov===10&&d.fac===10&&d.neutral===10&&d.unify===70);
   // 2. 정파로 ev1 열림: 카드에 정파의 눈과 정파·중립 선택만, 사파 선택은 숨고 고를 수도 없다
-  const c=await p.evaluate(()=>{P.age=20;update(.1);closePanels();openPanel('story');const h=document.getElementById('win').innerHTML;const e=STORY.EV[0];const si=e.ch.findIndex(c=>c.fac==='사'),ji=e.ch.findIndex(c=>c.fac==='정');
+  const c=await p.evaluate(()=>{P.age=20;update(.1);closePanels();sflOf(evOf('ev1')).st='choose';openPanel('story');const h=document.getElementById('win').innerHTML;const e=STORY.EV[0];const si=e.ch.findIndex(c=>c.fac==='사'),ji=e.ch.findIndex(c=>c.fac==='정');
     const o={open:P.story.open,pov:h.includes('정파의 눈'),jeong:h.includes(`spick:ev1:${ji}`),sa:h.includes(`spick:ev1:${si}`),neutral:h.includes(`spick:ev1:${e.ch.length-1}`),card:h.includes('천하통일'),line:h.includes(STORY.UNIFY.lines.정.slice(0,10))};
     o.saPick=pickChoice(e,si,false);o.after=P.story.pick.ev1;o.jPick=pickChoice(e,ji,false);o.picked=P.story.pick.ev1;return o});
   ok(`ev1 열림(${c.open}) 정파의 눈 ${c.pov} · 정파 ${c.jeong} 중립 ${c.neutral} 사파 ${c.sa} · 사파 길 고르기 ${c.saPick}(${c.after}) 정파 길 ${c.jPick}(${c.picked}) · 천하통일 카드 ${c.card} 노선 ${c.line}`,

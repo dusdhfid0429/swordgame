@@ -16,21 +16,23 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   ok(`N 키 → '${t1.title}', 성장 구간(${t1.age.toFixed(1)}세) 사건 없음`,t1.panel==='story'&&t1.title==='강호 정세'&&t1.body.includes('삼파전')&&t1.open===null);
   // 3. 20세가 되면 첫 사건이 열린다. 정파에겐 정파의 길과 중립 선택만 보인다 (v114)
   // v149 (사용자): 사건이 터지면 창을 띄우지 않고 화면에 크게 알린다(터치 통과). 왼쪽 임무 줄 맨 위에 남은 시간, 누르면 정세창
-  const t2a=await p.evaluate(()=>{closePanels();P.age=20;lastYear=19;update(.1);questTrack();const b=$('sban'),row=document.querySelector('#qtrack [data-story]');
-    return{panel,ban:b.classList.contains('on')&&b.textContent.includes('혈교의 그림자'),pe:getComputedStyle(b).pointerEvents,row:row&&row.textContent,first:$('qtrack').querySelector('div')===row}});
-  ok(`20세: 창 안 뜸 (${t2a.panel}), 화면 연출 ${t2a.ban} (터치 ${t2a.pe}), 임무 줄 맨 위 "${t2a.row}"`,t2a.panel===null&&t2a.ban&&t2a.pe==='none'&&/흘러가기까지 \d+분 \d+초/.test(t2a.row||'')&&t2a.first);
+  // v317 (사용자): 사건은 그 자리에서 터지지 않고 서신이 온다. 임무 줄은 '누구에게 가라'
+  const t2a=await p.evaluate(()=>{closePanels();P.age=20;lastYear=19;update(.1);questTrack();const b=$('banner'),row=document.querySelector('#qtrack [data-story]');
+    return{panel,ban:b.textContent.includes('서신')&&b.textContent.includes('혈교의 그림자'),row:row&&row.textContent,first:$('qtrack').querySelector('div')===row}});
+  ok(`20세: 창 안 뜸 (${t2a.panel}), 서신 알림 ${t2a.ban}, 임무 줄 맨 위 "${t2a.row}"`,t2a.panel===null&&t2a.ban&&/에게 가서 듣는다/.test(t2a.row||'')&&/흘러가기까지 \d+분 \d+초/.test(t2a.row||'')&&t2a.first);
   await p.click('#qtrack [data-story]');await p.waitForTimeout(150);
-  const t2=await p.evaluate(()=>({open:P.story.open,panel,btns:[...document.querySelectorAll('[data-act^="spick:"]')].map(b=>b.disabled),log:$('log').textContent}));
-  ok(`정세 줄 누르면 정세창 (${t2.panel}): ${t2.open} 열림, 선택 잠김 ${JSON.stringify(t2.btns)}`,t2.open==='ev1'&&t2.panel==='story'&&t2.btns.length===2&&t2.btns[0]===false&&t2.btns[1]===false&&t2.log.includes('혈교의 그림자'));
+  const t2=await p.evaluate(()=>{const o={open:P.story.open,panel,wait:[...document.querySelectorAll('[data-act^="spick:"]')].length,log:$('log').textContent};sflOf(evOf('ev1')).st='choose';closePanels();openPanel('story');o.btns=[...document.querySelectorAll('[data-act^="spick:"]')].map(b=>b.disabled);return o});
+  ok(`정세 줄 누르면 정세창 (${t2.panel}): ${t2.open} 열림, 현장 전엔 고르기 단추 ${t2.wait}, 갈림길에선 ${JSON.stringify(t2.btns)}`,t2.open==='ev1'&&t2.panel==='story'&&t2.wait===0&&t2.btns.length===2&&t2.btns[0]===false&&t2.btns[1]===false&&t2.log.includes('혈교의 그림자'));
   // 4. 임무 선택: 임무가 들어오고, 적을 잡아 정세 창에서 보고하면 끝맺음 효과
-  const t3=await p.evaluate(()=>{act('spick:ev1:0');const q=P.quests.find(q=>q.story==='ev1');const pw=G.W.pow.정;q.have=q.cnt;closePanels();openPanel('story');const btn=document.querySelector('[data-act^="qdone:"]');const good=P.good;act(btn.dataset.act);
-    return{pick:P.story.pick.ev1,q:!!q,open:P.story.open,btn:!!btn&&!btn.disabled,done:P.story.done.ev1,pw0:pw,pw1:G.W.pow.정,good:P.good-good,left:P.quests.some(q=>q.story==='ev1')}});
+  const t3=await p.evaluate(()=>{act('spick:ev1:0');const q=P.quests.find(q=>q.story==='ev1');const pw=G.W.pow.정;q.have=q.cnt;closePanels();openPanel('story');const no=!document.querySelector('[data-act^="qdone:"]');const f=sflOf(evOf('ev1'));
+    const l=sflLoc(f.c.reg,n=>sflIsCaller(f.c,n));openNpc(l.n);const btn=document.querySelector('[data-act^="qdone:"]');const good=P.good;act(btn.dataset.act);
+    return{pick:P.story.pick.ev1,q:!!q&&no,open:P.story.open,btn:!!btn&&!btn.disabled,done:P.story.done.ev1,pw0:pw,pw1:G.W.pow.정,good:P.good-good,left:P.quests.some(q=>q.story==='ev1')}});
   ok(`토벌 선택 → 임무, 보고 → 정파 힘 ${t3.pw0}→${t3.pw1}, 선업 +${t3.good}`,t3.pick===0&&t3.q&&t3.open===null&&t3.btn&&t3.done===true&&t3.pw1===t3.pw0+3&&t3.good===6+4&&!t3.left);
   // 5. 미루면 다음 사건이 올 때 기본 선택으로 흘러간다. 즉시 효과 선택(세력 관계)도 적용
   const t4=await p.evaluate(()=>{closePanels();P.age=20.5;update(.1);const o1=P.story.open;const r0=G.W.rel.사마;P.age=21;update(.1);return{o1,pick2:P.story.pick.ev2,o2:P.story.open,r1:G.W.rel.사마-r0}});
   ok(`ev2 열림(${t4.o1}) → 미루면 기본 선택(${t4.pick2}, 사마 ${t4.r1}) 뒤 ev3 열림(${t4.o2})`,t4.o1==='ev2'&&t4.pick2===4&&t4.r1===-10&&t4.o2==='ev3');
   // 6. 봉문: 사건 4 기본 선택이 정파 대문파 하나를 닫고, 가입이 막힌다
-  const t5=await p.evaluate(()=>{closePanels();for(const id of['ev3','ev4'])if(P.story.open!==id){P.age=STORY.EV.find(e=>e.id===id).age;update(.1)}act('spick:ev4:4');const id=Object.keys(G.seal)[0];const s=SECTS[id];P.age=21.6;P.fame=200;return{id,tier:s&&s.tier,fac:s&&alFac(s.al),block:joinBlock(s),ok3:P.story.pick.ev3}});
+  const t5=await p.evaluate(()=>{closePanels();for(const id of['ev3','ev4'])if(P.story.open!==id){P.age=STORY.EV.find(e=>e.id===id).age;update(.1)}sflOf(evOf('ev4')).st='choose';act('spick:ev4:4');const id=Object.keys(G.seal)[0];const s=SECTS[id];P.age=21.6;P.fame=200;return{id,tier:s&&s.tier,fac:s&&alFac(s.al),block:joinBlock(s),ok3:P.story.pick.ev3}});
   ok(`봉문: ${t5.id} (${t5.tier}·${t5.fac}) → 가입 거절 "${t5.block}"`,t5.tier==='big'&&t5.fac==='정'&&/봉문/.test(t5.block));
   // 7. 구도 규칙: 정사 +20 & 마교 45 → 정사연합, 관군 합류, 마교 탈락
   const t6=await p.evaluate(()=>{G.W.rel.정사=25;setPow('마',50);const a=warPlan();G.W.rel.정관=40;const b=warPlan();setPow('마',10);const c=warPlan();G.W.rel.정사=-30;G.W.rel.사마=30;setPow('마',50);const d=warPlan();G.W=JSON.parse(JSON.stringify(STORY.INIT));popReset();return{a:a.n,b:b.n,bs:JSON.stringify(b.sides),c:c.n,d:d.n}});
