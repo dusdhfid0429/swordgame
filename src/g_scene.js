@@ -54,7 +54,7 @@ hook('tick',()=>{if(!P||!playing||time-vsAt<VS.gap||mdg)return;for(const e of mo
 // ---- 4 마당 사건 ----
 let mdg=null;   // {ev,lines,i,t,mobs}
 function mdgSafe(){return P&&playing&&!paused&&$('win').hidden&&!G.duel&&!(typeof acadOn==='function'&&acadOn())&&!P.perch&&!P.leap&&P.hp>P.maxHp*.3&&!mobs.some(m=>m.hp>0&&!m.scene&&m.aggro&&dist(m,P)<MADANG.safe)}
-hook('evOpen',e=>{if(MADANG.ev[e.id]&&P){P.mdgQ=e.id}});
+// v317: 마당 장면은 사건이 열릴 때가 아니라 현장에 닿아 살핀 뒤에 펼쳐진다 (g_sflow.js sflClue)
 function mdgKind(k){const pf=pfac();if(k==='own')return FACKIND[pf]||'정파 무인';if(k==='foe'){const f=(FAC_FOE[pf]||['사'])[0];return FACKIND[f]||'사파 무인'}return MOBS[k]?k:'양민'}
 function mdgSpot(a,r){for(let t=0;t<6;t++){const rr=r+t*.4,x=P.x+Math.cos(a)*rr,y=P.y+Math.sin(a)*rr*.85;if(walkAt(x,y))return{x,y}}return{x:P.x+Math.cos(a)*r,y:P.y+Math.sin(a)*r}}
 function mdgStart(id){const S=MADANG.ev[id];if(!S||mdg)return false;P.mdgQ=null;const list=[];

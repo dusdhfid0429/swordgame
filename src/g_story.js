@@ -23,6 +23,8 @@ const myFac=()=>pfac();
 // ---- 조건 문법: "pow.정>=50" "fac in:정,관" "side==사|evil>=5"(| 는 또는). 줄 여러 개는 모두 맞아야 한다 ----
 function condVal(k){const w=wld(),s=PS();
   if(k.startsWith('pow.'))return w.pow[k.slice(4)]??0;if(k.startsWith('rel.'))return w.rel[k.slice(4)]??0;if(k.startsWith('pick.'))return s.pick[k.slice(5)]??-9;if(k.startsWith('flag.'))return s.flag[k.slice(5)]?1:0;
+  if(k==='won'){const l=G.wars&&G.wars.filter(w=>w.won&&w.won.length).pop();return l?l.won[0]:'없음'}   // v317 지난 대전 승자 (정세 흐름 g_sflow.js)
+  if(k.startsWith('occ.')||k.startsWith('seal.')){const[t,f]=k.split('.'),o=t==='occ'?G.occ:G.seal;return Object.keys(o||{}).filter(id=>SECTS[id]&&alFac(SECTS[id].al)===f).length}
   switch(k){case'fame':return P.fame;case'good':return P.good;case'evil':return P.evil;case'karma':return P.good-P.evil;case'realm':return realmIdx();case'age':return Math.floor(P.age);case'side':return P.side;case'fac':return myFac();case'sect':return P.sect||'';case'lives':return G.lives;case'silver':return P.silver}
   return 0}
 function condOne(c){const m=c.match(/^([\w.가-힣]+)\s*(>=|<=|==|!=|in:)\s*(.*)$/);if(!m)return true;const v=condVal(m[1]),r=m[3].trim();
@@ -68,11 +70,12 @@ function storyDueIn(yrs){const s=PS(),a=realAge();if(!s||s.flag.warDone)return n
 const evOf=id=>SEV.find(e=>e.id===id)||act2Find(id);
 function evState(e){const s=PS();return s.pick[e.id]!=null?'done':s.open===e.id?'open':'wait'}
 // v149 (사용자): 사건이 터지면 창을 띄우지 않고 화면에 크게 알린다. 정세 줄(맨 위)을 누르거나 N으로 정세창을 연다
-function openEvent(e){const s=PS();s.open=e.id;storyBanner(e.n,'강호의 사건 · 왼쪽 정세 줄을 누르거나 N으로 정세창에서 고른다','강호의 사건');log(`[사건] ${e.n}: ${e.t}`,'sys');feat(`${e.n}을(를) 마주했다`);runHooks('evOpen',e);   // v224 마당 사건 (g_scene.js)
+// v317 (사용자): 사건은 그 자리에서 터지지 않는다. 서신이 오고, 부른 사람에게 가서 맡고, 현장에서 고른다 (g_sflow.js)
+function openEvent(e){const s=PS();s.open=e.id;sflStart(e);feat(`${e.n}을(를) 마주했다`);runHooks('evOpen',e);   // v224 마당 사건 (g_scene.js)
   if(panel==='story'&&!$('win').hidden)renderOpen()}
 // 정세 줄: 고를 사건(다음 사건이 열리면 저절로 흘러간다)과 정세 임무. left = 남은 초 (나이 → 1년 YEAR_SEC초)
 function storyRows(){if(!P||!P.story)return[];const s=PS(),out=[],sec=a=>(a-realAge())*YEAR_SEC;
-  if(s.open){const ev=curEv(),e=evOf(s.open),i=ev.indexOf(e),nx=ev.slice(i+1).find(o=>s.pick[o.id]==null),due=nx?nx.age:warAge();out.push({n:`사건 · ${e.n}`,prog:'선택 대기',left:sec(due),lbl:'흘러가기까지'})}
+  if(s.open){const ev=curEv(),e=evOf(s.open),i=ev.indexOf(e),nx=ev.slice(i+1).find(o=>s.pick[o.id]==null),due=nx?nx.age:warAge(),st=sflStep(e);out.push({n:`사건 · ${e.n}`,prog:st?st.t:'선택 대기',left:sec(due),lbl:'흘러가기까지'})}
   for(const q of P.quests||[]){if(!q.story&&!q.war&&!q.sq)continue;const p=questProg(q);
     const left=q.war?sec(Math.floor(realAge())+1):q.story&&realAge()<warAge()?sec(warAge()):null,lbl=q.war?'이번 결전 끝까지':warLbl()+'까지';out.push({q,n:q.n,prog:`${p.have}/${q.cnt}`,done:p.done,left,lbl})}
   return out}
@@ -80,8 +83,9 @@ function pickChoice(e,i,auto){const s=PS(),ch=e.ch[i];if(!ch||s.pick[e.id]!=null
   s.pick[e.id]=i;if(s.open===e.id)s.open=null;
   log(auto?`[${e.n}] 손쓰지 못한 채 흘러갔다: ${ch.n}`:`[${e.n}] ${ch.n}`,auto?'info':'xp');
   applyFx(ch.fx,e.n);
-  if(ch.quest){const q={...ch.quest,mob:ch.quest.mob||act2Kinds(ch.quest.foe),kind:'kill',have:0,story:e.id,ci:i,key:'story:'+e.id};P.quests.push(q);log(`임무 [${q.n}]을(를) 맡았습니다. 끝내면 정세 창에서 보고한다.`,'sys')}
+  if(ch.quest){const q={...ch.quest,mob:ch.quest.mob||act2Kinds(ch.quest.foe),kind:'kill',have:0,story:e.id,ci:i,key:'story:'+e.id};P.quests.push(q);if(!auto)log(`임무 [${q.n}]을(를) 맡았습니다.`,'sys')}
   else s.done[e.id]=true;
+  sflPicked(e,i,auto);   // v317 갈래 임무의 현장·보고 (g_sflow.js)
   if(e.id===lastEv().id)warStart();
   return true}
 hook('questDone',q=>{if(!q.story)return;const e=evOf(q.story),ch=e&&e.ch[q.ci];if(!ch)return;PS().done[e.id]=true;applyFx(ch.done,e.n);feat(`${e.n}: ${ch.n}`)});
@@ -109,10 +113,10 @@ function storyCard(){const w=wld(),plan=warPlan();return `<div class="card"><h4>
 function evCard(e){const s=PS(),st=evState(e),pk=s.pick[e.id],past=pastPicks(e);
   if(st==='wait')return `<div class="card dim"><div class="row2"><h4>${e.n}</h4><span class="tag">${Number.isInteger(e.age)?e.age+'세':Math.floor(e.age)+'세 하반기'}</span></div><p class="note">아직 오지 않았다.</p></div>`;
   if(st==='done'){const ch=e.ch[pk],q=P.quests.find(q=>q.story===e.id),qi=P.quests.indexOf(q);
-    return `<div class="card"><div class="row2"><h4>${e.n}</h4><span class="tag">${pk<0?'지나감':ch.n}</span></div>${q?`<p>임무 [${esc(q.n)}] ${q.have}/${q.cnt}${q.have>=q.cnt?' <span class="good">완료</span>':''}</p><div class="ib">${B('qdone:'+qi,'보고하기',{pri:q.have>=q.cnt,d:q.have<q.cnt})}</div>`:pk>=0&&!s.done[e.id]?'<p class="note">임무를 포기해 끝맺지 못했다.</p>':''}</div>`}
+    return `<div class="card"><div class="row2"><h4>${e.n}</h4><span class="tag">${pk<0?'지나감':ch.n}</span></div>${q?`<p>임무 [${esc(q.n)}] ${q.have}/${q.cnt}${q.have>=q.cnt?' <span class="good">완료</span>':''}</p>${sflReportOk(q)?`<div class="ib">${B('qdone:'+qi,'보고하기',{pri:q.have>=q.cnt,d:q.have<q.cnt})}</div>`:sflCardHtml(e)}`:pk>=0&&!s.done[e.id]?'<p class="note">임무를 포기해 끝맺지 못했다.</p>':''}</div>`}
   const my=myFac(),role=myRole(),pov=e.pov&&(e.pov[my]||e.pov[role]);
   return `<div class="card"><div class="row2"><h3>${e.n}</h3><span class="tag">열린 사건</span></div><p>${e.t}</p>${pov?`<p><b style="color:${FACC[my]}">${FAC4N[my]}의 눈${e.pov[my]?'':role==='rule'?' · 천하를 쥔 편':' · 맞서는 편'}</b> <small>${pov}</small></p>`:''}
-    <div class="list">${e.ch.map((c,i)=>{if(c.fac&&c.fac!==my||c.role&&c.role!==role)return '';const ok=condOk(c.req);return `<div class="it"><div>${c.n}${c.req?` <small class="${ok?'good':'bad'}">${condTxt(c.req)}</small>`:''}<span>${c.d}${c.quest?` <small class="dim">임무: ${(c.quest.mob||act2Kinds(c.quest.foe)).join('·')} ${c.quest.cnt}</small>`:''}</span></div><div class="ib">${B('spick:'+e.id+':'+i,'고르기',{pri:ok,d:!ok})}</div></div>`}).join('')}</div>
+    ${sflCardHtml(e)}<div class="list">${e.ch.map((c,i)=>{if(c.fac&&c.fac!==my||c.role&&c.role!==role)return '';const f=sflOf(e);if(f&&f.st!=='choose')return `<div class="it dim"><div>${c.n}<span>현장을 살핀 뒤에 고를 수 있다</span></div></div>`;const ok=condOk(c.req);return `<div class="it"><div>${c.n}${c.req?` <small class="${ok?'good':'bad'}">${condTxt(c.req)}</small>`:''}<span>${c.d}${c.quest?` <small class="dim">임무: ${(c.quest.mob||act2Kinds(c.quest.foe)).join('·')} ${c.quest.cnt}</small>`:''}</span></div><div class="ib">${B('spick:'+e.id+':'+i,'고르기',{pri:ok,d:!ok})}</div></div>`}).join('')}</div>
     ${past.length?`<p class="note">전생의 흔적: ${past.join(' · ')}</p>`:'<p class="note">마지막 선택은 고르지 않아도 다음 사건이 오면 저절로 흘러간다.</p>'}</div>`}
 function pStory(){const w=wld(),plan=warPlan(),s=PS(),war=G.war&&G.war.life===P.lifeNo;
   const pow=FAC4.map(f=>`<p style="margin:6px 0 2px">${FAC4N[f]} <b class="num" style="color:${FACC[f]}">${Math.round(w.pow[f])}</b> <small class="dim">${f==='마'?'천마신교 · 인원이 빨리 는다':f==='관'?`정관 관계 ${w.rel.정관} (${STORY.RULES.gunJoin} 이상이면 정파 편, 힘 ${STORY.RULES.gunPunish} 이상이면 무림 토벌)`:f==='정'?'정의맹':'사천맹'}</small></p>${sBar(w.pow[f],FACC[f])}`).join('');
@@ -126,7 +130,7 @@ function pStory(){const w=wld(),plan=warPlan(),s=PS(),war=G.war&&G.war.life===P.
     <div class="card"><h4>세력의 힘</h4>${pow}<p>관계 ${rel} <small class="dim">(+20 이상이면 손을 잡고, -20 아래면 등을 돌린다)</small></p>
     ${seal.length?`<p>봉문 <b class="bad">${seal.join(' · ')}</b> <small class="dim">제자를 받지 않는다</small></p>`:''}${occ.length?`<p>점령 ${occ.join(' · ')}</p>`:''}${wars.length?`<p class="note">지난 대전: ${wars.join(' · ')}</p>`:''}</div>
     <p class="note">세력의 힘은 그 세력 문파들의 인원과 경지에서 나온다(아래 문파 인원). 사건의 선택, 문파·맹 임무, 세력 무인의 죽음이 인원을 움직인다. 구도 규칙: 정사 +20 이상이고 마교 ${STORY.WAR[0].cond[1].split('>=')[1]} 이상이면 정사연합, 사마 +20 이상이고 정사 -20 이하면 사마연합, 정사 -40 이하이고 사파 60 이상이면 정마밀약, 아니면 삼파전.</p>`}
-hook('sectAct',c=>{if(c.a!=='spick')return;c.done=true;c.r=true;const e=evOf(c.x);if(e)pickChoice(e,+c.y,false)});
+hook('sectAct',c=>{if(c.a!=='spick')return;c.done=true;c.r=true;const e=evOf(c.x),f=sflOf(e);if(f&&f.st!=='choose'){const st=sflStep(e);log(`[${e.n}] 아직 고를 때가 아니다. ${st?st.t:''}`,'info');return}if(e)pickChoice(e,+c.y,false)});
 {const pc=pChar;pChar=function(){return pc()+storyCard()}}
 
 // ================= 3단계: 천하대전 전투 =================
@@ -151,14 +155,10 @@ function warRound(){const w=G.war,n=w.round+1;if(n>ST.rounds)return warEnd();w.r
   const me=mySide(),enemy=ENEMY_KINDS(),hide=!!PS().flag.hide;   // 10번 사건 '몸을 피한다'(flag.hide): 결전 임무·습격이 오지 않는다
   if(me>=0&&hide)log(`제${n}차 결전이 벌어진다. 몸을 피해 이번 싸움에 나서지 않는다.`,'sys');
   else if(me>=0&&enemy.length){const q={n:`제${n}차 결전: 적 세력 격파`,kind:'kill',mob:enemy,cnt:6,silver:150,vit:100,fame:20,good:0,have:0,war:n,key:'war:'+n};if(!P.quests.some(o=>o.key===q.key))P.quests.push(q);
-    log(`제${n}차 결전이 벌어진다. 임무 [${q.n}]: ${enemy.filter((k,i)=>i%2===0).join('·')} 6명을 꺾고 정세 창에서 보고하라.`,'sys');if(playing)raid(n)}
+    log(`제${n}차 결전이 벌어진다. 임무 [${q.n}]: 정세 창의 '출전'으로 결전장에 나가 ${enemy.filter((k,i)=>i%2===0).join('·')} 6명을 꺾고 보고하라.`,'sys')}   // v317: 습격은 플레이어 자리에 오지 않는다 (결전장에서 싸운다)
   else log(`제${n}차 결전이 벌어진다. ${me<0?'당신의 편은 이 싸움에 끼지 않았다.':''}`,'sys');
   storyBanner(`제${n}차 결전`,G.war.plan.n,'천하대전')}
-// 습격: 적 세력 무인이 플레이어 둘레에 나타난다 (무인 넷 + 고수 하나). 비무·무덤 중엔 안 온다
-function raid(n){if(G.duel||!REGION())return;const me=mySide(),facs=[];G.war.plan.sides.forEach((s,i)=>{if(i!==me)facs.push(...s)});if(!facs.length)return;
-  let made=0;for(let t=0;t<60&&made<5;t++){const a=Math.random()*Math.PI*2,r=6+Math.random()*3,x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;if(!walkAt(x,y))continue;
-    const f=facs[made%facs.length],e=mkFac(f,made===4?1:0,x,y);e.aggro=true;e.raid=n;mobs.push(e);made++}
-  if(made){showBanner('습격',`${facs.map(f=>FAC4N[f]).join('·')}의 무인이 덮쳐 온다`);log(`${facs.map(f=>FAC4N[f]).join('·')}의 무인 ${made}명이 덮쳐 옵니다!`,'dmg')}}
+// v317 (사용자): 결전 습격은 더 이상 플레이어 자리에 나타나지 않는다. 결전장(g_story3.js warGo)에서 싸운다
 hook('questDone',q=>{if(!q.war||!warOn())return;G.war.cur.done=true;G.war.cur.q=q.n;log(`제${q.war}차 결전에서 공을 세웠다. 이번 차례에 내 편의 힘 +${warMerit()}.`,'xp')});
 // 한 차례의 승패를 가린다
 function warTally(){const w=G.war,me=mySide();const fl=PS().flag,sc=w.plan.sides.map((s,i)=>sidePow(s)+(i===me&&w.cur&&w.cur.done?warMerit():0)+(i===me&&fl.front?10:0)+Math.random()*15);   // flag.front: 앞장선 내 편 +10

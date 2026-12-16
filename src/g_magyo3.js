@@ -57,13 +57,13 @@ hook('newYear',()=>{if(!isLeader())return;P.silver+=LD.income;log(`교의 세입
   if(Math.random()<LD.challenge)setTimeout(()=>{if(playing)leaderChallenge()},4000);
   if(P.fame>=MARA.huntFame&&typeof maraHunt==='function')setTimeout(()=>{if(playing)maraHunt()},7000)});   // 교주에게는 추살조가 두 번 온다
 {const sa=sinAdd;sinAdd=function(v,why){if(v>0&&isLeader())return;return sa(v,why)}}   // 교주는 교율 위에 있다
-// 천하대전: 은둔이면 마교가 구도에서 빠진다. 출정이면 습격에 고수가 더 온다
+// 천하대전: 은둔이면 마교가 구도에서 빠진다. 출정이면 결전장에 고수가 더 온다
 const ldHide=()=>isLeader()&&P.ldWar==='hide';
 {const wp=warPlan;warPlan=function(){const p=wp();if(!ldHide()||!p.sides.some(s=>s.includes('마')))return p;p.sides=p.sides.map(s=>s.filter(f=>f!=='마')).filter(s=>s.length);p.notes.push('교주가 은둔을 명해 마교는 구도에서 빠진다');
   p.n=p.sides.length<2?'중재 (싸울 상대가 없다)':p.sides.map(s=>s.map(f=>FAC4N[f]).join('·')).join(' 대 ');return p}}
-{const rd=raid;raid=function(n){rd(n);if(!isLeader()||ldHide()||!warOn())return;const me=mySide(),facs=[];G.war.plan.sides.forEach((s,i)=>{if(i!==me)facs.push(...s)});if(!facs.length||me<0)return;
+{const wg=warGo;warGo=function(){const ok=wg();if(!ok||!isLeader()||ldHide()||!warOn())return ok;const n=G.war.round;const me=mySide(),facs=[];G.war.plan.sides.forEach((s,i)=>{if(i!==me)facs.push(...s)});if(!facs.length||me<0)return ok;
   let made=0;for(let t=0;t<40&&made<LD.raidElite;t++){const a=Math.random()*Math.PI*2,r=7+Math.random()*2,x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;if(!walkAt(x,y))continue;const e=mkFac(facs[made%facs.length],1,x,y);e.aggro=true;e.raid=n;mobs.push(e);made++}
-  if(made)log(`교주의 목을 노리고 ${facs.map(f=>FAC4N[f]).join('·')}의 고수 ${made}명이 더 왔다.`,'dmg')}}
+  if(made)log(`교주의 목을 노리고 ${facs.map(f=>FAC4N[f]).join('·')}의 고수 ${made}명이 더 왔다.`,'dmg');return ok}}   // v317: 결전 습격이 플레이어 자리에 오지 않으므로 결전장에 나갈 때 더 온다
 hook('sectAct',c=>{if(c.a==='ldduel'){c.done=true;c.r=true;leaderDuel()}else if(c.a==='ldwar'){c.done=true;c.r=true;if(!isLeader()||warOn())return;P.ldWar=c.x==='hide'?'hide':'out';log(c.x==='hide'?'교주의 명: 천하대전에 마교는 은둔한다. 인원을 잃지 않지만 구도에서 빠진다.':'교주의 명: 천하대전에 마교가 출정한다. 결전마다 교주가 직접 싸운다.','sys')}
   else if(c.a==='pardon'){c.done=true;c.r=true;leaderPardon(c.x)}});
 // ---- 사면: 흑혈옥의 정파 수감자를 풀어 동료로 들인다 ----

@@ -22,7 +22,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   await p.screenshot({path:require('path').resolve(__dirname,'shots/t144_vs.png')});
   ok(`대결 전 한마디 ${r.on} '${(r.t||'').slice(0,60)}', 원수 갈래 ${r.rev} '${r.revT}'`,r.on&&r.shown&&r.rev==='rev'&&/어느 제자|원수/.test(r.revT));
   // 4. 마당 사건: 천하비무대회가 열리면 사람들이 둘러서고 대사가 흐른 뒤 정세 창이 열린다
-  r=await p.evaluate(()=>{for(const m of mobs)m.hp=0;mobs=[];closePanels();const e=evOf('ev3');PS();openEvent(e);update(.05);const el=document.getElementById('madang');
+  r=await p.evaluate(()=>{for(const m of mobs)m.hp=0;mobs=[];closePanels();const e=evOf('ev3');PS();openEvent(e);const f=sflOf(e);f.st='probe';sflClue(e);update(.05);const el=document.getElementById('madang');
     const o={q:P.mdgQ,on:!!el&&el.classList.contains('on'),crowd:mobs.filter(m=>m.scene).length,foes:foes().length,line:el&&el.querySelector('.ms p').textContent};
     return o});
   await p.screenshot({path:require('path').resolve(__dirname,'shots/t144_madang.png')});
