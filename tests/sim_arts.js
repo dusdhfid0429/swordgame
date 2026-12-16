@@ -7,10 +7,11 @@ const OUT=process.argv[2]||'arts.json',RAW=process.argv.includes('--raw'),R=+(pr
   p.on('dialog',d=>d.accept());p.on('pageerror',e=>errs.push('PE '+e.message));
   await p.goto('file://'+require('path').resolve(__dirname,'../dist/gangho.html')+'?noacad');await p.waitForFunction(()=>typeof loadRegion==='function');
   await p.evaluate(()=>localStorage.clear());await p.click('[data-s="new"]');await p.click('[data-s="side:정"]');await p.click('[data-s="cls:검"]');await p.click('[data-s="start"]');await p.waitForFunction(()=>playing);await p.waitForTimeout(400);
-  const res=await p.evaluate(({R,PM,T,RAW,REP})=>{
+  const ONLY=process.env.IDS?process.env.IDS.split(','):null;   // IDS=무공번호,…: 그 무공만 잰다 (새로 더한 무공의 보정값을 채울 때)
+  const res=await p.evaluate(({R,PM,T,RAW,REP,ONLY})=>{
     regionJump('war_field',20.5,24.5);mobs=[];allies=[];paused=true;saveGame=()=>{};showBanner=()=>{};ARTK_OFF=RAW;
     const h0=hurtP;hurtP=function(dm,src,s){h0(dm,src,s);if(P.hp<P.maxHp*.5)P.hp=P.maxHp};
-    const out=[],ids=Object.keys(ARTS).filter(k=>{const a=ARTS[k];return !a.base&&!a.made&&a.forms&&a.forms.length&&CLASS[a.cls]});
+    const out=[],ids=Object.keys(ARTS).filter(k=>{const a=ARTS[k];return !a.base&&!a.made&&a.forms&&a.forms.length&&CLASS[a.cls]&&(!ONLY||ONLY.includes(k))});
     const foe=(kind,x,y)=>{const e=mkMob('산적',x,y);e.d={...e.d,[kind]:1};e.realm=R;scaleMob(e);e.maxHp=e.hp=1e9;e.aggro=true;e.home={x,y};return e};
     const avg=(id,g)=>{let t=0;for(let i=0;i<REP;i++)t+=run(id,g);return Math.round(t/REP)};const run=(id,group)=>{const a=ARTS[id],C=a.cls;P.realm=R;const hi=REALM_NEED.oe[Math.min(R+1,REALM_NEED.oe.length-1)];for(const k of['str','end','agi','qi'])P.st[k]=hi/4;
       P.qiBonus=Math.max(0,REALM_QI[R]-80);P.enl=0;P.inj=0;P.buff={atk:0,hm:0,crit:0,ult:0};P.pas={};P.mats={};P.eq.armor=P.eq.acc=P.eq.boots=null;
@@ -22,6 +23,6 @@ const OUT=process.argv[2]||'arts.json',RAW=process.argv.includes('--raw'),R=+(pr
       while(t<T){update(dt);t+=dt;for(const e of es)if(mobs.indexOf(e)<0)mobs.push(e)}
       return Math.round(es.reduce((s,e)=>s+1e9-e.hp,0)/t)};
     for(const id of ids){const a=ARTS[id];try{out.push({id,n:a.n,cls:a.cls,g:a.grade||0,gy:!!a.gy,sect:a.sect||'',one:avg(id,false),grp:avg(id,true),cur:P.cur===id})}catch(err){out.push({id,n:a.n,cls:a.cls,err:err.message})}}
-    return out},{R,PM,T,RAW,REP});
+    return out},{R,PM,T,RAW,REP,ONLY});
   require('fs').writeFileSync(OUT,JSON.stringify(res));console.log(res.length,'무공,',res.filter(x=>x.err).length,'오류',errs.slice(0,3));
   await b.close();process.exit(0)})();

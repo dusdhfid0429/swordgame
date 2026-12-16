@@ -7,7 +7,10 @@ const POP=STORY.POP;
 const popBase=s=>POP.base[s.id]||POP.base[s.tier]||60;
 // v239: 인원 상한은 맵 규모(증축한 s.lt)의 기준 인원 × POP.max. 기준 인원(세력 힘의 바탕)은 본래 규모 그대로
 const popCap=s=>Math.max(popBase(s),s.lt&&POP.base[s.lt]||0)*POP.max;
-function popInit(){if(!G.mdead)G.mdead={};if(G.pop){if(!G.popPrev)G.popPrev=JSON.parse(JSON.stringify(G.pop));return}G.pop={};for(const s of Object.values(SECTS))G.pop[s.id]=popBase(s);G.popPrev=JSON.parse(JSON.stringify(G.pop))}   // popPrev: 올해 첫날 인원. 첫해에도 '사망이 추가보다 많다'를 셀 수 있게 처음부터 둔다
+function popInit(){if(!G.mdead)G.mdead={};if(G.pop){if(!G.popPrev)G.popPrev=JSON.parse(JSON.stringify(G.pop));if(POP_ADD_G!==G){POP_ADD_G=G;popAddNew()}return}G.pop={};for(const s of Object.values(SECTS))G.pop[s.id]=popBase(s);G.popPrev=JSON.parse(JSON.stringify(G.pop))}   // popPrev: 올해 첫날 인원. 첫해에도 '사망이 추가보다 많다'를 셀 수 있게 처음부터 둔다
+// v316: 나중에 더한 문파(옛 저장에 인원 칸이 아예 없는 문파)는 기본 인원으로 채운다. 0(멸문)과 칸 없음은 다르다
+let POP_ADD_G=null;
+function popAddNew(){for(const s of Object.values(SECTS))if(!(s.id in G.pop)){G.pop[s.id]=popBase(s);if(G.popPrev)G.popPrev[s.id]=G.pop[s.id]}}
 const sectPop=sid=>{popInit();return G.pop[sid]||0};
 // 잔당까지 모두 죽은 문파 (g_remnant.js): 이번 판에서 사라져 목록에 나오지 않고 인원이 다시 차지 않는다. 전체 재시작(G0)에서만 돌아온다
 function sectGone(sid){return !!(G&&G.gone&&G.gone[sid])}

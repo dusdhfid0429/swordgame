@@ -70,13 +70,13 @@
     "bota": ["hreg", "def"], "mosan": ["poison", "qreg"], "nabu": ["spd", "hreg"], "haenam": ["leap", "jwasu"],
     "noklim": ["atk", "def"], "janggang": ["spd", "slow"], "haomun": ["hm", "spd"], "sama": ["crit", "hm"], "dongjeong": ["leap", "slow"], "yasu": ["rage", "hreg"],
     "gwangpung": ["spd", "rage"], "taeyang": ["atk", "stun"], "bukhae": ["slow", "def"], "podal": ["def", "hreg"], "daeroe": ["hreg", "stun"], "mandok": ["poison", "slow"],
-    "hyeolrang": ["vamp", "rage"], "gwiyeong": ["spd", "crit"], "heukpung": ["atk", "spd"], "geumgun": ["def", "hm"],
+    "hyeolrang": ["vamp", "rage"], "gwiyeong": ["spd", "crit"], "heukpung": ["atk", "spd"], "cheolsa": ["atk", "crit"], "yeomra": ["crit", "drain"], "baekgol": ["vamp", "def"], "haeryong": ["atk", "slow"], "eumpung": ["spd", "crit"], "yacha": ["rage", "atk"], "dokryong": ["atk", "def"], "bicheon": ["spd", "crit"], "geumjeon": ["hm", "def"], "geumgun": ["def", "hm"],
     "cheonma": ["atk", "vamp"]
   },
   "SIM_TDEF": {"불가": "def", "도가": "qreg", "정종": "hm", "사공": "drain", "마공": "atk", "사불": "def"},
   "SIM_BASE_EL": {"정": "금", "사": "음"},
   "SIM_SHOP_EL": {"정": "양", "사": "수"},
-  "SIM_EL": {"shaolin": "금", "mudang": "양", "hwasan": "화", "emei": "음", "kunlun": "수", "kongtong": "수", "jeomchang": "뇌", "cheongseong": "풍", "jongnam": "토", "gaebang": "양", "namgung": "뇌", "dang": "독", "paeng": "토", "moyong": "음", "jegal": "토", "taeyang": "양", "bukhae": "빙", "podal": "금", "daeroe": "금", "cheonma": "마", "hyeolrang": "혈", "mandok": "독", "sama": "음", "mosan": "독", "seolsan": "빙", "cheonsan": "빙", "gwangpung": "풍", "heukpung": "풍"},
+  "SIM_EL": {"shaolin": "금", "mudang": "양", "hwasan": "화", "emei": "음", "kunlun": "수", "kongtong": "수", "jeomchang": "뇌", "cheongseong": "풍", "jongnam": "토", "gaebang": "양", "namgung": "뇌", "dang": "독", "paeng": "토", "moyong": "음", "jegal": "토", "taeyang": "양", "bukhae": "빙", "podal": "금", "daeroe": "금", "cheonma": "마", "hyeolrang": "혈", "mandok": "독", "sama": "음", "mosan": "독", "seolsan": "빙", "cheonsan": "빙", "gwangpung": "풍", "heukpung": "풍", "cheolsa": "금", "yeomra": "음", "baekgol": "음", "haeryong": "수", "eumpung": "풍", "yacha": "화", "dokryong": "목", "bicheon": "풍", "geumjeon": "토"},
   "SCHOOL_FX": {
     "불가": "255,214,120", "도가": "150,220,255", "정종": "235,240,250", "사공": "255,80,100", "마공": "28,6,40", "사불": "255,150,70"
   },
@@ -131,6 +131,15 @@
    "mandok": ["170,255,80", "170,60,220"],
    "hyeolrang": ["220,30,40", "255,120,90"],
    "gwiyeong": ["140,255,200", "80,120,140"],
-   "heukpung": ["150,150,170", "255,70,70"]
+   "heukpung": ["150,150,170", "255,70,70"],
+   "cheolsa": ["170,175,190", "230,60,60"],
+   "yeomra": ["120,40,70", "200,190,210"],
+   "baekgol": ["225,220,200", "120,90,160"],
+   "haeryong": ["60,150,210", "240,200,90"],
+   "eumpung": ["120,200,170", "60,80,90"],
+   "yacha": ["230,90,40", "90,30,30"],
+   "dokryong": ["110,190,80", "200,60,60"],
+   "bicheon": ["150,190,240", "240,230,200"],
+   "geumjeon": ["230,200,80", "120,90,40"]
   }
 }
