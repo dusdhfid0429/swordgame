@@ -50,5 +50,8 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   // 8. 문파가 없으면(또는 점령·봉문) 가까운 성도의 세력 연락관이 부른다
   const c=await p.evaluate(()=>{P.sect=null;const a=sflCaller();P.sect='hwasan';G.seal.hwasan={y:1};const b=sflCaller();delete G.seal.hwasan;return{a:a.n,ak:a.k,b:b.n}});
   ok(`문파 없음 → ${c.a} (${c.ak}) · 봉문 중 → ${c.b}`,/정의맹 연락관/.test(c.a)&&c.ak==='fac'&&/정의맹 연락관/.test(c.b));
+  // 9. v318: 장문인이 전각 안에 있는 문파(남궁세가 창궁전 내전)라도 2막 사건(기본 규칙 lmR:caller)의 현장은 집무실이 아니라 본산이 있는 성의 명소
+  const k=await p.evaluate(()=>{const out=[];for(const sid of['namgung','emei','kunlun']){if(!SECTS[sid])continue;P.sect=sid;const c=sflCaller();const e={id:'b2_정_0'};const pl=sflPlace(SFL.default.place,e,c);out.push({sid,creg:c.reg,p:pl.reg,pv:provOf(pl.reg),hpv:provOf('hq_'+sid)})}P.sect='hwasan';return out});
+  ok(`2막 현장: ${k.map(o=>`${o.sid} 부른 곳 ${o.creg} → 현장 ${o.p}`).join(' · ')}`,k.length>0&&k.every(o=>o.p!==o.creg&&/^lm_/.test(o.p)&&o.pv===o.hpv));
   if(errs.length){console.log('ERRORS');errs.forEach(e=>console.log(' ',e))}else console.log('no console errors');
   await b.close();process.exit(errs.length?1:0)})();
