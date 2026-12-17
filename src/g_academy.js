@@ -102,7 +102,8 @@ const GOAL={
   realm:g=>[realmIdx(),g.v],
   final:g=>[P.acad.c.final||0,g.v]};
 // v135 (사용자): 과제는 한 번에 하나씩. 앞 과제를 마쳐야 다음 과제가 열리고, 세는 과제는 열린 때부터 센다(ACAD_REL, a.base)
-const ACAD_REL=new Set(['hit','oe','qin','bob','leap','throw','boss']);
+// v318 (첫 외부 플레이 2026-12-17): 산적두목은 실습 의뢰 중에 잡은 것도 센다. 의뢰로 잡고 다음 과제에서 또 잡으라 하던 문제
+const ACAD_REL=new Set(['hit','oe','qin','bob','leap','throw']);
 function goalProg(g,i=P.acad.stage){const a=P.acad,k=i+':'+g.j;if(a.done[k])return{have:1,need:1,done:true};let[h,n]=GOAL[g.k](g);
   if(ACAD_REL.has(g.k)){const b=(a.base||{})[k];h=b==null?0:h-b}return{have:h,need:n,done:h>=n}}
 const acadAllDone=(i=P.acad.stage)=>acadGoals(i).every(g=>P.acad.done[i+':'+g.j]);
@@ -118,12 +119,12 @@ function acadCheck(){if(!acadOn())return;const a=P.acad,st=acadSt();let g=acadCu
   while(g){const k=a.stage+':'+g.j;if(a.cur!==k)acadActivate(g);if(!goalProg(g).done)break;a.done[k]=1;news++;log(`과제 완료: ${g.n}`,'xp');g=acadCur()}
   if(!news)return;
   if(!g){log(`${st.n} 과제를 모두 마쳤다. ${acadReporter()}에게 보고하자.`,'xp');showBanner(`${st.n} 과제 완료`,`${acadReporter()}에게 보고`)}
-  else{log(`다음 과제: ${g.n} · ${g.h}`,'info');showBanner('과제 완료',`다음: ${g.n}`)}}
+  else{log(`다음 과제: ${g.n}`,'info');showBanner('과제 완료',`다음: ${g.n}`)}}
 function acadStageStart(){const a=P.acad,st=acadSt(),A=acadOf(P.side);
   if(a.stage===2&&!P.sp.암기){P.sp.암기=1;log('암기술의 기초를 배웠습니다.','xp')}
   if(a.stage===2||(a.skip&&a.stage===3&&!a.knives)){a.knives=1;P.mats.비도=(P.mats.비도||0)+10;acadKnife=P.mats.비도;log('연습용 비도 10자루를 받았습니다.','sys')}
-  showBanner(`${A.n} ${a.stage+1}단계`,`${st.n} · ${st.sub}`);log(`[${A.n} ${a.stage+1}단계 · ${st.n}] ${st.d}`,'sys');
-  const g=acadCur();if(g){acadActivate(g);log(`과제: ${g.n} · ${g.h}`,'info')}}
+  showBanner(`${A.n} ${a.stage+1}단계`,`${st.n} · ${st.sub}`);log(`[${A.n} ${a.stage+1}단계 · ${st.n}]`,'sys');   // v319 (첫 외부 플레이 "글이 많다"): 알림은 이름만. 설명은 과제 줄을 누르면 임무창에
+  const g=acadCur();if(g){acadActivate(g);log(`과제: ${g.n}`,'info')}}
 
 // ---- 세는 것: 무관 둘러보기·운기·보법·경공·비도 ----
 let acadT=0,acadLeap=null,acadKnife=null;
@@ -142,6 +143,13 @@ const acadDvitNote=()=>acadDvitOn()?`<p class="note">목인장 수련 활력 <b>
 hook('kill',e=>{if(acadOn()&&e.kind==='산적두목'&&REG===acadField(P.side))P.acad.c.boss=(P.acad.c.boss||0)+1});
 // v194 (점검 2026-10-28): 수련곡 산적두목은 삼류 정예 몫. 예전엔 이류 보스(생명 2112)라 4단계 과제를 이길 수 없었다. 난이도 배율(g_diff.js)은 이 뒤에 곱한다
 const ACAD_BOSS=GD.ACAD_BOSS,ACAD_SAFE=GD.ACAD_SAFE;
+// v318 (첫 외부 플레이 2026-12-17 "너무 어렵다"): 생명은 저절로 거의 안 차는데 무관 과제는 싸움이 잇달아 있다.
+// 무관(본관 맵)에 들어오거나 대련·비무가 끝나면 생명·내공을 채운다. 수련곡에서 생명이 낮으면 금창약 칸을 반짝이고 한 번 알린다. 값은 data/academy.json ACAD_HEAL
+const ACAD_HEAL=GD.ACAD_HEAL||{enter:1,duel:1,low:.4};
+function acadHeal(){if(!P||P.hp<=0)return;P.hp=P.maxHp;P.qi=Math.max(P.qi,P.maxQi);P.binsa=null}
+const acadLow=()=>acadOn()&&P.hp>0&&P.hp<P.maxHp*ACAD_HEAL.low&&(P.mats.금창약||0)>0;
+hook('regionLoaded',id=>{if(!P||!acadOn()||!ACAD_HEAL.enter||id!==acadReg()||G.acadDuel)return;if(P.hp<P.maxHp){acadHeal();log('무관에서 상처를 돌봐 주었습니다. 생명이 가득 찼습니다.','info')}});
+hook('tick',()=>{if(!acadLow()||P.acad.c.lowTip)return;P.acad.c.lowTip=1;log(`생명이 낮습니다. ${TOUCH?'왼쪽 아래 금창약 칸':'금창약'}을 누르면 생명이 4할 찹니다.`,'dmg')});
 hook('mobScaled',e=>{if(e.kind!=='산적두목'||!P||!REG||REG!==acadField(P.side))return;const s=eliteStat(ACAD_BOSS.realm,ACAD_BOSS.kh,ACAD_BOSS.ka);
   e.realm=ACAD_BOSS.realm;e.maxHp=e.hp=s.hp;e.atk=s.atk;e.hm=s.hm;e.acadBoss=1});
 // v194 (점검 2026-10-28): 졸업 전에는 쓰러져도 생이 끝나지 않는다. 관주가 무관으로 데려와 깨운다 (첫 생이 8세에 수련곡에서 끝나던 문제)
@@ -173,6 +181,7 @@ function acadSpar(kind){if(G.duel||P.hp<=0||!acadSparOk(kind))return;const a=P.a
 hook('gLoaded',()=>{if(G.acadDuel){G.acadDuel=null;G.duel=false}});
 function acadDuelEnd(win,e){const kind=G.acadDuel&&G.acadDuel.kind,a=P.acad;G.duel=false;G.acadDuel=null;mobs=mobs.filter(m=>!m.duel);P.target=null;
   if(!win)P.hp=Math.max(1,Math.round(P.maxHp*.3));if(!a)return;
+  if(acadOn()&&ACAD_HEAL.duel)acadHeal();   // v318: 무관 대련·비무가 끝나면 교두가 치료해 준다 (다친 채 수련곡에 나가 두목에게 쓰러지던 문제)
   if(kind==='mate'){a.c.spar_mate=1;log(win?'동기를 꺾었습니다. 첫 실전이다.':'동기에게 졌지만 첫 실전을 치렀습니다. 수련으로 몸을 다지자.',win?'xp':'info');showBanner(win?'첫 대련 승리':'첫 대련','')}
   else if(kind==='inst'){if(win){a.c.spar_inst=1;log('병기 교두를 꺾었습니다.','xp');showBanner('대련 승리','')}else log('병기 교두에게 졌습니다. 숨을 고르고 다시 청하자.','dmg')}
   else if(kind==='skip'){a.skipTried=1;if(win){a.skip=1;a.stage=3;log('월반 시험에 붙었습니다. 4단계 강호 실습부터 한다. 병기와 심법은 교두들에게서 골라야 한다.','xp');feat(`월반 시험에 붙었다`);acadStageStart()}
@@ -243,28 +252,29 @@ const acadGoalRow=(g,i)=>{const p=goalProg(g,i);return p.done?`<div class="it"><
 const acadGoalList=()=>{const gs=acadGoals(),cur=acadCur(),k=cur?gs.findIndex(g=>g.j===cur.j):gs.length,left=gs.length-k-1;
   return gs.slice(0,k+1).map(g=>acadGoalRow(g,P.acad.stage)).join('')+(left>0?`<p class="note dim">남은 과제 ${left}개는 지금 과제를 마치면 하나씩 열린다.</p>`:'')};
 function acadStageCard(btn){const a=P.acad,A=acadOf(P.side),st=acadSt();
-  return `<div class="card"><div class="row2"><h4>${A.n} ${a.stage+1}단계 · ${st.n} <small class="dim">${st.sub}</small></h4><span class="tag">보고 ${esc(acadReporter())}</span></div><p class="note">${st.d}</p>
-    <div class="list">${acadGoalList()}</div>${acadDvitNote()}${btn||''}</div>`}
+  return `<div class="card"><div class="row2"><h4>${A.n} ${a.stage+1}단계 · ${st.n} <small class="dim">${st.sub}</small></h4><span class="tag">보고 ${esc(acadReporter())}</span></div><div class="list">${acadGoalList()}</div>${btn||''}${fold('acst'+a.stage,'이 단계에서 배우는 것',`<p>${st.d}</p>${acadDvitNote()}`)}</div>`}
 const acadSteps=()=>`<p class="note">${ACAD_ST.map((s,i)=>`<span class="${i<P.acad.stage||P.acad.grad?'good':i===P.acad.stage?'gold':'dim'}">${i+1}.${s.n}</span>`).join(' · ')}</p>`;
 function acadWeaponHtml(){const a=P.acad,lock=acadPickLocked();
+  if(lock)return `<p>병기 <b class="gold">${CLASS[a.cls].n}</b> <small class="dim">비급을 읽어 정해졌다</small></p>`;   // v319: 고른 뒤엔 한 줄
   return `<div class="card"><h4>병기고 <small class="dim">고르면 그 계열 하승 무공 비급과 연습 병기를 받는다${lock?' · 이미 비급을 읽어 바꿀 수 없다':a.cls?' · 비급을 읽기 전이면 바꿀 수 있다':''}</small></h4><div class="list">${CLS.map(c=>{const C=CLASS[c],art=ARTS[P.side+c+'0'];
-    return `<div class="it"><div>${C.n} <small class="dim">${C.w}</small>${a.cls===c?' <small class="gold">고름</small>':''}<span>${C.d} · 공격 ×${C.atk} · 방어 ×${C.def} · 현묘도 ${C.hm>0?'+':''}${C.hm} · 사거리 ${C.reach}${art?` · 무공 [${art.n}]`:''}</span></div><div class="ib">${B('acpick:'+c,a.cls===c?'고름':'고른다',{d:lock||a.cls===c})}</div></div>`}).join('')}</div></div>`}
-function acadSimHtml(){const a=P.acad;
-  return `<div class="card"><h4>장경각 하승 심법 <small class="dim">하나만 고른다 · 나머지는 졸업 뒤 맹 총관에게서 맹 공적으로 배울 수 있다</small></h4>${acadSimIntro()}<div class="list">${ACAD_SIM[P.side].map(x=>simRowHtml(SIM[x.id],a.sim===x.id?'<small class="gold">익힘</small>':B('acsim:'+x.id,'익힌다',{d:!!a.sim}))).join('')}</div></div>`}
+    return `<div class="it"><div>${C.n} <small class="dim">${C.w}</small>${a.cls===c?' <small class="gold">고름</small>':''}<span>${C.d}${art?` · [${art.n}]`:''}</span></div><div class="ib">${B('acpick:'+c,a.cls===c?'고름':'고른다',{d:lock||a.cls===c})}</div></div>`}).join('')}</div></div>`}
+function acadSimHtml(){const a=P.acad;if(a.sim&&SIM[a.sim])return `<p>심법 <b class="gold">${SIM[a.sim].n}</b> <small class="dim">익힘</small></p>`;   // v319: 고른 뒤엔 한 줄
+  return `<div class="card"><h4>장경각 하승 심법 <small class="dim">하나만 고른다</small></h4>${fold('acsimi','심법이 내공·속성·특색을 정한다',acadSimIntro()+'<p class="note dim">고르지 않은 심법은 졸업 뒤 맹 총관에게서 맹 공적으로 배울 수 있다.</p>')}<div class="list">${ACAD_SIM[P.side].map(x=>simRowHtml(SIM[x.id],a.sim===x.id?'<small class="gold">익힘</small>':B('acsim:'+x.id,'익힌다',{d:!!a.sim}))).join('')}</div></div>`}
 // v141 (사용자): 보법은 종류(직선·간파)를 설명하고 고르게, 경공은 1·2·3단을 설명하고 익히게, 심법도 무엇을 정하는지 설명한 뒤 고르게
-function acadBobHtml(){const t=c=>c==='line'?'직선':'간파',cur=P.bcur;
+function acadBobHtml(){const t=c=>c==='line'?'직선':'간파',cur=P.bcur;if(cur&&BOBS[cur])return `<p>보법 <b class="gold">${BOBS[cur].n}</b> <small class="dim">${t(BOBS[cur].t)} · 익힘</small></p>`;   // v319
   return `<div class="card"><h4>보법 <small class="dim">회피기 · ${TOUCH?'보법 단추':'Shift 또는 W'} · 하나만 고른다</small></h4>
-    <p class="note">"보법은 싸움 중에 짧게 미끄러져 몸을 빼는 걸음이다. 펼치는 동안은 몸이 흐려져 칼이 닿지 않는다. 내공을 쓰지만 쉬는 시간은 없어, 내공이 있는 한 연달아 쓸 수 있다."</p>
+    <p>${chip('직선','gold')} 곧게 미끄러져 빠진다 · 무조건 나감 ${chip('간파','gold')} 적 등 뒤로 돈다 · 가끔 실패</p>
+    ${fold('acbobi','보법 자세히',`<p class="note">"보법은 싸움 중에 짧게 미끄러져 몸을 빼는 걸음이다. 펼치는 동안은 몸이 흐려져 칼이 닿지 않는다. 내공을 쓰지만 쉬는 시간은 없어, 내공이 있는 한 연달아 쓸 수 있다."</p>
     <p><b class="gold">직선</b> 누른 방향(조이스틱, 놓았으면 바라보는 쪽)으로 곧게 미끄러진다. 적을 뚫고 지나가며, 벽에 막혀도 제자리에서 몸을 흘려 무조건 나간다. 거리를 벌리거나 포위를 뚫기 좋다.<br>
     <b class="gold">간파</b> 둘레를 살펴 치기 좋은 자리로 옮긴다. 상대 등 뒤를 잡고 다른 적에게 둘러싸이지 않는 자리를 고른다. 등 뒤를 잡으면 다음 일격이 치명타다. 다만 빈틈을 잘못 읽으면 실패해 내공만 쓰고 휘청인다(실패 확률 하승 ${BG.fail[0]}% · 절정 ${BG.fail[3]}%).</p>
-    <p class="note dim">등급(하승·중승·상승·절정)이 높을수록 멀리·넓게 움직인다. 중승은 개봉 잡화점 비급, 상승·절정은 문파에서 배운다.</p>
-    <div class="list">${ACAD_BOB.map(id=>{const b=BOBS[id];return `<div class="it"><div>${b.n} <small class="gold">${t(b.t)}</small>${cur===id?' <small class="good">익힘</small>':''}<span>${b.d} · 거리 ${BG.len[b.g]} · 내공 ${BG.qi[b.g]}${b.t==='flank'?` · 실패 ${BG.fail[b.g]}%`:' · 무조건 발동'}</span></div><div class="ib">${cur===id?'':B('acbob:'+id,'익힌다',{d:!!cur})}</div></div>`}).join('')}</div></div>`}
-function acadGkHtml(){const has=!!P.gkcur;
+    <p class="note dim">등급(하승·중승·상승·절정)이 높을수록 멀리·넓게 움직인다. 중승은 개봉 잡화점 비급, 상승·절정은 문파에서 배운다.</p>`)}
+    <div class="list">${ACAD_BOB.map(id=>{const b=BOBS[id];return `<div class="it"><div>${b.n} <small class="gold">${t(b.t)}</small>${cur===id?' <small class="good">익힘</small>':''}<span>${b.d}</span></div><div class="ib">${cur===id?'':B('acbob:'+id,'익힌다',{d:!!cur})}</div></div>`}).join('')}</div></div>`}
+function acadGkHtml(){const has=!!P.gkcur;if(has)return `<p>경공 <b class="gold">${(GGS[P.gkcur]||GGS.g_basic).n}</b> <small class="dim">익힘 · ${TOUCH?'경공 단추':'Space'}</small></p>`;   // v319
   return `<div class="card"><h4>경공 <small class="dim">멀리 뛰는 이동기 · ${TOUCH?'경공 단추':'Space'}</small></h4>
-    <p class="note">"경공은 땅을 박차고 멀리 뛰는 법이다. 지붕과 나무 위에도 오른다. 단추를 이어 누르면 다음 단이 나간다."</p>
+    ${fold('acgki','경공 자세히',`<p class="note">"경공은 땅을 박차고 멀리 뛰는 법이다. 지붕과 나무 위에도 오른다. 단추를 이어 누르면 다음 단이 나간다."</p>
     <p><b class="gold">1단 도약</b> 땅을 박차고 한 번 뛴다.<br><b class="gold">2단 공중 도약</b> 날고 있거나 막 내려선 순간 다시 누르면 허공을 한 번 더 밟는다. 1.4배 멀리.<br>
     <b class="gold">3단 능공비행</b> 한 번 더 누르면 허공을 길게 난다. 2배 멀리, 나는 내내 무적.</p>
-    <p class="note dim">경공의 등급이 최고 단을 정한다: 하승은 1단, 중승은 2단, 상승·절정은 3단까지. 뛸수록 숙련이 올라 숙련 ${GG_OPEN[1]}에 2단, ${GG_OPEN[2]}에 3단이 열린다. 무관은 하승 기초 경공을 가르친다. 중승은 개봉 잡화점 비급, 상승 이상은 문파에서 배운다.</p>
+    <p class="note dim">경공의 등급이 최고 단을 정한다: 하승은 1단, 중승은 2단, 상승·절정은 3단까지. 뛸수록 숙련이 올라 숙련 ${GG_OPEN[1]}에 2단, ${GG_OPEN[2]}에 3단이 열린다. 무관은 하승 기초 경공을 가르친다. 중승은 개봉 잡화점 비급, 상승 이상은 문파에서 배운다.</p>`)}
     <div class="row2"><span>${GGS.g_basic.n} <small class="dim">하승 · 1단 · 내공 ${GG_QI[0]}</small>${has?' <small class="good">익힘</small>':''}</span>${has?'':B('acgk','기초 경공을 익힌다',{pri:1})}</div></div>`}
 const acadSimIntro=()=>`<p class="note">"심법은 단전에 내공을 쌓는 법이다. 심법이 없으면 수련을 해도 내공이 늘지 않는다. 운용하는 심법이 세 가지를 정한다."</p>
   <p><b class="gold">내공 증가</b> 수련 한 번에 쌓이는 내공. 심법 등급(하승·중승·상승·절정·천고)이 높을수록 많다. 무관 심법은 모두 하승이다.<br>
@@ -272,6 +282,7 @@ const acadSimIntro=()=>`<p class="note">"심법은 단전에 내공을 쌓는 �
   <b class="gold">특색</b> 심법마다 따로 붙는 효과. 운용하는 동안만 살아난다.</p>
   <p class="note dim">계열(불가·도가·정종·사공·마공)이 상극인 심법은 한 몸에 둘 수 없어, 상극 심법에 입문하면 산공한다. 쌓은 내공은 심법을 바꿔도 그대로다.</p>`;
 function acadElHtml(){const els=[...new Set(ACAD_SIM[P.side].map(x=>x.el))];
+  if(P.acad.c.talk_el)return fold('acel','속성과 상극',`<p>상극: ${Object.entries(BEATS).map(([k,v])=>`${elN(k)}→${elN(v)}`).join(' · ')}</p>`);   // v319: 들은 뒤엔 접는다
   return `<div class="card"><h4>속성과 상극</h4><p class="note">"무공의 기운은 심법을 따른다. 어떤 심법을 운용하느냐에 따라 같은 검법도 불이 되고 물이 된다."</p>
     <p>상극: ${Object.entries(BEATS).map(([k,v])=>`${elN(k)}→${elN(v)}`).join(' · ')} <small class="dim">(앞이 뒤를 누른다 · 피해가 커진다)</small></p>
     <p>${els.map(e=>`<b>${elN(e)}</b> ${EL[e]?EL[e].fx:''}`).join('<br>')}</p>${P.acad.c.talk_el?'':B('actalk:el','알겠습니다',{pri:1})}</div>`}
@@ -293,8 +304,8 @@ function acadDlg(n){const a=P.acad,A=acadOf(n.acad),mine=P.side===n.acad;
   const head=`<p class="note">${['기본기와 몸가짐을 맡는다.','병기와 무공을 맡는다.','심법과 내공을 맡는다.','강호 실습을 맡는다.'][n.i]}</p>`;
   if(a.grad)return head+'<p class="note">"졸업한 몸이 웬일이냐. 강호는 어떠하더냐?"</p>'+(n.i===1?acadFormsHtml():'');
   let body='';
-  if(n.i===1){if(acadPickOpen())body+=acadWeaponHtml();if(acadBobOpen()&&(acadPickLocked()||P.bcur||P.acad.skip))body+=acadBobHtml();if(acadGkOpen()&&(P.bcur||P.gkcur||P.acad.skip))body+=acadGkHtml();if(acadPickLocked())body+=acadFormsHtml();if(!acadPickOpen()) body+='<p class="note">"병기는 3단계에서 고른다. 무공은 내공을 쓰니, 먼저 심법 교두에게서 심법을 익히고 내공을 쌓아라."</p>';
-    if(acadSparOk('inst'))body+=`<div class="row2"><span class="note">대련에서 져도 다치지 않는다.</span>${B('acspar:inst','대련을 청한다')}</div>`}
+  if(n.i===1&&acadSparOk('inst'))body+=`<div class="row2"><span class="note">대련에서 져도 다치지 않는다.</span>${B('acspar:inst','대련을 청한다',{pri:1})}</div>`;   // v319: 지금 할 일(대련)을 맨 위로
+  if(n.i===1){if(acadPickOpen())body+=acadWeaponHtml();if(acadBobOpen()&&(acadPickLocked()||P.bcur||P.acad.skip))body+=acadBobHtml();if(acadGkOpen()&&(P.bcur||P.gkcur||P.acad.skip))body+=acadGkHtml();if(acadPickLocked())body+=acadFormsHtml();if(!acadPickOpen()) body+='<p class="note">"병기는 3단계에서 고른다. 무공은 내공을 쓰니, 먼저 심법 교두에게서 심법을 익히고 내공을 쌓아라."</p>';}
   if(n.i===2){if(acadSimOpen())body+=acadSimHtml()+acadElHtml();else body+='<p class="note">"심법은 2단계에서 고른다. 심법이 없으면 수련을 해도 내공이 쌓이지 않는다."</p>'}
   if(n.i===3){if(a.stage>=3)body+=acadQuestHtml();else body+='<p class="note">"4단계가 되면 수련곡으로 실습을 나간다."</p>'}
   if(n.i===0&&a.stage===4){const left=3-(a.c.final||0);body+=left>0?`<div class="row2"><span class="note">졸업 비무 ${a.c.final||0}/3판 · ${a.c.finalWin||0}승</span>${B('acspar:final',`다음 상대: ${esc(A.mates[a.c.final||0][0])}`,{d:!acadSparOk('final')})}</div>`:`<p class="note">졸업 비무를 마쳤다 (${a.c.finalWin||0}승).</p>`}
@@ -359,7 +370,7 @@ function acadMarkDraw(m){const p=toScreen(m.x,m.y),pad=26,top=60,bot=H-120,off=p
   ctx.fillStyle=m.hex||'#ffd36a';ctx.strokeStyle='#2a1a06';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(p.x-8,y-12);ctx.lineTo(p.x+8,y-12);ctx.lineTo(p.x,y);ctx.closePath();ctx.fill();ctx.stroke();
   if(m.l&&!m.tag){ctx.lineWidth=3;ctx.strokeStyle='#120c04';ctx.strokeText(m.l,p.x,y-17);ctx.fillStyle=m.hex||'#ffd36a';ctx.fillText(m.l,p.x,y-17)}ctx.restore()}
 hook('drawList',list=>{if(!playing||!acadOn())return;for(const m of acadMarks())list.push({L:LY.TOP,d:99990,f:()=>acadMarkDraw(m)})});
-function acadUi(){const g=acadCur(),a=P.acad;if(!g)return['[data-act="acrep"]','[data-act="acgrad"]'];
+function acadUi(){const g=acadCur(),a=P.acad;if(!g)return['[data-act="acrep"]','[data-act="acgrad"]',...(acadLow()?['#ts_gc']:[])];
   const tabs=TOUCH&&!DEV;   // v204: 터치 화면은 행낭·수련이 아래 탭바에 있다
   const TR=tabs?tabMark('train'):['#tmenu','#b_p_char','[data-act="trainwin"]'],BAG=tabs?tabMark('bag'):['#tmenu','#b_p_bag','[data-act="open:bag"]'];
   const robe=P.bag.find(i=>i.acad&&i.slot==='armor'),books=P.bag.filter(i=>i.slot==='book'&&a.cls&&ARTS[i.art]&&ARTS[i.art].cls===a.cls);
@@ -369,7 +380,7 @@ function acadUi(){const g=acadCur(),a=P.acad;if(!g)return['[data-act="acrep"]','
     hit:['#t_atk'],mast:['#t_atk'],mu:['#t_atk'],bob:['#t_step'],bobd:['#t_step'],leap:['#t_leap','#b_leap'],gkrun:['#t_leap','#b_leap'],throw:['#ts_bd','#b_암기'],
     pick:['[data-act^="acpick:"]'],bobpick:['[data-act^="acbob:"]'],gklearn:['[data-act="acgk"]'],sim:['[data-act^="acsim:"]'],talk:['[data-act="actalk:el"]'],spar:[g.id==='mate'?'[data-act="acspar:mate"]':'[data-act="acspar:inst"]'],final:['[data-act="acspar:final"]'],
     quest:['[data-act^="acq:"]','[data-act^="acqd:"]'],repair:['[data-act="repair"]'],panel:tabs?tabMark(g.id):['#tmenu',`[data-act="open:${g.id}"]`]};
-  const s=(U[g.k]||[]).slice();
+  const s=(U[g.k]||[]).slice();if(acadLow())s.push('#ts_gc');   // v318: 생명이 낮으면 금창약 칸
   // 표시한 NPC 곁에 서 있으면 터치 상황 단추(대화)도
   if(acadMarks().some(m=>m.npc&&Math.hypot(m.x-P.x,m.y-P.y)<3))s.push('#t_ctx');
   return s}

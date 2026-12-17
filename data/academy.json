@@ -74,6 +74,8 @@
   "ACAD_BOSS": {"realm": 0, "kh": 1.1, "ka": 1},
   "_ACAD_SAFE": "v194 (점검 2026-10-28): 졸업 전에는 쓰러져도 생이 끝나지 않는다. 관주가 무관으로 데려오고 생명 hp배로 깨어난다. 은자 silver배는 치료비",
   "ACAD_SAFE": {"hp": 0.5, "silver": 0.2},
+  "_ACAD_HEAL": "v318 (첫 외부 플레이 2026-12-17): enter=무관 본관 맵에 들어오면 생명·내공을 채움, duel=대련·비무가 끝나면 채움, low=생명이 이 비율 밑이면 금창약 칸을 반짝이고 한 번 알림",
+  "ACAD_HEAL": {"enter": 1, "duel": 1, "low": 0.4},
   "ACAD_GRADE": [
     {"n": "수석", "need": 13.5, "win": 2, "silver": 300, "fame": 30, "merit": 60, "tiers": ["small", "mid", "big"]},
     {"n": "우등", "need": 15.5, "win": 1, "silver": 180, "fame": 15, "merit": 30, "tiers": ["small", "mid"]},
