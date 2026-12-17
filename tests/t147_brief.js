@@ -20,7 +20,8 @@ const {chromium}=require(process.env.PWPATH||'playwright');const path=require('p
   await p.screenshot({path:path.resolve(__dirname,'shots/t147_suryeon.png')});
   ok(`심법·보법 탭 접힌 칸 ${r.ks.join(',')}, 자르지 않은 긴 설명 ${r.long}`,['sim','gg','bob','pas'].every(k=>r.ks.includes(k))&&r.long===0);
   // 다른 창의 긴 설명은 두 줄로 잘리고 누르면 펼친다
-  await p.evaluate(()=>{closePanels();openPanel('world')});await p.waitForTimeout(300);
+  await p.evaluate(()=>{HELP_ON=true;closePanels();openPanel('world')});   // v321: 터치는 긴 설명을 숨기고 '설명' 단추를 켜면 예전처럼 두 줄로 자른다
+  await p.waitForTimeout(300);
   r=await p.evaluate(()=>{const n=$('wbody').querySelector('p.note.clamp');if(!n)return null;const h0=n.clientHeight;n.click();const h1=n.clientHeight;return{h0,h1,open:n.classList.contains('open')}});
   ok(`정세 창 긴 설명 두 줄로 자름·누르면 펼침 ${JSON.stringify(r)}`,r&&r.open&&r.h1>r.h0&&r.h0<=40);
   ok('오류 없음 '+errs.join(' | '),!errs.length);

@@ -7,6 +7,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   let fail=0;const ok=(name,v)=>{if(!v)fail++;console.log((v?'PASS ':'FAIL ')+name)};
   await p.goto('file://'+require('path').resolve(__dirname,'../dist/gangho.html')+'?noacad');await p.waitForTimeout(1500);
   await p.evaluate(()=>localStorage.clear());await p.tap('[data-s="new"]');await p.tap('[data-s="side:정"]');await p.tap('[data-s="cls:검"]');await p.tap('[data-s="start"]');await p.waitForTimeout(500);
+  await p.evaluate(()=>{HELP_ON=true});   // v321: 이 시험은 창 내용을 본다 → '설명' 켬 (접기 없이 예전 창)
   // 1. 하승 검 셋은 숙련 100, 하나는 익히는 중 → 무공 창에 칸과 진척, 단추는 없다
   const r1=await p.evaluate(()=>{mobs=[];for(const k of Object.keys(P.arts))if(k!=='base')delete P.arts[k];
     for(let i=0;i<4;i++){const id=ARTS['정검'+i].id;P.arts[id]={p:i<3?100:40,f:ARTS[id].forms.map(()=>true)}}

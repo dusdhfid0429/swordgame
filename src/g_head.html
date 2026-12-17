@@ -218,13 +218,24 @@ body.brk-on .sysmsg,body.brk-on #log,body.brk-on #qtrack,body.brk-on #tbtns,body
 /* v319 무공 목록 한 줄 (터치) */
 .arow{display:flex;align-items:center;gap:10px;padding:8px 10px;margin:0;border:1px solid #3a2f1d;border-radius:8px;background:#15110bcc;cursor:pointer}
 .arow.on{border-color:#8a6d3b}.arow.sel{border-color:#c9a45c;border-radius:8px 8px 0 0;margin-bottom:0}
-.arow .aico{flex:0 0 38px;height:38px;border-radius:8px;display:grid;place-items:center;font-style:normal;font-size:20px;font-weight:700;color:#fff;background:radial-gradient(circle at 35% 30%,var(--ac),#0d0a06 85%);border:1px solid var(--ac);text-shadow:0 1px 2px #000}
+.ico{flex:0 0 40px;width:40px;height:40px;box-sizing:border-box;padding:6px;border-radius:9px;display:inline-grid;place-items:center;font-style:normal;color:#f6ead0;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--ac) 75%,#000),#0d0a06 88%);border:1px solid var(--ac);box-shadow:inset 0 0 6px #0008;vertical-align:middle}
+.ico.sm{flex-basis:26px;width:26px;height:26px;padding:4px;border-radius:6px;margin-right:6px}
+.it.iti{display:flex;align-items:center;gap:10px}.it.iti>div:not(.ib){flex:1;min-width:0}
+.trow:has(>.ico){grid-template-columns:auto minmax(0,1fr) auto}.trow>.ico{flex:0 0 36px;width:36px;height:36px}
+button.eq>.ico.sm{float:left;margin:2px 8px 0 0}
 .arow .anm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.arow .anm b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.arow .anm small{color:var(--dim,#a99a7c);font-size:12px}
 .arow .abar{display:block;height:3px;background:#2a2216;border-radius:2px;overflow:hidden}.arow .abar i{display:block;height:100%;background:#8f6fd0}
 .arow .btn{min-width:64px}.arow.sel+.card.asel{border-top:none;border-radius:0 0 8px 8px;margin-top:-10px!important}
 .chip{display:inline-block;margin:0 4px 3px 0;padding:1px 7px;border:1px solid #5a4a2c;border-radius:10px;background:#1c160ecc;font-size:11.5px;line-height:1.5;color:var(--paper);white-space:nowrap}.chip.good{border-color:#4f7a3c;color:#bfe3a5}.chip.bad{border-color:#7a3c3c;color:#e8b0a5}
 details.brief{margin:4px 0 0;font-size:12px;color:var(--paper-dim)}details.brief>summary{list-style:none;cursor:pointer;display:flex;align-items:flex-start;gap:6px}details.brief>summary::-webkit-details-marker{display:none}details.brief .bsum{flex:1;min-width:0}details.brief .bmore{flex:none;font-style:normal;font-size:11px;color:#c9a24a;padding-top:2px}details.brief .bmore::after{content:' ▾'}details.brief[open] .bmore{font-size:0}details.brief[open] .bmore::after{content:'접기 ▴';font-size:11px}
 details.brief .bbody{margin-top:4px;padding:6px 8px;border-left:2px solid #5a4a2c;background:#0e0b07aa}details.brief .bbody .note{margin:0 0 3px}.blist{margin:0;padding:0;list-style:none}.blist li{margin:0 0 3px;line-height:1.45}
+.whelp{display:none}.touch .whelp{display:inline-flex;margin-left:auto;font-size:12px;min-height:32px;padding:4px 10px;opacity:.75}.touch .whelp[aria-pressed="true"]{opacity:1;border-color:#c9a24a;color:#f0d68a}
+.touch #wbody p.note.bh{display:none}
+.touch #wbody .list.lgx{display:none}.touch #wbody h4.lgh{cursor:pointer;padding:8px 10px;border:1px solid #4a3c27;background:#0a0806e6;display:flex;align-items:center;gap:6px}.touch #wbody h4.lgh::after{content:'▾';margin-left:auto;color:#c9a24a;font-size:12px}.touch #wbody h4.lgh.open::after{content:'▴'}
+.touch #wbody .card.cf:not(.open) .cfx{display:none}
+.touch #wbody .card.cf:not(.open) .cf1{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
+.touch #wbody .cfbtn{display:inline;margin:0 0 0 8px;vertical-align:middle;background:none;border:0;color:#c9a24a;font:11px var(--body);padding:2px 0;cursor:pointer;min-height:0}.touch #wbody .cfbtn::after{content:'자세히 ▾'}.touch #wbody .card.cf.open .cfbtn::after{content:'접기 ▴'}.touch #wbody p>.cfbtn,.touch #wbody .card>.cfbtn{display:block;margin:0 0 0 auto}
+.touch #wbody .it.it1:not(.open)>div>span:not(.chip){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.touch #wbody .it.it1>div{min-width:0}
 p.note.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;cursor:pointer;border-left:2px solid #5a4a2c;padding-left:6px}p.note.clamp.open{display:block;-webkit-line-clamp:unset}
 .todo{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:8px 10px;border:1px solid #c9a24a;border-radius:8px;background:linear-gradient(90deg,#3a2a0ccc,#1a130acc);font-size:14px;line-height:1.35}.todo>b{color:#ffd36a}.todo>span{flex:1}.todo .btn{flex:none}
 /* v224 대결 전 한마디 · 마당 사건 · 은원 장부 (g_scene.js) */
@@ -381,6 +392,9 @@ body.mob{--tnav:48px}
 /* 손가락 크기: 누르는 것은 44px 안팎 */
 .touch .btn{min-height:44px}.touch .ib .btn{min-height:40px}
 .touch .mat button{min-height:36px;min-width:48px;font-size:13px}
+.touch .mats{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.mat>span:has(>.ico){display:flex;align-items:center;gap:5px;white-space:nowrap;min-width:0}
+.mat>span>.ico.sm{flex:none}
 .touch .tq{width:46px;height:46px}.touch .ts{width:54px;height:46px}
 .touch .qsr{grid-template-columns:repeat(6,36px)}.touch .qsr button{height:34px}
 

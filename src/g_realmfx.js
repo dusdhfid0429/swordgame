@@ -107,12 +107,15 @@ hook('hurt',c=>{const r=realmIdx(),src=c.src;
 hook('hurtDone',c=>{const src=c.src;if(sig('도가')&&src.isMob&&src.hp>0&&P.hp<c.hp0)damage(src,Math.max(1,Math.round((c.hp0-Math.max(0,P.hp))*.15)),0,0,P)});
 hook('recalc',()=>{const m=danMul();if(m!==1){P.maxQi=Math.round(P.maxQi*m);P.qi=Math.min(P.qi,P.maxQi)}});
 
-// ---- 경지 차이 체감: 두 단계 아래 하수는 겁먹고 달아난다 (정종의 화경 반박귀진만 기운이 숨어 덤빈다) ----
+// v321 (동훈님 2026-12-18 "위축된 적이 도망가는 게 아니라 능력치가 하향되게", "따라가기 귀찮아"): 달아나지 않고 그 자리에서 싸우되 약해진다
+const COW={atk:.3,hurt:.2};
+// ---- 경지 차이 체감: 두 단계 아래 하수는 위축된다 (예전엔 달아났다) (정종의 화경 반박귀진만 기운이 숨어 덤빈다) ----
 // 플레이어에게 덤빌 몹만 겁먹는다: 같은 편 세력 무인(결전장 아군·순찰조·당원·문지기)은 d.hostile이어도 달아나지 않는다 (사용자 2026-10-25 '아군도 도망가')
 hook('mobTick',e=>{
   if(e.hp>0&&!e.aggro&&!e.cowed&&(e.d.fac?mobFoeP(e):e.d.hostile)&&!e.warAlly&&!e.d.boss&&!e.duel&&!e.tomb&&!e.tombGuard&&P.hp>0){const r=realmIdx();
-    if(r>=2&&!sig('정종')&&mobRealm(e)<=r-2&&dist(e,P)<(e.d.aggro||6)){e.cowed=1;e.flee=5;e.fleeFrom=P;addText(e.x,e.y,'겁먹음','#c8c0a8');
-      if(time-(P.cowT||-99)>20){P.cowT=time;log(`${e.name}이(가) 기세에 눌려 달아납니다.`,'info')}}}});
+    if(r>=2&&!sig('정종')&&mobRealm(e)<=r-2&&dist(e,P)<(e.d.aggro||6)){e.cowed=1;e.atk=Math.max(1,Math.round(e.atk*(1-COW.atk)));addText(e.x,e.y,'위축','#c8c0a8');
+      if(time-(P.cowT||-99)>20){P.cowT=time;log(`${e.name}이(가) 기세에 눌려 위축됩니다. 공격 -${Math.round(COW.atk*100)}% · 받는 피해 +${Math.round(COW.hurt*100)}%`,'info')}}}});
+hook('dmgOut',c=>{if(c.e&&c.e.cowed&&c.e.isMob)c.d*=1+COW.hurt});
 // 노린 상대의 기도를 가늠한다
 function senseText(e){const d=mobRealm(e)-realmIdx();return d<=-2?'하수다':d<0?'한 수 아래':d===0?'만만치 않은 기도':d===1?'기도가 범상치 않다':'바닥이 보이지 않는다'}
 function senseTick(){const t=P.target;if(t===P.senseOf)return;P.senseOf=t;if(!t||t.hp<=0||t.d.villager||t.d.passive)return;

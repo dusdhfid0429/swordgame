@@ -257,7 +257,7 @@ const acadSteps=()=>`<p class="note">${ACAD_ST.map((s,i)=>`<span class="${i<P.ac
 function acadWeaponHtml(){const a=P.acad,lock=acadPickLocked();
   if(lock)return `<p>병기 <b class="gold">${CLASS[a.cls].n}</b> <small class="dim">비급을 읽어 정해졌다</small></p>`;   // v319: 고른 뒤엔 한 줄
   return `<div class="card"><h4>병기고 <small class="dim">고르면 그 계열 하승 무공 비급과 연습 병기를 받는다${lock?' · 이미 비급을 읽어 바꿀 수 없다':a.cls?' · 비급을 읽기 전이면 바꿀 수 있다':''}</small></h4><div class="list">${CLS.map(c=>{const C=CLASS[c],art=ARTS[P.side+c+'0'];
-    return `<div class="it"><div>${C.n} <small class="dim">${C.w}</small>${a.cls===c?' <small class="gold">고름</small>':''}<span>${C.d}${art?` · [${art.n}]`:''}</span></div><div class="ib">${B('acpick:'+c,a.cls===c?'고름':'고른다',{d:lock||a.cls===c})}</div></div>`}).join('')}</div></div>`}
+    return `<div class="it${TOUCH?' iti':''}">${TOUCH?icoBox(c,art?`rgb(${art.ct})`:'#c9a45c'):''}<div>${C.n} <small class="dim">${C.w}</small>${a.cls===c?' <small class="gold">고름</small>':''}<span>${C.d}${art?` · [${art.n}]`:''}</span></div><div class="ib">${B('acpick:'+c,a.cls===c?'고름':'고른다',{d:lock||a.cls===c})}</div></div>`}).join('')}</div></div>`}
 function acadSimHtml(){const a=P.acad;if(a.sim&&SIM[a.sim])return `<p>심법 <b class="gold">${SIM[a.sim].n}</b> <small class="dim">익힘</small></p>`;   // v319: 고른 뒤엔 한 줄
   return `<div class="card"><h4>장경각 하승 심법 <small class="dim">하나만 고른다</small></h4>${fold('acsimi','심법이 내공·속성·특색을 정한다',acadSimIntro()+'<p class="note dim">고르지 않은 심법은 졸업 뒤 맹 총관에게서 맹 공적으로 배울 수 있다.</p>')}<div class="list">${ACAD_SIM[P.side].map(x=>simRowHtml(SIM[x.id],a.sim===x.id?'<small class="gold">익힘</small>':B('acsim:'+x.id,'익힌다',{d:!!a.sim}))).join('')}</div></div>`}
 // v141 (사용자): 보법은 종류(직선·간파)를 설명하고 고르게, 경공은 1·2·3단을 설명하고 익히게, 심법도 무엇을 정하는지 설명한 뒤 고르게

@@ -8,6 +8,7 @@ const shot=n=>__dirname+'/shots/'+n+'.png';
   const ok=(name,v)=>console.log((v?'PASS ':'FAIL ')+name);
   await p.goto('file://'+require('path').resolve(__dirname,'../dist/gangho.html')+'?noacad');await p.waitForTimeout(1500);
   await p.evaluate(()=>localStorage.clear());await p.tap('[data-s="new"]');await p.tap('[data-s="side:정"]');await p.tap('[data-s="cls:검"]');await p.tap('[data-s="start"]');await p.waitForTimeout(400);
+  await p.evaluate(()=>{HELP_ON=true});   // v321: 이 시험은 창 내용을 본다 → '설명' 켬 (접기 없이 예전 창)
   const cnt=await p.evaluate(()=>{const v=Object.values(SECTS);const f=(al,t)=>v.filter(s=>s.al===al&&(!t||s.tier===t)).length;return{jb:f('jeong','big'),js:f('jeong','small')+f('jeong','mid'),sb:f('sacheon','big'),so:f("seoe","big"),ss:f('sacheon','small')+f('sacheon','mid'),m:f('magyo'),arts:Object.values(ARTS).filter(a=>a.sect).length,hi:Object.values(ARTS).filter(a=>a.hi).length}});
   ok(`세력 구도: 정의맹 ${cnt.jb}+${cnt.js}, 사천맹 ${cnt.sb}+${cnt.ss}, 세외오궁 ${cnt.so}, 마교 ${cnt.m} · 문파 무공 ${cnt.arts}(고급 ${cnt.hi})`,cnt.jb===15&&cnt.js>=10&&cnt.sb===4&&cnt.ss>=7&&cnt.so===5&&cnt.m===1&&cnt.hi===61);
   // 정의맹 연락관
