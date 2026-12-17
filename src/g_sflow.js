@@ -45,7 +45,8 @@ function sflAt(at,e,c,seed){const a=String(at).split(':');
     case'own':{const f=myFac();return{reg:{정:'maeng_jeong',사:'maeng_sacheon',마:'hq_cheonma'}[f]||(f==='관'?'gaebong':c.reg)}}
     case'maeng':return REGIONS['maeng_'+a[1]]?{reg:'maeng_'+a[1]}:null;
     case'lm':{const r=sflLm(a[1],seed);return r?{reg:r}:null}
-    case'lmR':{const id=a[1]==='caller'?c.reg:a[1],pv=typeof provOf==='function'&&provOf(id),r=pv&&sflLm(pv,seed);return r?{reg:r}:null}
+    case'lmR':{const id=a[1]==='caller'?(c.hq&&REGIONS['hq_'+c.hq]?'hq_'+c.hq:c.reg):a[1],   // v318 (윤회 시뮬): 장문인이 전각 안(내전)에 있으면 그 방이 아니라 본산이 있는 성에서 찾는다. 전엔 2막 사건 현장이 장문인 집무실이 됐다
+      pv=typeof provOf==='function'&&provOf(id),r=pv&&sflLm(pv,seed);return r?{reg:r}:null}
     case'gate':case'lmS':{const s=sflSect(a[1],a[2],a[3],seed);if(!s)return null;if(a[0]==='gate'){const r=sflGate(s);return r?{reg:r,sid:s.id}:null}
       const pv=typeof provOf==='function'&&provOf('hq_'+s.id),r=pv&&sflLm(pv,seed);return r?{reg:r,sid:s.id}:null}}
   return null}
