@@ -159,15 +159,22 @@ function forgetNote(id){const a=ARTS[id],s=A(id),o=[`숙련 ${Math.floor(s.p)}�
 function forgetArt(id){if(forgetWhy(id))return false;const a=ARTS[id];delete P.arts[id];
   if(P.cur===id||!A(P.cur))setArt('base');recalc();runHooks('artForget',id);
   log(`[${a.n}]을(를) 잊었습니다. 익힌 무공 ${capArts().length}/${artCap()}`,'sys');return true}
+// v319 (첫 외부 플레이 2026-12-17 "글과 설명이 많다", 동훈님: 목록은 아이콘·이름·단계만, 누르면 설명): 터치 화면 무공 목록은 한 줄씩.
+// 줄을 누르면 그 무공 카드(설명·초식·잊기)가 그 아래 펼쳐진다. 한 번에 하나. ARTSEL = 펼친 무공 id
+let ARTSEL=null;
+const artIco=a=>`<i class="aico" style="--ac:rgb(${a.ct})" aria-hidden="true">${esc(a.n[0])}</i>`;
+function artRow(id){const a=ARTS[id],s=A(id),on=P.cur===id,sel=ARTSEL===id;
+  return `<div class="arow${on?' on':''}${sel?' sel':''}" data-act="artsel:${id}" role="button" aria-expanded="${sel}">${artIco(a)}<div class="anm"><b style="color:rgb(${a.ct})">${esc(a.n)}</b><small>${CLASS[a.cls].n}${a.base?'':' · '+AGR[a.grade||0]} · ${TIERS[tierOf(s.p)]} ${Math.floor(s.p)}</small><i class="abar"><i style="width:${s.p}%"></i></i></div>${on?'<span class="tag">펼치는 중</span>':B('setart:'+id,'펼치기',{d:!hasWeaponFor(a.cls)})}</div>`}
 function pArts(){
-  const list=['base',...learnedArts()].map(id=>{const a=ARTS[id],s=A(id),on=P.cur===id;
+  const list=['base',...learnedArts()].map(id=>{const a=ARTS[id],s=A(id),on=P.cur===id;if(TOUCH&&ARTSEL!==id)return artRow(id);
     const forms=a.forms.map((f,i)=>`<li class="${s.f[i]?'':'off'}"><span class="key">${SLOTKEY[i]}·${PADKEY[i]}</span><span>${f.n}${typeof bcTag==='function'?bcTag(id,i):''} <small>${plabel(f)}</small></span><small>${s.f[i]?`내공 ${f.qp}%·${qsCur()}성 ${formQi(f)} · +${f.bonus}%`:a.base||a.gy?`숙련 ${f.req}에 열림`:`숙련 ${f.req} · 활력 ${f.cost}`}</small></li>`).join('')
       +`<li class="ult ${allLearned(id)?'':'off'}"><span class="key">S·5</span><span>${a.ult.n}</span><small>필살기 · 주변 범위</small></li>`;
-    return `<div class="card"><div class="row2"><h3 style="color:rgb(${a.ct})">${a.n}</h3><span class="tag">${typeof jdOn==='function'&&jdOn(id)?'자득 · ':''}${a.gy?'기연 · ':a.made?'창안 · ':''}${a.base?'':AGR[a.grade||0]+' · '}${CLASS[a.cls].n} · 숙련 ${Math.floor(s.p)}/100 · ${TIERS[tierOf(s.p)]}${typeof kyulTag==='function'?kyulTag(id):''}</span></div>${typeof wuChip==='function'?wuChip(id):''}
+    const card=`<div class="card"><div class="row2"><h3 style="color:rgb(${a.ct})">${a.n}</h3><span class="tag">${typeof jdOn==='function'&&jdOn(id)?'자득 · ':''}${a.gy?'기연 · ':a.made?'창안 · ':''}${a.base?'':AGR[a.grade||0]+' · '}${CLASS[a.cls].n} · 숙련 ${Math.floor(s.p)}/100 · ${TIERS[tierOf(s.p)]}${typeof kyulTag==='function'?kyulTag(id):''}</span></div>${typeof wuChip==='function'?wuChip(id):''}
       <p>${a.d}${typeof artMeanHtml==='function'?artMeanHtml(a):''}${hasWeaponFor(a.cls)?'':` <span class="bad">${a.cls==='권'?'맨손이거나 권갑을 차야 펼칠 수 있다.':`${a.cls}을(를) 차야 펼칠 수 있다.`}</span>`}</p><div class="mbar"><i style="width:${s.p}%"></i></div><ol class="forms">${forms}</ol>${typeof bcHtml==='function'?bcHtml(id):''}
       <div class="ib">${B('setart:'+id,on?'펼치는 중':'펼치기',{d:on,pri:!on})}${id==='base'?'':B('forget:'+id,'잊기',{d:!!forgetWhy(id)})}</div>
       ${id!=='base'&&forgetWhy(id)?`<p class="note dim">${forgetWhy(id)}.</p>`:''}
-      ${forgetAsk===id?`<div class="card" id="forgetask"><p><b class="bad">[${a.n}]을(를) 잊을까요?</b> ${forgetNote(id)}</p><div class="center">${B('forgetok:'+id,'잊는다',{pri:1})} ${B('forgetno','그만둔다')}</div></div>`:''}</div>`}).join('');
+      ${forgetAsk===id?`<div class="card" id="forgetask"><p><b class="bad">[${a.n}]을(를) 잊을까요?</b> ${forgetNote(id)}</p><div class="center">${B('forgetok:'+id,'잊는다',{pri:1})} ${B('forgetno','그만둔다')}</div></div>`:''}</div>`;
+    return TOUCH?artRow(id)+card.replace('<div class="card">','<div class="card asel">'):card}).join('');
   return `<div class="row2"><span class="note">익힌 무공 ${capArts().length}/${artCap()} · 오성 ${P.wis}</span>${B('mode',P.mode==='auto'?'자동초식 → 수동':'수동초식 → 자동')}</div>
     ${wtabs('arts',[['무공',`${list}
     ${gyNote()}
@@ -332,6 +339,7 @@ $('wbody').addEventListener('click',e=>{const b=e.target.closest('[data-act]');i
 function act(s){
   const[a,x,y]=s.split(':'),n=+x;
   if(a==='wtab'){WTAB[x]=+y;renderOpen();$('wbody').scrollTop=0;return}
+  if(a==='artsel'){ARTSEL=ARTSEL===x?null:x;renderOpen();return}   // v319 무공 줄 펼치기
   if(sectAct(a,x,y)){renderOpen();return}
   switch(a){
     case'stat':trainStat(x);break;case'qi':trainQi();return;
