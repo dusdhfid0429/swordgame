@@ -122,6 +122,7 @@ function tcCalm(){if(!P||!playing||P.hp<=0||paused||panel||tcOpenNow())return fa
   if(typeof BRKS!=='undefined'&&BRKS)return false;if(typeof brkCardEl==='function'&&brkCardEl())return false;
   if(typeof LOAD_ON!=='undefined'&&LOAD_ON)return false;if(typeof fClash!=='undefined'&&fClash)return false;if(G.pgDuel)return false;
   if(typeof trnBusy!=='undefined'&&trnBusy)return false;if(P.medit)return false;
+  if(typeof acadOn==='function'&&acadOn())return false;   // v318 (첫 외부 플레이 2026-12-17): 무관 과제 중에는 저절로 펼치지 않는다. 쌓아 두고 졸업 뒤에 연다 (머리 위 '카드' 단추로는 언제든 열 수 있다)
   return true}
 function tcAuto(){const t=P&&P.tc;if(!TCX.auto||!t||!t.pend.some(p=>!p.a))return;
   if(inCombat()){tcCalmT=time;return}if(time-tcCalmT<(TCSH.calm||1)||!tcCalm())return;

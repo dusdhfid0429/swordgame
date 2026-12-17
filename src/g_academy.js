@@ -102,7 +102,8 @@ const GOAL={
   realm:g=>[realmIdx(),g.v],
   final:g=>[P.acad.c.final||0,g.v]};
 // v135 (사용자): 과제는 한 번에 하나씩. 앞 과제를 마쳐야 다음 과제가 열리고, 세는 과제는 열린 때부터 센다(ACAD_REL, a.base)
-const ACAD_REL=new Set(['hit','oe','qin','bob','leap','throw','boss']);
+// v318 (첫 외부 플레이 2026-12-17): 산적두목은 실습 의뢰 중에 잡은 것도 센다. 의뢰로 잡고 다음 과제에서 또 잡으라 하던 문제
+const ACAD_REL=new Set(['hit','oe','qin','bob','leap','throw']);
 function goalProg(g,i=P.acad.stage){const a=P.acad,k=i+':'+g.j;if(a.done[k])return{have:1,need:1,done:true};let[h,n]=GOAL[g.k](g);
   if(ACAD_REL.has(g.k)){const b=(a.base||{})[k];h=b==null?0:h-b}return{have:h,need:n,done:h>=n}}
 const acadAllDone=(i=P.acad.stage)=>acadGoals(i).every(g=>P.acad.done[i+':'+g.j]);
@@ -142,6 +143,13 @@ const acadDvitNote=()=>acadDvitOn()?`<p class="note">목인장 수련 활력 <b>
 hook('kill',e=>{if(acadOn()&&e.kind==='산적두목'&&REG===acadField(P.side))P.acad.c.boss=(P.acad.c.boss||0)+1});
 // v194 (점검 2026-10-28): 수련곡 산적두목은 삼류 정예 몫. 예전엔 이류 보스(생명 2112)라 4단계 과제를 이길 수 없었다. 난이도 배율(g_diff.js)은 이 뒤에 곱한다
 const ACAD_BOSS=GD.ACAD_BOSS,ACAD_SAFE=GD.ACAD_SAFE;
+// v318 (첫 외부 플레이 2026-12-17 "너무 어렵다"): 생명은 저절로 거의 안 차는데 무관 과제는 싸움이 잇달아 있다.
+// 무관(본관 맵)에 들어오거나 대련·비무가 끝나면 생명·내공을 채운다. 수련곡에서 생명이 낮으면 금창약 칸을 반짝이고 한 번 알린다. 값은 data/academy.json ACAD_HEAL
+const ACAD_HEAL=GD.ACAD_HEAL||{enter:1,duel:1,low:.4};
+function acadHeal(){if(!P||P.hp<=0)return;P.hp=P.maxHp;P.qi=Math.max(P.qi,P.maxQi);P.binsa=null}
+const acadLow=()=>acadOn()&&P.hp>0&&P.hp<P.maxHp*ACAD_HEAL.low&&(P.mats.금창약||0)>0;
+hook('regionLoaded',id=>{if(!P||!acadOn()||!ACAD_HEAL.enter||id!==acadReg()||G.acadDuel)return;if(P.hp<P.maxHp){acadHeal();log('무관에서 상처를 돌봐 주었습니다. 생명이 가득 찼습니다.','info')}});
+hook('tick',()=>{if(!acadLow()||P.acad.c.lowTip)return;P.acad.c.lowTip=1;log(`생명이 낮습니다. ${TOUCH?'왼쪽 아래 금창약 칸':'금창약'}을 누르면 생명이 4할 찹니다.`,'dmg')});
 hook('mobScaled',e=>{if(e.kind!=='산적두목'||!P||!REG||REG!==acadField(P.side))return;const s=eliteStat(ACAD_BOSS.realm,ACAD_BOSS.kh,ACAD_BOSS.ka);
   e.realm=ACAD_BOSS.realm;e.maxHp=e.hp=s.hp;e.atk=s.atk;e.hm=s.hm;e.acadBoss=1});
 // v194 (점검 2026-10-28): 졸업 전에는 쓰러져도 생이 끝나지 않는다. 관주가 무관으로 데려와 깨운다 (첫 생이 8세에 수련곡에서 끝나던 문제)
@@ -173,6 +181,7 @@ function acadSpar(kind){if(G.duel||P.hp<=0||!acadSparOk(kind))return;const a=P.a
 hook('gLoaded',()=>{if(G.acadDuel){G.acadDuel=null;G.duel=false}});
 function acadDuelEnd(win,e){const kind=G.acadDuel&&G.acadDuel.kind,a=P.acad;G.duel=false;G.acadDuel=null;mobs=mobs.filter(m=>!m.duel);P.target=null;
   if(!win)P.hp=Math.max(1,Math.round(P.maxHp*.3));if(!a)return;
+  if(acadOn()&&ACAD_HEAL.duel)acadHeal();   // v318: 무관 대련·비무가 끝나면 교두가 치료해 준다 (다친 채 수련곡에 나가 두목에게 쓰러지던 문제)
   if(kind==='mate'){a.c.spar_mate=1;log(win?'동기를 꺾었습니다. 첫 실전이다.':'동기에게 졌지만 첫 실전을 치렀습니다. 수련으로 몸을 다지자.',win?'xp':'info');showBanner(win?'첫 대련 승리':'첫 대련','')}
   else if(kind==='inst'){if(win){a.c.spar_inst=1;log('병기 교두를 꺾었습니다.','xp');showBanner('대련 승리','')}else log('병기 교두에게 졌습니다. 숨을 고르고 다시 청하자.','dmg')}
   else if(kind==='skip'){a.skipTried=1;if(win){a.skip=1;a.stage=3;log('월반 시험에 붙었습니다. 4단계 강호 실습부터 한다. 병기와 심법은 교두들에게서 골라야 한다.','xp');feat(`월반 시험에 붙었다`);acadStageStart()}
@@ -359,7 +368,7 @@ function acadMarkDraw(m){const p=toScreen(m.x,m.y),pad=26,top=60,bot=H-120,off=p
   ctx.fillStyle=m.hex||'#ffd36a';ctx.strokeStyle='#2a1a06';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(p.x-8,y-12);ctx.lineTo(p.x+8,y-12);ctx.lineTo(p.x,y);ctx.closePath();ctx.fill();ctx.stroke();
   if(m.l&&!m.tag){ctx.lineWidth=3;ctx.strokeStyle='#120c04';ctx.strokeText(m.l,p.x,y-17);ctx.fillStyle=m.hex||'#ffd36a';ctx.fillText(m.l,p.x,y-17)}ctx.restore()}
 hook('drawList',list=>{if(!playing||!acadOn())return;for(const m of acadMarks())list.push({L:LY.TOP,d:99990,f:()=>acadMarkDraw(m)})});
-function acadUi(){const g=acadCur(),a=P.acad;if(!g)return['[data-act="acrep"]','[data-act="acgrad"]'];
+function acadUi(){const g=acadCur(),a=P.acad;if(!g)return['[data-act="acrep"]','[data-act="acgrad"]',...(acadLow()?['#ts_gc']:[])];
   const tabs=TOUCH&&!DEV;   // v204: 터치 화면은 행낭·수련이 아래 탭바에 있다
   const TR=tabs?tabMark('train'):['#tmenu','#b_p_char','[data-act="trainwin"]'],BAG=tabs?tabMark('bag'):['#tmenu','#b_p_bag','[data-act="open:bag"]'];
   const robe=P.bag.find(i=>i.acad&&i.slot==='armor'),books=P.bag.filter(i=>i.slot==='book'&&a.cls&&ARTS[i.art]&&ARTS[i.art].cls===a.cls);
@@ -369,7 +378,7 @@ function acadUi(){const g=acadCur(),a=P.acad;if(!g)return['[data-act="acrep"]','
     hit:['#t_atk'],mast:['#t_atk'],mu:['#t_atk'],bob:['#t_step'],bobd:['#t_step'],leap:['#t_leap','#b_leap'],gkrun:['#t_leap','#b_leap'],throw:['#ts_bd','#b_암기'],
     pick:['[data-act^="acpick:"]'],bobpick:['[data-act^="acbob:"]'],gklearn:['[data-act="acgk"]'],sim:['[data-act^="acsim:"]'],talk:['[data-act="actalk:el"]'],spar:[g.id==='mate'?'[data-act="acspar:mate"]':'[data-act="acspar:inst"]'],final:['[data-act="acspar:final"]'],
     quest:['[data-act^="acq:"]','[data-act^="acqd:"]'],repair:['[data-act="repair"]'],panel:tabs?tabMark(g.id):['#tmenu',`[data-act="open:${g.id}"]`]};
-  const s=(U[g.k]||[]).slice();
+  const s=(U[g.k]||[]).slice();if(acadLow())s.push('#ts_gc');   // v318: 생명이 낮으면 금창약 칸
   // 표시한 NPC 곁에 서 있으면 터치 상황 단추(대화)도
   if(acadMarks().some(m=>m.npc&&Math.hypot(m.x-P.x,m.y-P.y)<3))s.push('#t_ctx');
   return s}
