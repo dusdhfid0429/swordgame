@@ -5,6 +5,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   const p=await b.newPage({viewport:{width:420,height:820}});p.on('pageerror',e=>errs.push('PE '+e.message));
   await p.goto('file://'+require('path').resolve(__dirname,'../dist/gangho.html')+'?noacad&touch');await p.waitForFunction(()=>typeof loadRegion==='function');await p.evaluate(()=>localStorage.clear());
   await p.click('[data-s="slot:0"]');await p.click('[data-s="new"]');await p.click('[data-s="start"]');await p.waitForFunction(()=>playing);
+  await p.evaluate(()=>{HELP_ON=true});   // v321: 이 시험은 창 내용을 본다 → '설명' 켬
   await p.evaluate(()=>{P.mats={};P.eq.weapon=mkWeapon('암',1,0);recalc();addMat('매화침',3);addMat('회선표',3);addMat('독사침',3);openPanel('bag')});
   const det=()=>p.evaluate(()=>{const d=[...document.querySelectorAll('#win details')].find(d=>/암기 빼기/.test(d.textContent));return d?{open:d.open,n:d.querySelectorAll('[data-act^="amr:"]').length}:null});
   const d0=await det();ok(`처음엔 접혀 있다 (${JSON.stringify(d0)})`,d0&&!d0.open);

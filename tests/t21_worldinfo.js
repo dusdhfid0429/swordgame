@@ -8,6 +8,7 @@ const shot=n=>__dirname+'/shots/'+n+'.png';
   const ok=(name,v)=>console.log((v?'PASS ':'FAIL ')+name);
   await p.goto('file://'+require('path').resolve(__dirname,'../dist/gangho.html')+'?noacad');await p.waitForTimeout(1500);
   await p.evaluate(()=>localStorage.clear());await p.tap('[data-s="new"]');await p.tap('[data-s="side:정"]');await p.tap('[data-s="cls:검"]');await p.tap('[data-s="start"]');await p.waitForTimeout(500);
+  await p.evaluate(()=>{HELP_ON=true});   // v321: 이 시험은 창 내용을 본다 → '설명' 켬 (접기 없이 예전 창)
   await p.evaluate(()=>openPanel('world'));await p.waitForTimeout(300);
   const txt=()=>p.evaluate(()=>$('wbody').textContent);
   let t=await txt();ok('처음엔 지금 있는 개봉 정보 (중립지대·시설·역참)',t.includes('중립지대')&&t.includes('역참')&&t.includes('지금 여기 있다'));

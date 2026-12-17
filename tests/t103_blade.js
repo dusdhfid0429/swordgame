@@ -9,8 +9,8 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   await p.evaluate(()=>localStorage.clear());await p.tap('[data-s="new"]');await p.tap('[data-s="side:정"]');await p.tap('[data-s="cls:검"]');await p.tap('[data-s="start"]');await p.waitForTimeout(500);
   // 경지마다: 목표 하나 + 곁의 적 셋, 확률을 0으로 눌러 한 번 친 뒤 발동한 그림과 곁의 적이 받은 피해를 본다
   for(const[r,kind,need]of[[4,null,0],[5,'orb',1],[6,'fly',2],[7,'mind',3],[8,'rain',3]]){
-    const s=await p.evaluate(async(r)=>{mobs=[];fx=[];sched=[];P.realm=r;P.bpT=P.mhT=-99;P.hp=P.maxHp;
-      const mk=(dx,dy)=>{const e=mkMob('강시',P.x+dx,P.y+dy);e.hp=e.maxHp=99999;e.aggro=1;mobs.push(e);return e};
+    const s=await p.evaluate(async(r)=>{window.inTown=()=>false;mobs=[];fx=[];sched=[];P.realm=r;P.bpT=P.mhT=-99;P.hp=P.maxHp;
+      const mk=(dx,dy)=>{const e=mkMob('강시',P.x+dx,P.y+dy);e.hp=e.maxHp=99999;e.aggro=1;e.nohe=1;e.stun=99;mobs.push(e);return e};
       const e=mk(1,0),o=[mk(1.6,.5),mk(.5,1.6),mk(-1.5,.3)];
       const R=Math.random;Math.random=()=>0;hitE(mkX('base'),e,1,0,0);fArc(mkX('base'),1.05,1.4,'200,200,200',2.5,.18);Math.random=R;
       await new Promise(z=>setTimeout(z,200));const kinds=fx.filter(f=>f.t==='bt').map(f=>f.k);await new Promise(z=>setTimeout(z,700));

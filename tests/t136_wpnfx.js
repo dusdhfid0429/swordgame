@@ -26,7 +26,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   // v212 병기 길이: 사거리는 권 < 검 < 창, 쓸어 치기 판정 반경도 병기 길이를 따르고 반달 그림은 판정 반경 안에 그친다
   const arcs=await p.evaluate(async()=>{const o={};for(const cls of['권','검','창']){const id=Object.keys(ARTS).find(k=>ARTS[k].cls===cls&&!ARTS[k].base&&ARTS[k].forms.some(f=>f.p==='arc'));
       const a=ARTS[id],f=a.forms.find(f=>f.p==='arc'),X=mkX(id);X.t=0;P.fx=1;P.fy=0;P.realm=4;
-      const R=meleeRad(X,f),mk=d=>{const e=mkMob('강시',P.x+d,P.y);e.hp=e.maxHp=99999;e.def=0;return e};const near=mk(R*.92),far=mk(R*1.08);mobs=[near,far];fx=[];sched=[];
+      const R=meleeRad(X,f),mk=d=>{const e=mkMob('강시',P.x+d,P.y);e.hp=e.maxHp=99999;e.def=0;e.nohe=1;e.stun=99;return e};const near=mk(R*.92),far=mk(R*1.08);mobs=[near,far];fx=[];sched=[];
       const r0=Math.random;Math.random=()=>.5;exec({...f,hits:1},near,X);await new Promise(z=>setTimeout(z,80));Math.random=r0;
       const vis=Math.max(...fx.filter(q=>q.t==='arc').map(q=>q.r*55/45));   // 반달 그림의 가로 반경(땅 칸)
       o[cls]={reach:CLASS[cls].reach,R:+R.toFixed(2),near:near.hp<99999,far:far.hp<99999,vis:+vis.toFixed(2),eng:+engage(f).toFixed(2)}}P.realm=0;return o});

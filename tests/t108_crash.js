@@ -11,6 +11,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   await p.evaluate(()=>localStorage.clear());
   ok('처음 켜면 꺼짐 알림 없음',await p.evaluate(()=>!document.querySelector('#scrbox .crashcard')));
   await p.tap('[data-s="new"]');await p.tap('[data-s="side:정"]');await p.tap('[data-s="cls:검"]');await p.tap('[data-s="start"]');await p.waitForTimeout(600);
+  await p.evaluate(()=>{HELP_ON=true});   // v321: 이 시험은 창 내용을 본다 → '설명' 켬 (접기 없이 예전 창)
   const r=await p.evaluate(()=>({cw:C.width,css:C.getBoundingClientRect().width}));
   ok(`배율 3 화면도 2배로만 그린다 (${r.cw} = ${r.css}×2)`,Math.abs(r.cw-r.css*2)<=1);
   // 전수 점검에서 찾은 것: 성에 속하지 않은 곳(전각 안·본산)에서 정세 창을 열면 오류가 났다
