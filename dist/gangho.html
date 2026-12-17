@@ -218,7 +218,11 @@ body.brk-on .sysmsg,body.brk-on #log,body.brk-on #qtrack,body.brk-on #tbtns,body
 /* v319 무공 목록 한 줄 (터치) */
 .arow{display:flex;align-items:center;gap:10px;padding:8px 10px;margin:0;border:1px solid #3a2f1d;border-radius:8px;background:#15110bcc;cursor:pointer}
 .arow.on{border-color:#8a6d3b}.arow.sel{border-color:#c9a45c;border-radius:8px 8px 0 0;margin-bottom:0}
-.arow .aico{flex:0 0 38px;height:38px;border-radius:8px;display:grid;place-items:center;font-style:normal;font-size:20px;font-weight:700;color:#fff;background:radial-gradient(circle at 35% 30%,var(--ac),#0d0a06 85%);border:1px solid var(--ac);text-shadow:0 1px 2px #000}
+.ico{flex:0 0 40px;width:40px;height:40px;box-sizing:border-box;padding:6px;border-radius:9px;display:inline-grid;place-items:center;font-style:normal;color:#f6ead0;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--ac) 75%,#000),#0d0a06 88%);border:1px solid var(--ac);box-shadow:inset 0 0 6px #0008;vertical-align:middle}
+.ico.sm{flex-basis:26px;width:26px;height:26px;padding:4px;border-radius:6px;margin-right:6px}
+.it.iti{display:flex;align-items:center;gap:10px}.it.iti>div:not(.ib){flex:1;min-width:0}
+.trow:has(>.ico){grid-template-columns:auto minmax(0,1fr) auto}.trow>.ico{flex:0 0 36px;width:36px;height:36px}
+button.eq>.ico.sm{float:left;margin:2px 8px 0 0}
 .arow .anm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.arow .anm b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.arow .anm small{color:var(--dim,#a99a7c);font-size:12px}
 .arow .abar{display:block;height:3px;background:#2a2216;border-radius:2px;overflow:hidden}.arow .abar i{display:block;height:100%;background:#8f6fd0}
 .arow .btn{min-width:64px}.arow.sel+.card.asel{border-top:none;border-radius:0 0 8px 8px;margin-top:-10px!important}
@@ -381,6 +385,9 @@ body.mob{--tnav:48px}
 /* 손가락 크기: 누르는 것은 44px 안팎 */
 .touch .btn{min-height:44px}.touch .ib .btn{min-height:40px}
 .touch .mat button{min-height:36px;min-width:48px;font-size:13px}
+.touch .mats{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.mat>span:has(>.ico){display:flex;align-items:center;gap:5px;white-space:nowrap;min-width:0}
+.mat>span>.ico.sm{flex:none}
 .touch .tq{width:46px;height:46px}.touch .ts{width:54px;height:46px}
 .touch .qsr{grid-template-columns:repeat(6,36px)}.touch .qsr button{height:34px}
 
@@ -2586,6 +2593,41 @@ function applySave(data){data=migrateSave(data);
 }
 
 
+
+const ICO_P={
+  검:'<path d="M25 4 27.5 4.5 28 7 13 22 10 19Z" fill="currentColor" fill-opacity=".35"/><path d="M8 17l7 7M10 22l-4 4M5 25l2 2"/>',
+  도:'<path d="M26 4c1 6-4 13-13 18l-3-3C17 15 23 10 26 4Z" fill="currentColor" fill-opacity=".35"/><path d="M8 17l7 7M10 22l-4 4M5 25l2 2"/>',
+  창:'<path d="M27 3l-2 6-3-3Z" fill="currentColor"/><path d="M23.5 7.5 6 25"/><path d="M21 10c-2 0-3 2-2 3s3 0 3-2" stroke-width="1.5"/>',
+  봉:'<path d="M26 5 6 25"/><path d="M23 6l3 3M9 20l3 3M16 13l3 3" stroke-width="3"/>',
+  권:'<path d="M9 14v-3a2 2 0 0 1 4 0v-1a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v1a2 2 0 0 1 3 2v5c0 5-3 8-8 8h-1c-4 0-6-3-6-6Z" fill="currentColor" fill-opacity=".3"/><path d="M13 11v4M17 11v4M21 12v3"/>',
+  궁:'<path d="M9 4c10 4 10 20 0 24"/><path d="M9 4v24" stroke-width="1"/><path d="M5 16h22M24 13l3 3-3 3"/>',
+  암:'<path d="M16 4l3 9 9 3-9 3-3 9-3-9-9-3 9-3Z" fill="currentColor" fill-opacity=".35"/><circle cx="16" cy="16" r="2"/>',
+  예:'<path d="M26 5c-3 3-10 11-15 16" stroke-width="1.6"/><path d="M8 18l6 6M9 23l-4 4"/><path d="M20 12c2 3 5 4 7 3" stroke-width="1.2"/>',
+  심법:'<circle cx="16" cy="16" r="11"/><path d="M16 5a5.5 5.5 0 0 1 0 11a5.5 5.5 0 0 0 0 11" /><circle cx="16" cy="10.5" r="1.6" fill="currentColor"/><circle cx="16" cy="21.5" r="1.6"/>',
+  보법:'<path d="M9 21c-2-1-3-5-1-8s5-2 5 1-1 6-4 7Z" fill="currentColor" fill-opacity=".35"/><path d="M19 15c-2-1-3-5-1-8s5-2 5 1-1 6-4 7Z" fill="currentColor" fill-opacity=".35"/><path d="M8 25h3M18 19h3"/>',
+  경공:'<path d="M24 5C14 6 8 13 7 26c4-5 9-8 15-9-4-1-7 0-10 2 3-6 8-10 12-14Z" fill="currentColor" fill-opacity=".3"/><path d="M7 26 18 13"/>',
+  근력:'<path d="M6 22c2-6 6-9 10-9l2-5 4 1-1 6c3 1 5 4 5 7Z" fill="currentColor" fill-opacity=".3"/>',
+  지구력:'<path d="M16 4l10 4v7c0 7-5 11-10 13-5-2-10-6-10-13V8Z" fill="currentColor" fill-opacity=".3"/>',
+  민첩:'<path d="M18 3 7 18h8l-2 11 12-16h-8Z" fill="currentColor" fill-opacity=".35"/>',
+  진기:'<circle cx="16" cy="16" r="6" fill="currentColor" fill-opacity=".35"/><path d="M16 4a12 12 0 0 1 12 12M16 28A12 12 0 0 1 4 16"/>',
+  비급:'<path d="M7 5h15a3 3 0 0 1 3 3v19H10a3 3 0 0 1-3-3Z" fill="currentColor" fill-opacity=".25"/><path d="M7 24a3 3 0 0 1 3-3h15M13 9h7M13 13h7"/>',
+  의복:'<path d="M11 5l5 4 5-4 6 4-3 5-2-1v14H10V13l-2 1-3-5Z" fill="currentColor" fill-opacity=".3"/><path d="M16 9v18"/>',
+  장신구:'<circle cx="16" cy="18" r="7" fill="currentColor" fill-opacity=".3"/><circle cx="16" cy="18" r="2.5"/><path d="M16 11V5"/>',
+  신발:'<path d="M9 5h7v12l8 4c2 1 3 3 3 5H6V17c0-6 3-8 3-12Z" fill="currentColor" fill-opacity=".3"/>',
+  약:'<path d="M13 4h6v4l4 5v13H9V13l4-5Z" fill="currentColor" fill-opacity=".3"/><path d="M12 18h8M16 14v8"/>',
+  단:'<circle cx="16" cy="17" r="9" fill="currentColor" fill-opacity=".35"/><path d="M11 13c2-2 5-2 7 0"/>',
+  재료:'<path d="M10 9h12l3 17H7Z" fill="currentColor" fill-opacity=".3"/><path d="M12 9c0-3 8-3 8 0M10 6l3 3M22 6l-3 3"/>',
+  요대:'<rect x="4" y="13" width="24" height="7" rx="2" fill="currentColor" fill-opacity=".3"/><rect x="13" y="11" width="6" height="11" rx="1"/>'};
+const ICO_ALIAS={guard:'지구력',str:'근력',end:'지구력',agi:'민첩',qi:'진기',neigong:'심법',armor:'의복',acc:'장신구',boots:'신발',belt:'요대'};
+function icoSvg(k){const p=ICO_P[k]||ICO_P[ICO_ALIAS[k]]||ICO_P.재료;
+  return `<svg viewBox="0 0 32 32" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`}
+
+function icoBox(k,col,cls){return `<i class="ico${cls?' '+cls:''}" style="--ac:${col||'#c9a45c'}">${icoSvg(k)}</i>`}
+
+function itemIco(it){if(!it)return'재료';if(it.slot==='weapon')return it.cls||'검';if(/book|page|leaf|lib|bp/.test(it.slot||''))return'비급';return ICO_ALIAS[it.slot]||it.slot||'재료'}
+const MAT_ICO={금창약:'약',소환단:'단',대환단:'단',비도:'암'};
+
+
 const $=id=>document.getElementById(id);
 const logEl=$('log');
 
@@ -2749,7 +2791,7 @@ function forgetArt(id){if(forgetWhy(id))return false;const a=ARTS[id];delete P.a
 
 
 let ARTSEL=null;
-const artIco=a=>`<i class="aico" style="--ac:rgb(${a.ct})" aria-hidden="true">${esc(a.n[0])}</i>`;
+const artIco=a=>icoBox(a.cls,`rgb(${a.ct})`);   // v320: 글자 대신 병기 그림
 function artRow(id){const a=ARTS[id],s=A(id),on=P.cur===id,sel=ARTSEL===id;
   return `<div class="arow${on?' on':''}${sel?' sel':''}" data-act="artsel:${id}" role="button" aria-expanded="${sel}">${artIco(a)}<div class="anm"><b style="color:rgb(${a.ct})">${esc(a.n)}</b><small>${a.gy?'기연 · ':a.made?'창안 · ':''}${a.base?'':AGR[a.grade||0]+' · '}${CLASS[a.cls].n} · ${TIERS[tierOf(s.p)]} ${Math.floor(s.p)}</small><i class="abar"><i style="width:${s.p}%"></i></i></div>${on?'<span class="tag">펼치는 중</span>':B('setart:'+id,'펼치기',{d:!hasWeaponFor(a.cls)})}</div>`}
 function pArts(){
@@ -2782,16 +2824,16 @@ let shopMode=null;
 function pBag(){
   const sell=shopMode;
   const eq=Object.entries({weapon:'무기',armor:'의복',acc:'장신구',boots:'신발'}).map(([k,n])=>{const it=P.eq[k];
-    return `<button type="button" class="eq" data-act="uneq:${k}"${it?'':' disabled'}><small>${n}</small>${it?`<b style="color:${itemCol(it)}">${esc(itemLabel(it))}</b><span>${itemDesc(it)}</span>`:'<span>비어 있음</span>'}</button>`}).join('');
+    return `<button type="button" class="eq" data-act="uneq:${k}"${it?'':' disabled'}>${TOUCH?icoBox(it?itemIco(it):k,it?itemCol(it):'#6b5a3a','sm'):''}<small>${n}</small>${it?`<b style="color:${itemCol(it)}">${esc(itemLabel(it))}</b><span>${itemDesc(it)}</span>`:'<span>비어 있음</span>'}</button>`}).join('');
   const bag=P.bag.length?P.bag.map(it=>{try{return bagRow(it,sell)}catch(e){typeof crashErr==='function'&&crashErr('bag '+(it&&it.name)+': '+e.message);
     return `<div class="it"><div><b>${esc(String(it&&it.name||'알 수 없는 물건'))}</b><span>알 수 없는 물건 · 버리지 않으면 그대로 남는다</span></div><div class="ib">${it&&it.id!=null?B('drop:'+it.id,'버리기'):''}</div></div>`}}).join(''):'<p class="note">행낭이 비어 있습니다.</p>';
-  const mats=Object.entries(P.mats).filter(([k,n])=>n>0).map(([k,n])=>`<div class="mat"><span>${esc(k)} <b class="num">${n}</b></span>${CONSUME[k]?`<button type="button" data-act="con:${k}" title="${CONSUME[k].d}">쓰기</button>`:''}${sell&&MAT_PRICE[k]?`<button type="button" data-act="sellm:${k}">팔기</button>`:''}</div>`).join('')||'<p class="note">재료가 없습니다.</p>';
+  const mats=Object.entries(P.mats).filter(([k,n])=>n>0).map(([k,n])=>`<div class="mat"><span>${TOUCH?icoBox(MAT_ICO[k]||'재료',CONSUME[k]?'#c96a5a':'#8a7a5a','sm'):''}${esc(k)} <b class="num">${n}</b></span>${CONSUME[k]?`<button type="button" data-act="con:${k}" title="${CONSUME[k].d}">쓰기</button>`:''}${sell&&MAT_PRICE[k]?`<button type="button" data-act="sellm:${k}">팔기</button>`:''}</div>`).join('')||'<p class="note">재료가 없습니다.</p>';
   return `<div class="eqs">${eq}</div>${beltPick()}<div class="list">${bag}</div><h4 style="margin:0;font-family:var(--display);font-weight:400">재료와 소모품</h4><div class="mats">${mats}</div>
     <p class="note">무기 공격력은 같은 계열 무공을 펼칠 때만 붙는다. 내구가 0이면 공격력이 반으로 준다. 다른 계열 내공의 비급은 읽을 수 없지만 팔 수는 있다.${sell?' 지금은 상인 앞이라 팔 수 있다.':''}</p>`;
 }
 
 function bagRow(it,sell){const read=it.slot==='book'||it.slot==='sbook'||it.slot==='tbook'||it.slot==='pbook'||it.slot==='bbook'||it.slot==='gbook'||it.slot==='gpage'||it.slot==='leaf'||it.slot==='lib'||it.slot==='bp'||it.slot==='wbook';
-    return `<div class="it"><div><b style="color:${itemCol(it)}">${esc(itemLabel(it))}</b> <small class="dim">${SLOTN[it.slot]||''}</small><span>${itemDesc(it)}</span>${read&&readBlock(it)?`<span class="bad">${esc(readBlock(it))}</span>`:''}</div>
+    return `<div class="it${TOUCH?' iti':''}">${TOUCH?icoBox(itemIco(it),itemCol(it)):''}<div><b style="color:${itemCol(it)}">${esc(itemLabel(it))}</b> <small class="dim">${SLOTN[it.slot]||''}</small><span>${itemDesc(it)}</span>${read&&readBlock(it)?`<span class="bad">${esc(readBlock(it))}</span>`:''}</div>
       <div class="ib">${B((read?'read:':'eq:')+it.id,read?(it.slot==='leaf'?'엮기':it.slot==='lib'?'펼치기':it.slot==='bp'||it.slot==='wbook'?'살펴보기':'읽기'):'장착')}${it.slot==='book'&&wbBooks(it.art)?B('wbind:'+it.art,'완본 엮기',{pri:1}):''}${typeof chBtn==='function'?chBtn(it):''}${!read&&MELEE[it.cls]&&beltOf()?B('beq:'+it.id,'요대에 차기'):''}${sell?B('sell:'+it.id,`팔기 ${it.price}`):''}${B('drop:'+it.id,'버리기')}</div>${typeof chAskHtml==='function'?chAskHtml(it):''}</div>`}
 function pAlly(){
   const pets=allies.filter(a=>a.kind==='pet').map(a=>`<div class="it"><div><b>${esc(a.name)}</b> <small class="dim">${a.k} · ${a.age}/${a.life}살</small><span>생명 ${Math.ceil(a.hp)}/${Math.round(a.maxHp)} · 공격 ${a.atk} · ${a.mode==='wait'?'기다리는 중 (빠르게 회복)':'따라오는 중'}${P.ride===a?' · 타는 중':''}</span></div>
@@ -5555,7 +5597,7 @@ function trnCamDY(){const T=READ.train;if(!T||!C||!(S>0))return null;const cr=C.
 function closeTrain(){trnOpen=false;renderTrain.h='';TRN.hidden=true;document.body.classList.remove('trn-on')}
 function trnRow(k,name,val,desc,cost,can,why){
   const busy=trnBusy&&trnBusy.k===k;
-  return `<div class="trow"><div class="tname"><b>${name}</b> <span class="num gold">${val}</span><small>${desc}</small></div>
+  return `<div class="trow">${TOUCH&&/^(str|end|agi|qi|neigong)$/.test(k)?icoBox(k,{str:'#c9644a',end:'#5a8ac9',agi:'#d0b04a',qi:'#8f6fd0',neigong:'#6fb0c9'}[k]):''}<div class="tname"><b>${name}</b> <span class="num gold">${val}</span><small>${desc}</small></div>
     <button type="button" class="btn tbtn${busy?' busy':''}" data-tr="${k}"${can&&!trnBusy?'':' disabled'}>${why||`수련 · 활력 ${cost}`}<i class="tcd"></i></button></div>`}
 function renderTrain(){
   if(!trnOpen)return;const c=qiCost(P.side,P.qiN),fight=inCombat();
@@ -9268,7 +9310,7 @@ const acadSteps=()=>`<p class="note">${ACAD_ST.map((s,i)=>`<span class="${i<P.ac
 function acadWeaponHtml(){const a=P.acad,lock=acadPickLocked();
   if(lock)return `<p>병기 <b class="gold">${CLASS[a.cls].n}</b> <small class="dim">비급을 읽어 정해졌다</small></p>`;   // v319: 고른 뒤엔 한 줄
   return `<div class="card"><h4>병기고 <small class="dim">고르면 그 계열 하승 무공 비급과 연습 병기를 받는다${lock?' · 이미 비급을 읽어 바꿀 수 없다':a.cls?' · 비급을 읽기 전이면 바꿀 수 있다':''}</small></h4><div class="list">${CLS.map(c=>{const C=CLASS[c],art=ARTS[P.side+c+'0'];
-    return `<div class="it"><div>${C.n} <small class="dim">${C.w}</small>${a.cls===c?' <small class="gold">고름</small>':''}<span>${C.d}${art?` · [${art.n}]`:''}</span></div><div class="ib">${B('acpick:'+c,a.cls===c?'고름':'고른다',{d:lock||a.cls===c})}</div></div>`}).join('')}</div></div>`}
+    return `<div class="it${TOUCH?' iti':''}">${TOUCH?icoBox(c,art?`rgb(${art.ct})`:'#c9a45c'):''}<div>${C.n} <small class="dim">${C.w}</small>${a.cls===c?' <small class="gold">고름</small>':''}<span>${C.d}${art?` · [${art.n}]`:''}</span></div><div class="ib">${B('acpick:'+c,a.cls===c?'고름':'고른다',{d:lock||a.cls===c})}</div></div>`}).join('')}</div></div>`}
 function acadSimHtml(){const a=P.acad;if(a.sim&&SIM[a.sim])return `<p>심법 <b class="gold">${SIM[a.sim].n}</b> <small class="dim">익힘</small></p>`;   // v319: 고른 뒤엔 한 줄
   return `<div class="card"><h4>장경각 하승 심법 <small class="dim">하나만 고른다</small></h4>${fold('acsimi','심법이 내공·속성·특색을 정한다',acadSimIntro()+'<p class="note dim">고르지 않은 심법은 졸업 뒤 맹 총관에게서 맹 공적으로 배울 수 있다.</p>')}<div class="list">${ACAD_SIM[P.side].map(x=>simRowHtml(SIM[x.id],a.sim===x.id?'<small class="gold">익힘</small>':B('acsim:'+x.id,'익힌다',{d:!!a.sim}))).join('')}</div></div>`}
 

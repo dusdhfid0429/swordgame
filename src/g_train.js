@@ -16,7 +16,7 @@ function trnCamDY(){const T=READ.train;if(!T||!C||!(S>0))return null;const cr=C.
 function closeTrain(){trnOpen=false;renderTrain.h='';TRN.hidden=true;document.body.classList.remove('trn-on')}
 function trnRow(k,name,val,desc,cost,can,why){
   const busy=trnBusy&&trnBusy.k===k;
-  return `<div class="trow"><div class="tname"><b>${name}</b> <span class="num gold">${val}</span><small>${desc}</small></div>
+  return `<div class="trow">${TOUCH&&/^(str|end|agi|qi|neigong)$/.test(k)?icoBox(k,{str:'#c9644a',end:'#5a8ac9',agi:'#d0b04a',qi:'#8f6fd0',neigong:'#6fb0c9'}[k]):''}<div class="tname"><b>${name}</b> <span class="num gold">${val}</span><small>${desc}</small></div>
     <button type="button" class="btn tbtn${busy?' busy':''}" data-tr="${k}"${can&&!trnBusy?'':' disabled'}>${why||`수련 · 활력 ${cost}`}<i class="tcd"></i></button></div>`}
 function renderTrain(){
   if(!trnOpen)return;const c=qiCost(P.side,P.qiN),fight=inCombat();
