@@ -24,7 +24,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
     const m=REGIONS.pv_shaanxi.marks.find(q=>q.n==='화산');P.reg=m.gate;loadRegion(m.gate);P.x=20.5;P.y=7.5;mobs=[];P.quests=[];P.story=null;if(P.iny)P.iny.q=[];return off});
   await p.waitForTimeout(400);
   const r3b=await p.evaluate(()=>{mobs=[];P.x=20.5;P.y=7.5;closePanels();openPanel('arts');const todo=(document.querySelector('#wbody .todo')||{}).innerText||'';const on=!!document.querySelector('[data-act="mkgo"]');act('mkgo');
-    return{on,todo,pgw:panel==='npc'&&panelArg.id==='pgw'&&pgwView==='chamo',mk:!!document.querySelector('[data-act^="pgwmk:검:0"]')}});
+    return{on,todo,pgw:panel==='npc'&&panelArg.id==='pgw'&&pgwView==='chamo',mk:!!document.querySelector('[data-act^="pgwmk:검:0"],[data-wp^="auto|pgwmk:검:0"]')}});
   const r3=r3b;r3.off=r3o;ok(`장소 밖: 단추 없음 ${!r3.off.btn}·안내 ${r3.off.txt} ${r3.off.txt?'':r3.off.dbg} / 화산 정상: 할 일 "${r3.todo.slice(0,30)}", 단추 ${r3.on} → 참오·창안 ${r3.pgw}, 창안 단추 ${r3.mk}`,!r3.off.place&&!r3.off.btn&&r3.off.txt&&r3.on&&/창안/.test(r3.todo)&&r3.pgw&&r3.mk);
   // 4. 수련 창 폐관 줄에 '창안 가능', 재료가 모자라면 참오·창안에 진척 목록
   const r4=await p.evaluate(()=>{closePanels();openTrain();renderTrain();const t=TRN.innerText;closeTrain();P.arts[ARTS['정검4'].id].p=20;P.arts[ARTS['정검3'].id].p=20;

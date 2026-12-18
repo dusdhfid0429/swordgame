@@ -104,8 +104,12 @@ hook('sectAct',c=>{const{a,x}=c;
   if(a==='simshop'){c.done=true;c.r=true;const s=SIM[x]||SIM['N_shop_'+P.side];if(!s||!s.shop||simBlock(s))return;P.silver-=SIM_SHOP.price;simLearn(s);return}});
 // 운용할 심법은 무공 창(pArts)의 심법 카드에서 고른다 (사용자 요청 2026-10-12 "심법도 수련창 말고 무공창에서 장착"). 수련 창에는 바꾸기 줄이 없다
 const simRows=()=>'';
+const simBtn=(x,cur)=>x.id===cur.id?'':!simKnown(x.id)?'<small class="dim">봉인 · 상극 심법을 지녀 운용 못 함</small>':B('simsel:'+x.id,'운용하기');
+const simCol=x=>`rgb(${textCol(SCHOOL_FX[x.sc]||'235,240,250')})`;
+// v327 (동훈님 "무공창에서 심법 경공은 왜 아이콘 형태로 안 돼 있어"): 터치는 아이콘 한 줄, 누르면 말풍선에 설명·운용하기
+function simPop(id){const x=SIM[id];if(!x||!simMine().some(m=>m.id===id))return'';return `<div class="wdet">${simRowHtml(x,simBtn(x,simCur()))}</div>`}
 function simArtsHtml(){const mine=simMine(),cur=simCur();
-  return `<div class="card"><h4>심법 <small class="dim">수련 내공·특색을 정함</small></h4><div class="list">${mine.length?'':'<p class="note">아직 익힌 심법이 없다. 심법이 없으면 내공 수련을 할 수 없다.</p>'}${mine.map(x=>simRowHtml(x,x.id===cur.id?'':!simKnown(x.id)?'<small class="dim">봉인 · 상극 심법을 지녀 운용 못 함</small>':B('simsel:'+x.id,'운용하기'))).join('')}</div>
+  return `<div class="card"><h4>심법 <small class="dim">수련 내공·특색을 정함</small></h4><div class="list">${mine.length?'':'<p class="note">아직 익힌 심법이 없다. 심법이 없으면 내공 수련을 할 수 없다.</p>'}${mine.map(x=>TOUCH?wpRow('arts','s:'+x.id,'심법',simCol(x),x.n,`${AGR[x.g]} · ${x.sc} · ${elN(x.el)}`,x.id===cur.id?'운용 중':!simKnown(x.id)?'봉인':'',x.id===cur.id):simRowHtml(x,simBtn(x,cur))).join('')}</div>
     ${fold('sim',`${chip('바꿔도 내공 유지','good')}${chip('마공↔정파 산공','bad')}`,briefList([
       ['얻는 곳','문파 심법은 문파 창(공적), 공용 심법은 개봉 잡화점.'],
       ['상극','마공과 정파(불가·도가·정종)는 한 몸에 못 둔다. 상극에 입문하면 산공.']]))}</div>`}

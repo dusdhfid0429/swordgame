@@ -71,7 +71,8 @@ const shot=n=>__dirname+'/shots/'+n+'.png';
   ok(`문파 보법은 본산에서: "${s7.a}", "${s7.r0}" → 익힘(공적 500→${s7.merit}), 절정 "${s7.r1}", 상점으로는 "${s7.shop}", 옛 유운보 "${s7.old}"`,s7.a==='화산파 제자만'&&/이상/.test(s7.r0)&&s7.learned&&s7.merit===400&&/이상/.test(s7.r1)&&s7.shop==='문파에서'&&s7.old==='문파에서 익히지 않는다');
   await p.evaluate(()=>{WTAB.arts=1;openPanel('arts')});   // v200: 심법·보법은 무공 창 둘째 탭
  await p.waitForTimeout(200);
-  ok('무공 창에 보법 목록과 바꾸기',await p.evaluate(()=>$('wbody').textContent.includes('보법')&&!!document.querySelector('#wbody [data-act^="bsel:"]')));
+  // v327 터치: 보법 줄을 누르면 말풍선에 '쓰기'
+  ok('무공 창에 보법 목록과 바꾸기',await p.evaluate(()=>{const id=Object.keys(P.bob).find(k=>k!==P.bcur);if(TOUCH)act('wp:arts|b:'+id);return $('wbody').textContent.includes('보법')&&!!document.querySelector('#wbody [data-act^="bsel:"]')}));
   await p.evaluate(()=>act('bsel:b_basic'));ok('바꾸면 그 보법을 쓴다',await p.evaluate(()=>P.bcur==='b_basic'));
   await p.evaluate(()=>closePanels());
   // 경공은 따로
