@@ -16,46 +16,94 @@ function briefClamp(root){if(!root)return;root.querySelectorAll('p.note').forEac
 document.addEventListener('click',e=>{const p=e.target&&e.target.closest&&e.target.closest('p.note.clamp');if(!p||e.target.closest('.term'))return;
   p.classList.toggle('open');p.classList.contains('open')?BRIEF_LONG.add(p.dataset.ck):BRIEF_LONG.delete(p.dataset.ck)});
 hook('panelDrawn',()=>briefClamp($('wbody')));
-// v321 (동훈님 2026-12-18 "인물·무공·임무 등 여전히 모든 창에 글이 너무 많아", "게임에 존재하는 모든 창"): 터치 화면의 모든 창(#wbody)에
-// 한꺼번에 걸리는 정리. 창마다 손으로 고치지 않고 그린 뒤에 접는다.
-//  1) 긴 설명 줄(p.note 40자 넘게)은 숨긴다. 창 머리의 '설명' 단추를 켜면 전부 예전처럼 보인다(STORE ganghoyunhoe-help).
-//  2) 글 문단이 긴 카드는 첫 줄만 한 줄로 남기고 나머지 문단은 접는다. 카드의 '자세히'를 누르면 그 카드만 펼친다(CF_OPEN, 다시 그려도 유지).
-//  3) 목록 줄(.it)의 둘째 줄 설명은 한 줄로 자르고, 줄을 누르면 다 보인다.
-// 단추·막대·목록·입력은 건드리지 않는다. PC(DEV)는 그대로.
-const CF_OPEN=new Set(),NOTE_MIN=40,CF_MIN=70,CF_LINE=50;   // CF_LINE보다 짧은 문단(수치 한 줄)은 접지 않는다
-let HELP_ON=false;try{HELP_ON=STORE.get('ganghoyunhoe-help')==='1'}catch(e){}
+// v321 (동훈님 2026-12-18 "모든 창에 글이 너무 많아") → v328 (동훈님 2026-12-19 "개편 방향은 간소화… 글은 원하는 사람이 하나의 뎁스를 더 진행해서
+// 볼 수 있어야 돼. 접었다 폈다 방식 말고 팝업창 형태로"): 터치 화면의 모든 창(#wbody)을 그린 뒤 한꺼번에 정리한다.
+// 창 안에서 글이 펼쳐지는 일은 없다. 긴 글은 모두 '설명 팝업'(#ipop, 창 위에 뜨는 카드) 한 단계 안으로 옮긴다.
+//  1) <details>·fold() 접는 칸 → 한 줄 '›' 줄. 누르면 팝업에 본문.
+//  2) 긴 설명 줄(p.note 40자 넘게) → 숨기고, 가까운 제목(h3/h4)에 ⓘ 단추. 제목이 없으면 창 머리 '설명' 단추가 그 글들을 팝업으로 보인다.
+//  3) 글 문단이 긴 카드 → 첫 줄만 한 줄로 남기고 '자세히'가 팝업을 연다. 화면 1/4보다 큰 카드는 제목 줄만 남기고 나머지는 팝업으로.
+//  4) 제목 아래 긴 목록이 둘 이상인 창(역참 등) → 제목만 남기고 누르면 그 목록이 팝업으로.
+//  5) 둘째 줄이 긴 목록 줄(.it) → 한 줄로 자르고, 줄을 누르면 팝업에 전체.
+// 팝업 안의 단추(data-act)는 창 안과 똑같이 듣는다. 창을 다시 그리면 열린 팝업도 새 내용으로 다시 그린다(IPSEL).
+// HELP_ON=true(시험용)이면 예전처럼 다 보인다. PC(DEV)는 그대로.
+const NOTE_MIN=40,CF_MIN=70,CF_LINE=50;   // CF_LINE보다 짧은 문단(수치 한 줄)은 접지 않는다
+let HELP_ON=false,IP={},IPSEL=null,IPN=0;
 const plainP=p=>p.tagName==='P'&&!p.querySelector('button,input,select,.btn,.mbar,.abar,details,.card');
-function briefWin(root){if(!TOUCH||!root)return;document.body.classList.toggle('helpon',HELP_ON);if(HELP_ON)return;
-  root.querySelectorAll('p.note').forEach(p=>{if(p.closest('.bbody,.asel,#forgetask,.todo')||!plainP(p))return;if(p.textContent.trim().length>NOTE_MIN)p.classList.add('bh')});
-  root.querySelectorAll('.card').forEach(c=>{if(c.classList.contains('asel')||c.id==='forgetask'||c.closest('.todo,.bbody'))return;
+const ipT=t=>String(t||'').replace(/ⓘ/g,'').replace(/\s+/g,' ').replace(/(자세히|접기)\s*[▾▴]?/g,'').trim();
+// 팝업 하나 등록: 열쇠·제목·본문 html. 같은 열쇠면 본문을 이어 붙인다
+function ipAdd(key,title,html){if(IP[key])IP[key].h+=html;else IP[key]={t:title,h:html};return key}
+const ipBtn=(key,cls,txt)=>{const b=document.createElement('button');b.type='button';b.className=cls;b.dataset.ip=key;if(txt)b.textContent=txt;b.setAttribute('aria-haspopup','dialog');return b};
+const ipHead=el=>{for(let x=el.previousElementSibling;x;x=x.previousElementSibling){if(/^H[345]$/.test(x.tagName))return x;const h=x.classList.contains('row2')&&x.querySelector('h3,h4,h5');if(h)return h}
+  const c=el.parentElement&&el.parentElement.closest('.card');if(c&&c!==el){const h=[...c.children].find(k=>/^H[345]$/.test(k.tagName)||k.classList.contains('row2'));if(h)return h.matches('h3,h4,h5')?h:h.querySelector('h3,h4,h5')}return null};
+// 접는 칸(<details>) → 한 줄 줄. 말풍선(#wpop) 안에서도 쓴다
+function ipConv(root){if(!TOUCH||HELP_ON||!root)return;
+  root.querySelectorAll('details').forEach(d=>{if(d.closest('#ipop'))return;const sm=d.querySelector(':scope>summary');
+    const sumH=sm?(sm.querySelector('.bsum')||sm).innerHTML:'자세히',title=ipT(sm?(sm.querySelector('.bsum')||sm).textContent:'');
+    const body=d.querySelector(':scope>.bbody');const kids=body?body.innerHTML:[...d.children].filter(k=>k!==sm).map(k=>k.outerHTML).join('');
+    const key=ipAdd('d:'+(d.dataset.bk||title.slice(0,30)||++IPN),title||'자세히',kids);
+    const b=ipBtn(key,'iprow');b.innerHTML=`<span class="ips">${sumH.replace(/<i class="bmore">[^<]*<\/i>/,'')}</span><i class="ipgo">›</i>`;d.replaceWith(b)})}
+function briefWin(root){if(!TOUCH||!root)return;document.body.classList.toggle('helpon',HELP_ON);IP={};IPN=0;
+  const wb=$('whelp');if(wb)wb.hidden=true;
+  if(HELP_ON){ipDraw();return}
+  ipConv(root);
+  // 1') 조작법처럼 '<b>이름</b> 설명' 문단만 늘어선 글(.help) → 이름 줄, 누르면 설명
+  root.querySelectorAll('.help>p').forEach(p=>{const bs=[...p.querySelectorAll(':scope>b')];if(!bs.length||p.textContent.trim().length<=NOTE_MIN)return;
+    const t=bs.map(b=>b.textContent.trim()).join(' · '),key=ipAdd('h:'+t.slice(0,30),t,p.outerHTML),b=ipBtn(key,'iprow');
+    b.innerHTML=`<span class="ips"><b class="gold">${esc(t)}</b></span><i class="ipgo">›</i>`;p.replaceWith(b)});
+  // 2) 긴 설명 줄
+  root.querySelectorAll('p.note').forEach(p=>{if(p.closest('.asel,#forgetask,.todo,.wpop,.iprow')||!plainP(p))return;if(p.textContent.trim().length<=NOTE_MIN)return;
+    p.classList.add('bh');const h=ipHead(p);
+    if(h){const key='n:'+ipT(h.textContent).slice(0,30);ipAdd(key,ipT(h.textContent),p.outerHTML);if(!h.querySelector(':scope>.ipi'))h.append(ipBtn(key,'ipi','ⓘ'))}
+    else ipAdd('win','설명',p.outerHTML)});
+  // 3) 긴 문단 카드
+  root.querySelectorAll('.card').forEach(c=>{if(c.classList.contains('asel')||c.id==='forgetask'||c.closest('.todo,.wpop'))return;
     const kids=[...c.children],plain=kids.filter(k=>plainP(k)&&!k.classList.contains('bh')&&k.textContent.trim().length>CF_LINE);
     const n=plain.reduce((s,p)=>s+p.textContent.trim().length,0);if(n<=CF_MIN||!plain.length)return;
     const head=kids.find(k=>/^H[34]$/.test(k.tagName)||k.classList.contains('row2')&&k.querySelector('h3,h4'));
-    const key=((head||plain[0]).textContent||'').trim().slice(0,24);
-    c.classList.add('cf');if(CF_OPEN.has(key))c.classList.add('open');
-    plain.forEach((p,i)=>p.classList.add(i?'cfx':'cf1'));
-    const b=document.createElement('button');b.type='button';b.className='cfbtn';b.dataset.cf=key;b.setAttribute('aria-expanded',String(CF_OPEN.has(key)));
-    const h=head&&(head.matches('h3,h4')?head:head.querySelector('h3,h4'));if(h)h.append(b);else plain[0].before(b)});
-  // 4) 그래도 화면 1/4보다 큰 카드(막대가 보이면 2/5, 선택한 무공 카드 제외)는 제목 줄만 남기고 통째로 접는다
-  root.querySelectorAll(':scope>.card,:scope>div>.card').forEach(c=>{if(c.classList.contains('asel')||c.id==='forgetask')return;
-    const bars=[...c.querySelectorAll('.mbar,.abar,progress,i[style*="width:"]')].some(x=>x.offsetParent&&!x.closest('details:not([open])'));   // 막대가 보이는 카드는 아주 길 때만 접는다
+    const ttl=ipT((head||plain[0]).textContent),key=ipAdd('cf:'+ttl.slice(0,30),head?ttl:'자세히',plain.map(p=>p.outerHTML).join(''));
+    c.classList.add('cf');plain.forEach((p,i)=>p.classList.add(i?'cfx':'cf1'));
+    const h=head&&(head.matches('h3,h4')?head:head.querySelector('h3,h4'));const b=ipBtn(key,'cfbtn');if(h)h.append(b);else plain[0].before(b)});
+  // 3') 그래도 화면 1/4보다 큰 카드(막대가 보이면 2/5)는 제목 줄만 남기고 나머지를 팝업으로
+  root.querySelectorAll(':scope>.card,:scope>div>.card').forEach(c=>{if(c.classList.contains('asel')||c.id==='forgetask'||c.querySelector('.arow'))return;   // 아이콘 줄 목록(고르는 목록)은 이미 짧다
+    const bars=[...c.querySelectorAll('.mbar,.abar,progress,i[style*="width:"]')].some(x=>x.offsetParent);
     const head=[...c.children].find(k=>/^H[34]$/.test(k.tagName)||k.classList.contains('row2')&&k.querySelector('h3,h4'));if(!head)return;
-    if(c.offsetHeight<(bars?innerHeight*.42:Math.max(200,innerHeight*.24)))return;const key='all:'+head.textContent.trim().slice(0,24);
-    c.classList.add('cf','cfall');c.classList.toggle('open',CF_OPEN.has(key));let b=c.querySelector(':scope .cfbtn');
-    if(!b){b=document.createElement('button');b.type='button';b.className='cfbtn';(head.matches('h3,h4')?head:head.querySelector('h3,h4')).append(b)}b.dataset.cf=key;b.setAttribute('aria-expanded',String(CF_OPEN.has(key)));
-    [...c.children].forEach(k=>{if(k!==head)k.classList.add('cfx')})});
-  // 5) 제목(h4) 아래 긴 목록(.list 5줄 넘게)이 둘 이상인 창(역참·상점 등)은 목록을 접고 제목에 줄 수를 단다. 제목을 누르면 펼친다
-  const LG=[...root.querySelectorAll('h4')].map(h=>[h,h.nextElementSibling]).filter(([h,l])=>l&&l.classList.contains('list')&&l.querySelectorAll(':scope>.it').length>4);
-  if(LG.length>=2)LG.forEach(([h,l])=>{const key='ls:'+h.textContent.trim().slice(0,24),n=l.querySelectorAll(':scope>.it').length;
-    h.classList.add('lgh');h.dataset.cf=key;h.setAttribute('role','button');h.insertAdjacentHTML('beforeend',` <small class="dim lgn">${n}</small>`);
-    const o=CF_OPEN.has(key);h.classList.toggle('open',o);l.classList.toggle('lgx',!o)});
-  root.querySelectorAll('.it').forEach(r=>{const d=r.querySelector(':scope>div');if(!d||r.closest('.bdet'))return;   // v322: 행낭에서 누른 물건 정보는 다 보인다
-   const sp=[...d.children].filter(x=>x.tagName==='SPAN'&&!x.classList.contains('chip')&&!x.classList.contains('bad'));
-    if(sp.some(x=>x.textContent.length>26))r.classList.add('it1')})}
-document.addEventListener('click',e=>{const t=/** @type {any} */(e.target);if(!t||!t.closest)return;
-  const b=t.closest('.cfbtn');if(b){const c=b.closest('.card'),k=b.dataset.cf,o=!c.classList.contains('open');c.classList.toggle('open',o);b.setAttribute('aria-expanded',String(o));o?CF_OPEN.add(k):CF_OPEN.delete(k);e.stopPropagation();return}
-  const g=t.closest('#wbody h4.lgh');if(g&&!t.closest('button,.term')){const k=g.dataset.cf,o=!g.classList.contains('open');g.classList.toggle('open',o);const l=g.nextElementSibling;if(l)l.classList.toggle('lgx',!o);o?CF_OPEN.add(k):CF_OPEN.delete(k);return}
-  const r=t.closest('#wbody .it.it1');if(r&&!t.closest('button,.btn,a,.term,input,select'))r.classList.toggle('open')},true);
-function helpToggle(){HELP_ON=!HELP_ON;try{STORE.set('ganghoyunhoe-help',HELP_ON?'1':'0',1)}catch(e){}const b=$('whelp');if(b)b.setAttribute('aria-pressed',String(HELP_ON));document.body.classList.toggle('helpon',HELP_ON);if(typeof renderOpen==='function')renderOpen()}
-{const wh=document.querySelector('#win .whead');if(wh&&!$('whelp')){const b=document.createElement('button');b.className='btn whelp';b.id='whelp';b.type='button';b.textContent='설명';b.setAttribute('aria-pressed',String(HELP_ON));b.addEventListener('click',helpToggle);wh.prepend(b)}}
+    if(c.offsetHeight<(bars?innerHeight*.42:Math.max(200,innerHeight*.24)))return;
+    const ttl=ipT(head.textContent),rest=[...c.children].filter(k=>k!==head);
+    const key='all:'+ttl.slice(0,30);IP[key]={t:ttl,h:rest.map(k=>{const x=/** @type {any} */(k.cloneNode(true));x.classList.remove('cfx','cf1','bh');return x.outerHTML}).join('')};
+    c.classList.add('cf','cfall');rest.forEach(k=>k.classList.add('cfx'));
+    const hh=head.matches('h3,h4')?head:head.querySelector('h3,h4');let b=c.querySelector('.cfbtn');if(b)b.dataset.ip=key;else hh.append(ipBtn(key,'cfbtn'));
+    hh.querySelectorAll('.ipi').forEach(x=>x.remove())});
+  // 4) 제목 아래 긴 목록이 둘 이상
+  const LG=[...root.querySelectorAll('h4')].map(h=>[h,h.nextElementSibling]).filter(([h,l])=>l&&l.classList.contains('list')&&l.querySelectorAll(':scope>.it,:scope>.arow').length>4);
+  if(LG.length>=2)LG.forEach(([h,l])=>{const t=ipT(h.textContent),n=l.querySelectorAll(':scope>.it,:scope>.arow').length,key=ipAdd('ls:'+t.slice(0,30),t,l.outerHTML);
+    h.classList.add('lgh');h.dataset.ip=key;h.setAttribute('role','button');h.insertAdjacentHTML('beforeend',` <small class="dim lgn">${n}</small>`);l.classList.add('lgx')});
+  // 5) 둘째 줄이 긴 목록 줄
+  root.querySelectorAll('.it').forEach(r=>{const d=r.querySelector(':scope>div');if(!d||r.closest('.bdet,.lgx'))return;   // v322: 행낭에서 누른 물건 정보는 다 보인다
+    const sp=[...d.children].filter(x=>x.tagName==='SPAN'&&!x.classList.contains('chip')&&!x.classList.contains('bad'));
+    if(!sp.some(x=>x.textContent.length>26))return;const b=r.querySelector('b'),t=ipT(b?b.textContent:d.textContent).slice(0,30);
+    r.classList.add('it1');r.dataset.ip=ipAdd('it:'+t+':'+(++IPN),t,`<div class="list">${r.outerHTML}</div>`)});
+  if(IP.win&&wb)wb.hidden=false;
+  ipDraw()}
+// 팝업
+function ipEl(){let e=$('ipop');if(e)return e;e=document.createElement('div');e.id='ipop';e.hidden=true;e.setAttribute('role','dialog');e.setAttribute('aria-modal','true');
+  e.innerHTML='<div class="ipbg"></div><div class="ipcard"><div class="iphead"><b id="ipt"></b><button class="btn" id="ipx" type="button">닫기</button></div><div id="ipbody"></div></div>';
+  $('win').appendChild(e);
+  e.addEventListener('click',ev=>{const t=/** @type {any} */(ev.target);if(t.closest('.term'))return;
+    if(t.closest('#ipx')||t.classList.contains('ipbg')){ipClose();return}
+    const ip=t.closest('[data-ip]');if(ip&&IP[ip.dataset.ip]){IPSEL=ip.dataset.ip;ipDraw();return}
+    const b=t.closest('[data-act]');if(b&&!b.disabled&&typeof act==='function')act(b.dataset.act)});
+  return e}
+function ipDraw(){const e=$('ipop')||(IPSEL?ipEl():null);if(!e)return;const it=IPSEL&&IP[IPSEL];
+  if(!it||$('win').hidden){IPSEL=null;e.hidden=true;return}
+  $('ipt').innerHTML=esc(it.t);const b=$('ipbody');b.innerHTML=typeof josa==='function'?josa(it.h):it.h;
+  b.querySelectorAll('.bh,.cfx,.cf1,.lgx').forEach(x=>x.classList.remove('bh','cfx','cf1','lgx'));b.querySelectorAll('details').forEach(d=>{d.open=true});
+  e.hidden=false}
+function ipOpen(key){if(!IP[key])return false;IPSEL=key;ipEl();ipDraw();return true}
+function ipClose(){IPSEL=null;const e=$('ipop');if(e)e.hidden=true}
+hook('panelOpen',()=>{IPSEL=null;const e=$('ipop');if(e)e.hidden=true});
+document.addEventListener('click',e=>{const t=/** @type {any} */(e.target);if(!t||!t.closest||!t.closest('#wbody,#win .whead'))return;
+  if(t.closest('.term'))return;
+  const ip=t.closest('[data-ip]');if(!ip)return;if(ip.classList.contains('it')&&t.closest('button,.btn,a,input,select'))return;
+  if(ipOpen(ip.dataset.ip)){e.stopPropagation();e.preventDefault()}},true);
+{const wh=document.querySelector('#win .whead');if(wh&&!$('whelp')){const b=document.createElement('button');b.className='btn whelp';b.id='whelp';b.type='button';b.textContent='설명';b.hidden=true;b.dataset.ip='win';b.setAttribute('aria-haspopup','dialog');wh.prepend(b)}}
 hook('panelDrawn',()=>briefWin($('wbody')));

@@ -43,7 +43,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   ok(`망검: 낮은 경지 두목 ${x.low}, 같거나 높은 둘 → ${x.st}단계, 다른 병기 ×${x.k1} (자기 ×${x.k2}, 전 ×${x.k0}); 도의 깨치면 → ${x.st2}단계 무검, 흘림 두 배·되받아침 ${x.dm}/${x.cut}`,
     x.low===0&&x.st===5&&x.k1===1.5&&x.k2===1&&x.k0===1&&x.st2===6&&x.dm===.5&&x.cut>0);
   // 창
-  const u=await p.evaluate(()=>{P.realm=3;P.wu={검:25,도:30};P.wuS={};P.wuT={};wuGain('검');openPanel('char');const t=document.getElementById('wucard');return t?t.textContent:''});
+  const u=await p.evaluate(()=>{P.realm=3;P.wu={검:25,도:30};P.wuS={};P.wuT={};wuGain('검');openPanel('char');const t=document.getElementById('wucard');return (t?t.textContent:'')+Object.values(typeof IP!=='undefined'?IP:{}).map(v=>v.h).join('')});   // v328: 단계표는 팝업 안
   ok(`인물 창: 단계 칩·시련 줄·접은 단계표 (${u.slice(0,80)})`,u.includes('손에 익다')&&u.includes('시련 0/3')&&u.includes('신○합일'));
   if(errs.length){console.log('ERRORS');errs.slice(0,8).forEach(e=>console.log(' ',e))}
   await b.close();process.exit(0)})();

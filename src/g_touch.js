@@ -215,7 +215,8 @@ addEventListener('resize',rotCheck);if(screen.orientation)screen.orientation.add
   h.addEventListener('pointerdown',e=>{if(TOUCH&&!e.target.closest('button'))y0=e.clientY});
   h.addEventListener('pointerup',e=>{if(y0!=null&&e.clientY-y0>60)closePanels();y0=null});h.addEventListener('pointercancel',()=>{y0=null})}
 // 뒤로 가기(안드로이드·토스): 열린 것부터 닫는다. 닫은 게 있으면 true
-function gameBack(){if(typeof qsOpen==='function'&&$('qsr')&&!$('qsr').hidden){qsOpen(false);return true}
+function gameBack(){if(typeof IPSEL!=='undefined'&&IPSEL&&$('ipop')&&!$('ipop').hidden){ipClose();return true}
+  if(typeof qsOpen==='function'&&$('qsr')&&!$('qsr').hidden){qsOpen(false);return true}
   if(typeof trnOpen!=='undefined'&&trnOpen){closeTrain();return true}
   if(!$('win').hidden){closePanels();return true}
   return false}
