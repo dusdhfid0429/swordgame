@@ -264,7 +264,7 @@ details.brief .bbody{margin-top:4px;padding:6px 8px;border-left:2px solid #5a4a2
 .touch #wbody{grid-template-columns:minmax(0,1fr)}.touch #wbody>*{min-width:0}   /* v322: 한 줄로 자른 글(nowrap)이 창 칸을 넓혀 옆으로 밀리던 것 (v321 뒤 '행낭 가로가 넓어') */
 .touch #wbody .it.it1>div>span:not(.chip){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.touch #wbody .it.it1>div{min-width:0}.touch #wbody .it.it1{cursor:pointer}
 /* 창이 떠 있으면 위쪽 시스템 알림(소문 등)이 창을 덮지 않게 감춘다. 기록 창에는 남는다 */
-.touch:has(#win:not([hidden])) .sysmsg{visibility:hidden;pointer-events:none}
+.touch.won .sysmsg{visibility:hidden;pointer-events:none}
 #ipop{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px}#ipop[hidden]{display:none}
 #ipop .ipbg{position:absolute;inset:0;background:#000a}
 #ipop .ipcard{position:relative;width:100%;max-width:520px;max-height:78%;display:flex;flex-direction:column;background:#17120c;border:1px solid #c9a24a;border-radius:12px;box-shadow:0 10px 30px #000e;animation:ipIn .14s ease-out}
@@ -2884,7 +2884,7 @@ let panelAt=0;
 function openPanel(id,arg){if(trnOpen)closeTrain();if(panel===id&&id!=='npc'){closePanels();return}panel=id;panelAt=performance.now();panelArg=arg;$('win').hidden=false;{const sb=$('sban');if(sb)sb.classList.remove('on')}   // v195: 창을 열면 정세 배너를 걷는다 (정세 창을 가렸다)
   paused=true;renderOpen();$('wbody').scrollTop=0;runHooks('panelOpen',id)}
 let panelArg=null;
-function closePanels(){$('wnote').hidden=true;panel=null;$('win').hidden=true;if(playing)paused=false}
+function closePanels(){$('wnote').hidden=true;document.body.classList.remove('won');panel=null;$('win').hidden=true;if(playing)paused=false}
 function renderOpen(){if(!panel||$('win').hidden)return;const f={quest:pQuest,char:pChar,arts:pArts,bag:pBag,ally:pAlly,life:pLife,hist:pHist,npc:pNpc,house:pHouse,help:pHelp,menu:pMenu,world:pWorld,logs:pLogs,story:pStory}[panel];
   $('wtitle').innerHTML=panel==='npc'?esc(panelArg.n):TITLES[panel]+(panel==='bag'?`<small>${P.bag.length}/24</small>`:'');
 
@@ -12935,7 +12935,7 @@ function ipConv(root){if(!TOUCH||HELP_ON||!root)return;
     const body=d.querySelector(':scope>.bbody');const kids=body?body.innerHTML:[...d.children].filter(k=>k!==sm).map(k=>k.outerHTML).join('');
     const key=ipAdd('d:'+(d.dataset.bk||title.slice(0,30)||++IPN),title||'자세히',kids);
     const b=ipBtn(key,'iprow');b.innerHTML=`<span class="ips">${sumH.replace(/<i class="bmore">[^<]*<\/i>/,'')}</span><i class="ipgo">›</i>`;d.replaceWith(b)})}
-function briefWin(root){if(!TOUCH||!root)return;document.body.classList.toggle('helpon',HELP_ON);IP={};IPN=0;
+function briefWin(root){if(!TOUCH||!root)return;document.body.classList.add('won');document.body.classList.toggle('helpon',HELP_ON);IP={};IPN=0;
   const wb=$('whelp');if(wb)wb.hidden=true;
   if(HELP_ON){ipDraw();return}
   ipConv(root);
@@ -12993,7 +12993,7 @@ function ipDraw(){const e=$('ipop')||(IPSEL?ipEl():null);if(!e)return;const it=I
   e.hidden=false}
 function ipOpen(key){if(!IP[key])return false;IPSEL=key;ipEl();ipDraw();return true}
 function ipClose(){IPSEL=null;const e=$('ipop');if(e)e.hidden=true}
-hook('panelOpen',()=>{IPSEL=null;const e=$('ipop');if(e)e.hidden=true});
+hook('panelOpen',()=>{IPSEL=null;document.body.classList.toggle('won',TOUCH);const e=$('ipop');if(e)e.hidden=true});
 document.addEventListener('click',e=>{const t=/** @type {any} */(e.target);if(!t||!t.closest||!t.closest('#wbody,#win .whead'))return;
   if(t.closest('.term'))return;
   const ip=t.closest('[data-ip]');if(!ip)return;if(ip.classList.contains('it')&&t.closest('button,.btn,a,input,select'))return;

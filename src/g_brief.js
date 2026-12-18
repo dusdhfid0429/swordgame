@@ -42,7 +42,7 @@ function ipConv(root){if(!TOUCH||HELP_ON||!root)return;
     const body=d.querySelector(':scope>.bbody');const kids=body?body.innerHTML:[...d.children].filter(k=>k!==sm).map(k=>k.outerHTML).join('');
     const key=ipAdd('d:'+(d.dataset.bk||title.slice(0,30)||++IPN),title||'자세히',kids);
     const b=ipBtn(key,'iprow');b.innerHTML=`<span class="ips">${sumH.replace(/<i class="bmore">[^<]*<\/i>/,'')}</span><i class="ipgo">›</i>`;d.replaceWith(b)})}
-function briefWin(root){if(!TOUCH||!root)return;document.body.classList.toggle('helpon',HELP_ON);IP={};IPN=0;
+function briefWin(root){if(!TOUCH||!root)return;document.body.classList.add('won');document.body.classList.toggle('helpon',HELP_ON);IP={};IPN=0;
   const wb=$('whelp');if(wb)wb.hidden=true;
   if(HELP_ON){ipDraw();return}
   ipConv(root);
@@ -100,7 +100,7 @@ function ipDraw(){const e=$('ipop')||(IPSEL?ipEl():null);if(!e)return;const it=I
   e.hidden=false}
 function ipOpen(key){if(!IP[key])return false;IPSEL=key;ipEl();ipDraw();return true}
 function ipClose(){IPSEL=null;const e=$('ipop');if(e)e.hidden=true}
-hook('panelOpen',()=>{IPSEL=null;const e=$('ipop');if(e)e.hidden=true});
+hook('panelOpen',()=>{IPSEL=null;document.body.classList.toggle('won',TOUCH);const e=$('ipop');if(e)e.hidden=true});
 document.addEventListener('click',e=>{const t=/** @type {any} */(e.target);if(!t||!t.closest||!t.closest('#wbody,#win .whead'))return;
   if(t.closest('.term'))return;
   const ip=t.closest('[data-ip]');if(!ip)return;if(ip.classList.contains('it')&&t.closest('button,.btn,a,input,select'))return;

@@ -264,7 +264,7 @@ details.brief .bbody{margin-top:4px;padding:6px 8px;border-left:2px solid #5a4a2
 .touch #wbody{grid-template-columns:minmax(0,1fr)}.touch #wbody>*{min-width:0}   /* v322: 한 줄로 자른 글(nowrap)이 창 칸을 넓혀 옆으로 밀리던 것 (v321 뒤 '행낭 가로가 넓어') */
 .touch #wbody .it.it1>div>span:not(.chip){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.touch #wbody .it.it1>div{min-width:0}.touch #wbody .it.it1{cursor:pointer}
 /* 창이 떠 있으면 위쪽 시스템 알림(소문 등)이 창을 덮지 않게 감춘다. 기록 창에는 남는다 */
-.touch:has(#win:not([hidden])) .sysmsg{visibility:hidden;pointer-events:none}
+.touch.won .sysmsg{visibility:hidden;pointer-events:none}
 #ipop{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px}#ipop[hidden]{display:none}
 #ipop .ipbg{position:absolute;inset:0;background:#000a}
 #ipop .ipcard{position:relative;width:100%;max-width:520px;max-height:78%;display:flex;flex-direction:column;background:#17120c;border:1px solid #c9a24a;border-radius:12px;box-shadow:0 10px 30px #000e;animation:ipIn .14s ease-out}
