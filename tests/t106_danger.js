@@ -27,7 +27,7 @@ const shot=n=>__dirname+'/shots/'+n+'.png';
   const t=await p.evaluate(()=>{__e.aggro=true;const seen=[],f=ctx.fillText;ctx.fillText=function(x,...a){seen.push(x);return f.call(this,x,...a)};__e.wind=.2;draw();ctx.fillText=f;return seen});
   ok(`칠 준비하는 적 머리 위 '!!'`,t.includes('!!'));
   await p.screenshot({path:shot('danger_lethal')});
-  const t2=await p.evaluate(()=>{__e.atk=1;P.hp=P.maxHp;dngScan=0;__e.aggro=true;runHooks('tick',.05);__e.aggro=true;const seen=[],f=ctx.fillText;ctx.fillText=function(x,...a){seen.push(x);return f.call(this,x,...a)};__e.wind=.2;draw();ctx.fillText=f;return{seen,lv:dngLvl}});
+  const t2=await p.evaluate(()=>{mobs=mobs.filter(m=>m===__e);__e.atk=1;P.hp=P.maxHp;dngScan=0;__e.aggro=true;runHooks('tick',.05);__e.aggro=true;const seen=[],f=ctx.fillText;ctx.fillText=function(x,...a){seen.push(x);return f.call(this,x,...a)};__e.wind=.2;draw();ctx.fillText=f;return{seen,lv:dngLvl}});
   ok(`쓰러지지 않을 공격에는 아무것도 띄우지 않고, 위험 풀림 (lv ${t2.lv})`,!t2.seen.includes('!')&&!t2.seen.includes('!!')&&t2.lv===0);
   await p.screenshot({path:shot('danger_warn')});
   // 4b) 다른 몹과 싸우는 몹, 쓰러진 몹, 닿지 않는 몹에는 띄우지 않는다 (사용자 2026-10-24)
