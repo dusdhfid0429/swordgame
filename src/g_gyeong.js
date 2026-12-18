@@ -44,8 +44,9 @@ function ggUsed(st,dur){const g=ggOf();P.ggc={n:st,until:time+dur+.5+ggTv('chain
 // ---- 화면 ----
 function ggRow(id,btn){const g=GGS[id],on=P.gkcur===id,m=ggMast(id),open=[];for(let s=2;s<=GG_MAX[g.g];s++)open.push(`${s}단 ${m>=GG_OPEN[s-1]?'<span class="good">열림</span>':`숙련 ${GG_OPEN[s-1]}`}`);
   return `<div class="it"><div>${g.n} <small class="${g.g>=2?'good':'dim'}">${g.sect?SECTS[g.sect].n+' · ':''}${BGRADE[g.g]} · ${GG_MAX[g.g]}단까지</small>${on?' <small class="gold">쓰는 중</small>':''}<span>${g.d} · 숙련 ${Math.floor(m)}${open.length?' · '+open.join(' · '):''}${g.tr&&g.tr.length?`<br>${ggTraitHtml(g)} ${ggTraitTxt(g)}`:''}</span></div>${btn?`<div class="ib">${btn}</div>`:''}</div>`}
+function ggPop(id){if(!GGS[id]||!P.gk[id])return'';return `<div class="wdet">${ggRow(id,P.gkcur===id?'':B('gsel:'+id,'쓰기',{pri:1}))}</div>`}
 function ggArtsHtml(){ggInit();const mine=Object.keys(GGS).filter(id=>P.gk[id]);
-  return `<div class="card"><h4>경공 <small class="dim">${TOUCH?'경공 버튼':'Space'} · 연타 ${ggMaxStage()}단</small></h4><div class="list">${mine.map(id=>ggRow(id,P.gkcur===id?'':B('gsel:'+id,'쓰기'))).join('')}</div>
+  return `<div class="card"><h4>경공 <small class="dim">${TOUCH?'경공 버튼':'Space'} · 연타 ${ggMaxStage()}단</small></h4><div class="list">${mine.map(id=>{const g=GGS[id];return TOUCH?wpRow('arts','g:'+id,'경공',WP_GC[g.g]||WP_GC[0],g.n,`${BGRADE[g.g]} · ${GG_MAX[g.g]}단 · 숙련 ${Math.floor(ggMast(id))}`,P.gkcur===id?'쓰는 중':'',P.gkcur===id):ggRow(id,P.gkcur===id?'':B('gsel:'+id,'쓰기'))}).join('')}</div>
     ${fold('gg',`${chip('1단 도약')}${chip('2단 ×1.4 · 숙련 30')}${chip('3단 ×2 · 숙련 70')}`,briefList([
       ['단계','등급이 최고 단계를 정한다. 3단 능공비행은 나는 내내 몸이 흐려진다.'],
       ['특징','쓰는 경공의 것만 붙는다.'],

@@ -24,7 +24,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   // 비급 칸 높이: 이름 줄 + 설명 한두 줄 + 활력 줄을 넘지 않는다
   await p.evaluate(()=>openPanel('bag'));await p.waitForTimeout(150);
   // v322 터치 행낭은 칸 격자: 비급 칸을 하나씩 눌러 나온 정보 줄 높이를 잰다
-  let r=await p.evaluate(()=>P.bag.filter(i=>i.slot==='book').map(i=>{BAGSEL='i:'+i.id;renderOpen();const e=document.querySelector('#wbody .bdet .it, #wbody .bdet.it');return e?Math.round(e.getBoundingClientRect().height):999}));
+  let r=await p.evaluate(()=>P.bag.filter(i=>i.slot==='book').map(i=>{WSEL='bag|i:'+i.id;renderOpen();const e=document.querySelector('#wbody .bdet .it, #wbody .bdet.it');return e?Math.round(e.getBoundingClientRect().height):999}));
   ok(`비급 칸 높이 ${r.join(',')}px (모두 140px 아래)`,r.length>0&&r.every(h=>h<140));
   await p.evaluate(()=>closePanels());
   // 2. 문파 창 수련기 카드 (장작 패기·물 긷기 (외공 +2) / 근력·민첩·지구력)

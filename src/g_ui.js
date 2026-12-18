@@ -160,21 +160,12 @@ function forgetArt(id){if(forgetWhy(id))return false;const a=ARTS[id];delete P.a
   if(P.cur===id||!A(P.cur))setArt('base');recalc();runHooks('artForget',id);
   log(`[${a.n}]을(를) 잊었습니다. 익힌 무공 ${capArts().length}/${artCap()}`,'sys');return true}
 // v319 (첫 외부 플레이 2026-12-17 "글과 설명이 많다", 동훈님: 목록은 아이콘·이름·단계만, 누르면 설명): 터치 화면 무공 목록은 한 줄씩.
-// 줄을 누르면 그 무공 카드(설명·초식·잊기)가 그 아래 펼쳐진다. 한 번에 하나. ARTSEL = 펼친 무공 id
-let ARTSEL=null;
+// 줄을 누르면 그 무공 카드(설명·초식·잊기)가 말풍선으로 뜬다 (v327 위젯 말풍선, 열쇠 'arts|a:무공 id')
 const artIco=a=>icoBox(a.cls,`rgb(${a.ct})`);   // v320: 글자 대신 병기 그림
-function artRow(id){const a=ARTS[id],s=A(id),on=P.cur===id,sel=ARTSEL===id;
-  return `<div class="arow${on?' on':''}${sel?' sel':''}" data-act="artsel:${id}" role="button" aria-expanded="${sel}">${artIco(a)}<div class="anm"><b style="color:rgb(${a.ct})">${esc(a.n)}</b><small>${a.gy?'기연 · ':a.made?'창안 · ':''}${a.base?'':AGR[a.grade||0]+' · '}${CLASS[a.cls].n} · ${TIERS[tierOf(s.p)]} ${Math.floor(s.p)}</small><i class="abar"><i style="width:${s.p}%"></i></i></div>${on?'<span class="tag">펼치는 중</span>':B('setart:'+id,'펼치기',{d:!hasWeaponFor(a.cls)})}</div>`}
+function artRow(id){const a=ARTS[id],s=A(id),on=P.cur===id,sel=wpOn('arts','a:'+id);
+  return `<div class="arow${on?' on':''}${sel?' sel':''}" ${wpA('arts','a:'+id)} role="button" aria-expanded="${sel}">${artIco(a)}<div class="anm"><b style="color:rgb(${a.ct})">${esc(a.n)}</b><small>${a.gy?'기연 · ':a.made?'창안 · ':''}${a.base?'':AGR[a.grade||0]+' · '}${CLASS[a.cls].n} · ${TIERS[tierOf(s.p)]} ${Math.floor(s.p)}</small><i class="abar"><i style="width:${s.p}%"></i></i></div>${on?'<span class="tag">펼치는 중</span>':B('setart:'+id,'펼치기',{d:!hasWeaponFor(a.cls)})}</div>`}
 function pArts(){
-  const list=['base',...learnedArts()].map(id=>{const a=ARTS[id],s=A(id),on=P.cur===id;if(TOUCH&&ARTSEL!==id)return artRow(id);
-    const forms=a.forms.map((f,i)=>`<li class="${s.f[i]?'':'off'}"><span class="key">${SLOTKEY[i]}·${PADKEY[i]}</span><span>${f.n}${typeof bcTag==='function'?bcTag(id,i):''} <small>${plabel(f)}</small></span><small>${s.f[i]?`내공 ${f.qp}%·${qsCur()}성 ${formQi(f)} · +${f.bonus}%`:a.base||a.gy?`숙련 ${f.req}에 열림`:`숙련 ${f.req} · 활력 ${f.cost}`}</small></li>`).join('')
-      +`<li class="ult ${allLearned(id)?'':'off'}"><span class="key">S·5</span><span>${a.ult.n}</span><small>필살기 · 주변 범위</small></li>`;
-    const card=`<div class="card"><div class="row2"><h3 style="color:rgb(${a.ct})">${a.n}</h3><span class="tag">${typeof jdOn==='function'&&jdOn(id)?'자득 · ':''}${a.gy?'기연 · ':a.made?'창안 · ':''}${a.base?'':AGR[a.grade||0]+' · '}${CLASS[a.cls].n} · 숙련 ${Math.floor(s.p)}/100 · ${TIERS[tierOf(s.p)]}${typeof kyulTag==='function'?kyulTag(id):''}</span></div>${typeof wuChip==='function'?wuChip(id):''}
-      <p>${a.d}${typeof artMeanHtml==='function'?artMeanHtml(a):''}${hasWeaponFor(a.cls)?'':` <span class="bad">${a.cls==='권'?'맨손이거나 권갑을 차야 펼칠 수 있다.':`${a.cls}을(를) 차야 펼칠 수 있다.`}</span>`}</p><div class="mbar"><i style="width:${s.p}%"></i></div><ol class="forms">${forms}</ol>${typeof bcHtml==='function'?bcHtml(id):''}
-      <div class="ib">${B('setart:'+id,on?'펼치는 중':'펼치기',{d:on,pri:!on})}${id==='base'?'':B('forget:'+id,'잊기',{d:!!forgetWhy(id)})}</div>
-      ${id!=='base'&&forgetWhy(id)?`<p class="note dim">${forgetWhy(id)}.</p>`:''}
-      ${forgetAsk===id?`<div class="card" id="forgetask"><p><b class="bad">[${a.n}]을(를) 잊을까요?</b> ${forgetNote(id)}</p><div class="center">${B('forgetok:'+id,'잊는다',{pri:1})} ${B('forgetno','그만둔다')}</div></div>`:''}</div>`;
-    return TOUCH?artRow(id)+card.replace('<div class="card">','<div class="card asel">'):card}).join('');
+  const list=['base',...learnedArts()].map(id=>TOUCH?artRow(id):artCard(id)).join('');
   return `<div class="row2"><span class="note">익힌 무공 ${capArts().length}/${artCap()} · 오성 ${P.wis}</span>${B('mode',P.mode==='auto'?'자동초식 → 수동':'수동초식 → 자동')}</div>
     ${wtabs('arts',[['무공',`${list}
     ${gyNote()}
@@ -184,13 +175,31 @@ function pArts(){
     ${bobArtsHtml()}
     ${pasArtsHtml()}
     <div class="card"><h4>특수무공</h4><p>${['암기','독공','점혈'].map(k=>`${k} ${P.sp[k]?'<span class="good">익힘</span>':'<span class="dim">미습득</span>'}`).join(' · ')} · 비도 ${P.mats.비도||0}자루</p></div>`]])}
-    ${fold('artsHow',`${chip('연속기 1→2→3')}${chip('필살 '+(TOUCH?'버튼':'S'))}${chip('상극 ×1.3')}${chip(P.mode==='auto'?'자동초식':'수동초식')}`,briefList([
+    ${ARTS_HOW()}`;
+}
+// 무공 카드: 설명·초식·펼치기·잊기. PC는 목록에 그대로, 터치는 말풍선 안
+function artCard(id){const a=ARTS[id],s=A(id),on=P.cur===id;if(!a||!s)return'';
+    const forms=a.forms.map((f,i)=>`<li class="${s.f[i]?'':'off'}"><span class="key">${SLOTKEY[i]}·${PADKEY[i]}</span><span>${f.n}${typeof bcTag==='function'?bcTag(id,i):''} <small>${plabel(f)}</small></span><small>${s.f[i]?`내공 ${f.qp}%·${qsCur()}성 ${formQi(f)} · +${f.bonus}%`:a.base||a.gy?`숙련 ${f.req}에 열림`:`숙련 ${f.req} · 활력 ${f.cost}`}</small></li>`).join('')
+      +`<li class="ult ${allLearned(id)?'':'off'}"><span class="key">S·5</span><span>${a.ult.n}</span><small>필살기 · 주변 범위</small></li>`;
+    const card=`<div class="card"><div class="row2"><h3 style="color:rgb(${a.ct})">${a.n}</h3><span class="tag">${typeof jdOn==='function'&&jdOn(id)?'자득 · ':''}${a.gy?'기연 · ':a.made?'창안 · ':''}${a.base?'':AGR[a.grade||0]+' · '}${CLASS[a.cls].n} · 숙련 ${Math.floor(s.p)}/100 · ${TIERS[tierOf(s.p)]}${typeof kyulTag==='function'?kyulTag(id):''}</span></div>${typeof wuChip==='function'?wuChip(id):''}
+      <p>${a.d}${typeof artMeanHtml==='function'?artMeanHtml(a):''}${hasWeaponFor(a.cls)?'':` <span class="bad">${a.cls==='권'?'맨손이거나 권갑을 차야 펼칠 수 있다.':`${a.cls}을(를) 차야 펼칠 수 있다.`}</span>`}</p><div class="mbar"><i style="width:${s.p}%"></i></div><ol class="forms">${forms}</ol>${typeof bcHtml==='function'?bcHtml(id):''}
+      <div class="ib">${B('setart:'+id,on?'펼치는 중':'펼치기',{d:on,pri:!on})}${id==='base'?'':B('forget:'+id,'잊기',{d:!!forgetWhy(id)})}</div>
+      ${id!=='base'&&forgetWhy(id)?`<p class="note dim">${forgetWhy(id)}.</p>`:''}
+      ${forgetAsk===id?`<div class="card" id="forgetask"><p><b class="bad">[${a.n}]을(를) 잊을까요?</b> ${forgetNote(id)}</p><div class="center">${B('forgetok:'+id,'잊는다',{pri:1})} ${B('forgetno','그만둔다')}</div></div>`:''}</div>`;
+    return TOUCH?card.replace('<div class="card">','<div class="card asel">'):card}
+// 말풍선: a:무공 · s:심법 · g:경공 · b:보법 · p:패시브 (터치 무공 창)
+WPD.arts=key=>{const i=key.indexOf(':'),k=key.slice(0,i),v=key.slice(i+1);
+  if(k==='a')return A(v)&&ARTS[v]?artCard(v):'';
+  if(k==='s')return typeof simPop==='function'?simPop(v):'';
+  if(k==='g')return typeof ggPop==='function'?ggPop(v):'';
+  if(k==='b')return typeof bobPop==='function'?bobPop(v):'';
+  if(k==='p')return typeof pasPop==='function'?pasPop(v):'';return''};
+const ARTS_HOW=()=>`${fold('artsHow',`${chip('연속기 1→2→3')}${chip('필살 '+(TOUCH?'버튼':'S'))}${chip('상극 ×1.3')}${chip(P.mode==='auto'?'자동초식':'수동초식')}`,briefList([
       ['연속기','1.7초 안에 앞 번호→뒷 번호로 이으면 공력이 쌓인다. 14%·20%·38% → 끝 초식 172%.'],
       ['필살기',`초식을 다 익히면 ${TOUCH?'필살 버튼':'S(키패드 5)'}. 연속기 끝에 쓰면 쌓인 공력이 실린다.`],
       ['속성 상극','운용 심법을 따른다. 화→금→목→토→수→화, 양→음→뇌→양. 이기면 1.3배.'],
       ['자동초식','누른 적에게 익힌 초식을 차례로 잇는다. 필살기는 직접.'],
       ['수동초식','누르면 평타만 친다.']]))}`;
-}
 let shopMode=null;
 function pBag(){
   const sell=shopMode;if(TOUCH)return pBagSlots(sell);   // v322 터치는 칸(슬롯) 행낭
@@ -207,11 +216,10 @@ function bagRow(it,sell){const read=it.slot==='book'||it.slot==='sbook'||it.slot
     return `<div class="it${TOUCH?' iti':''}">${TOUCH?icoBox(itemIco(it),itemCol(it)):''}<div><b style="color:${itemCol(it)}">${esc(itemLabel(it))}</b> <small class="dim">${SLOTN[it.slot]||''}</small><span>${itemDesc(it)}</span>${read&&readBlock(it)?`<span class="bad">${esc(readBlock(it))}</span>`:''}</div>
       <div class="ib">${B((read?'read:':'eq:')+it.id,read?(it.slot==='leaf'?'엮기':it.slot==='lib'?'펼치기':it.slot==='bp'||it.slot==='wbook'?'살펴보기':'읽기'):'장착')}${it.slot==='book'&&wbBooks(it.art)?B('wbind:'+it.art,'완본 엮기',{pri:1}):''}${typeof chBtn==='function'?chBtn(it):''}${!read&&MELEE[it.cls]&&beltOf()?B('beq:'+it.id,'요대에 차기'):''}${sell?B('sell:'+it.id,`팔기 ${it.price}`):''}${B('drop:'+it.id,'버리기')}</div>${typeof chAskHtml==='function'?chAskHtml(it):''}</div>`}
 // v322 (동훈님 2026-12-18 "행낭 가로가 넓어 드래그해야 돼, 인벤토리를 slot 방식으로, 아이템은 아이콘으로, 누르면 장착·정보"): 터치 행낭은
-// 장비 4칸 + 행낭 24칸 격자 + 재료 칸. 칸에는 아이콘(등급 색 테두리)만, 누른 칸의 이름·설명·단추는 그 칸 묶음 아래 한 장으로 나온다. BAGSEL = 'i:id' | 'e:slot' | 'm:재료'
-let BAGSEL=null;hook('panelOpen',id=>{if(id==='bag')BAGSEL=null});
+// 장비 4칸 + 행낭 24칸 격자 + 재료 칸. 칸에는 아이콘(등급 색 테두리)만, 누른 칸의 이름·설명·단추는 그 칸 묶음 아래 한 장으로 나온다. 말풍선 열쇠(WSEL 'bag|…') = 'i:id' | 'e:slot' | 'm:재료'
 const BAG_EQ={weapon:'무기',armor:'의복',acc:'장신구',boots:'신발'};
-function bslot(key,ico,col,lab,badge,E,X){return `<button type="button" class="bslot${BAGSEL===key?' sel':''}" data-act="bgs:${key}" style="--ac:${col}" aria-label="${esc(lab)}">${icoBox(ico,col,'fill')}${E?'<b class="be">E</b>':''}${X?'<b class="bx" title="지금은 못 읽는다">✕</b>':''}${badge!=null?`<b class="bn">${badge}</b>`:''}</button>`}
-function bagDet(sell){const[k,v]=(BAGSEL||'').split(':');
+function bslot(key,ico,col,lab,badge,E,X){return `<button type="button" class="bslot${wpOn('bag',key)?' sel':''}" ${wpA('bag',key)} style="--ac:${col}" aria-label="${esc(lab)}">${icoBox(ico,col,'fill')}${E?'<b class="be">E</b>':''}${X?'<b class="bx" title="지금은 못 읽는다">✕</b>':''}${badge!=null?`<b class="bn">${badge}</b>`:''}</button>`}
+function bagDet(sell,key){const i=key.indexOf(':'),k=key.slice(0,i),v=key.slice(i+1);
   if(k==='i'){const it=P.bag.find(i=>i.id===+v);if(!it)return'';try{return `<div class="bdet">${bagRow(it,sell)}</div>`}catch(e){return `<div class="bdet it"><div><b>알 수 없는 물건</b></div><div class="ib">${B('drop:'+it.id,'버리기')}</div></div>`}}
   if(k==='e'){const it=P.eq[v];if(!it)return'';return `<div class="bdet it iti">${icoBox(itemIco(it),itemCol(it))}<div><b style="color:${itemCol(it)}">${esc(itemLabel(it))}</b> <small class="dim">${BAG_EQ[v]} · 착용 중</small><span>${itemDesc(it)}</span></div><div class="ib">${B('uneq:'+v,'벗기',{d:P.bag.length>=24})}</div></div>`}
   if(k==='m'){const n=P.mats[v]||0;if(!n)return'';const c=CONSUME[v];return `<div class="bdet it iti">${icoBox(MAT_ICO[v]||'재료',c?'#c96a5a':'#8a7a5a')}<div><b>${esc(v)}</b> <small class="dim">${n}개</small>${c&&c.d?`<span>${c.d}</span>`:''}</div><div class="ib">${c?B('con:'+v,'쓰기',{pri:1}):''}${sell&&MAT_PRICE[v]?B('sellm:'+v,'모두 팔기'):''}</div></div>`}
@@ -219,7 +227,8 @@ function bagDet(sell){const[k,v]=(BAGSEL||'').split(':');
 // 탭: 전체·장비·소모품·기타 (예시 화면, 동훈님 2026-12-18). 전체는 착용 중(E 표시) → 행낭 → 재료 차례
 let BAGTAB=0;const BAG_TABS=['전체','장비','소모품','기타'];
 const bagKind=it=>BAG_EQ[it.slot]||it.slot==='belt'||MELEE&&MELEE[it.cls]?1:3;
-function pBagSlots(sell){const[k]=(BAGSEL||'').split(':'),det=bagDet(sell),t=BAGTAB;
+WPD.bag=k=>bagDet(shopMode,k);
+function pBagSlots(sell){const t=BAGTAB,det=WSEL&&WSEL.startsWith('bag|');
   const eq=Object.entries(BAG_EQ).map(([s,n])=>{const it=P.eq[s];return `<div class="beq">${it?bslot('e:'+s,itemIco(it),itemCol(it),itemLabel(it)):`<span class="bslot empty">${icoBox(s,'#5a4a32','fill')}</span>`}<small>${n}</small></div>`}).join('');
   const cells=[];
   if(t<=1)for(const s in BAG_EQ){const it=P.eq[s];if(it)cells.push(bslot('e:'+s,itemIco(it),itemCol(it),itemLabel(it),null,1))}
@@ -228,21 +237,8 @@ function pBagSlots(sell){const[k]=(BAGSEL||'').split(':'),det=bagDet(sell),t=BAG
   const pad=Math.max(24,Math.ceil(cells.length/6)*6);while(cells.length<pad)cells.push('<span class="bslot empty"></span>');
   return `<div class="bwrap"><div class="beqs">${eq}</div>${beltPick()}
     <div class="btabs">${BAG_TABS.map((n,i)=>`<button type="button" class="btab${i===t?' on':''}" data-act="btab:${i}">${n}</button>`).join('')}</div>
-    <div class="bgrid">${cells.join('')}</div>${det?`<div class="bpop" id="bpop" role="dialog">${det}</div>`:''}</div>${det?'':'<p class="note bhint">칸을 누르면 이름·설명과 장착·읽기 단추가 나온다.</p>'}${sell?'<p class="note">상인 앞이라 팔 수 있다.</p>':''}`}
-// v325 (동훈님 2026-12-18 "선택한 아이템을 기준으로 팝업창이 열리는 형태로"): 누른 칸 바로 아래(아래가 모자라면 위)에 말풍선 창. 꼬리는 그 칸을 가리킨다.
-// 같은 물건이 장비 칸과 격자에 둘 다 있으면 누른 쪽(BAGFROM)에 붙는다. 창 바깥을 누르면 닫힌다
-let BAGFROM='grid';
-document.addEventListener('pointerdown',e=>{const t=/** @type {any} */(e.target);if(!t||!t.closest)return;const c=t.closest('#wbody .bslot');if(c)BAGFROM=c.closest('.beqs')?'eq':'grid'},true);
-document.addEventListener('click',e=>{if(panel!=='bag'||!BAGSEL)return;const t=/** @type {any} */(e.target);if(!t||!t.closest||!t.closest('#wbody'))return;
-  if(t.closest('#bpop,.bslot,.btab,button,a,input,select'))return;BAGSEL=null;renderOpen()});
-function bagPopPlace(){const pop=$('bpop'),w=pop&&pop.parentElement;if(!pop||!w)return;const key=BAGSEL;
-  const cs=[...w.querySelectorAll(`.bslot.sel`)];const cell=cs.find(c=>!!c.closest('.beqs')===(BAGFROM==='eq'))||cs[0];if(!cell)return;
-  const wr=w.getBoundingClientRect(),cr=cell.getBoundingClientRect(),ph=pop.offsetHeight,wb=$('wbody'),vr=wb.getBoundingClientRect();
-  const below=cr.bottom-wr.top+8,above=cr.top-wr.top-8-ph,roomBelow=vr.bottom-cr.bottom,roomAbove=cr.top-vr.top;
-  const up=ph+12>roomBelow&&roomAbove>roomBelow&&above>=0;pop.style.top=(up?above:below)+'px';pop.classList.toggle('up',up);
-  pop.style.setProperty('--ax',Math.round(cr.left+cr.width/2-wr.left)+'px');
-  const pr=pop.getBoundingClientRect();if(pr.bottom>vr.bottom||pr.top<vr.top)pop.scrollIntoView({block:'nearest'})}
-hook('panelDrawn',p=>{if(p==='bag'&&TOUCH)bagPopPlace()});
+    <div class="bgrid">${cells.join('')}</div></div>${det?'':'<p class="note bhint">칸을 누르면 이름·설명과 장착·읽기 단추가 나온다.</p>'}${sell?'<p class="note">상인 앞이라 팔 수 있다.</p>':''}`}
+// v325 누른 칸 기준 말풍선 → v327 공용 위젯 말풍선(g_wpop.js)으로 옮김
 function pAlly(){
   const pets=allies.filter(a=>a.kind==='pet').map(a=>`<div class="it"><div><b>${esc(a.name)}</b> <small class="dim">${a.k} · ${a.age}/${a.life}살</small><span>생명 ${Math.ceil(a.hp)}/${Math.round(a.maxHp)} · 공격 ${a.atk} · ${a.mode==='wait'?'기다리는 중 (빠르게 회복)':'따라오는 중'}${P.ride===a?' · 타는 중':''}</span></div>
     <div class="ib">${B('pmode:'+allies.indexOf(a),a.mode==='wait'?'따라와':'기다려')}${B('feed:'+allies.indexOf(a),'먹이 · 고기',{d:!(P.mats.고기>0)})}${B('rename:'+allies.indexOf(a),'이름')}${a.d.ride?B('ride','타기/내리기'):''}${B('free:'+allies.indexOf(a),'풀어주기')}</div></div>`).join('')||'<p class="note">길들인 짐승이 없습니다. 짐승을 오른쪽 클릭하거나 선택하고 F를 누르면 활력을 써서 길들인다. 성공률은 내공(갑자)에 달려 있다. 토끼와 양은 길들일 수 없다.</p>';
@@ -375,10 +371,11 @@ let wDown=0;$('wbody').addEventListener('pointerdown',()=>{wDown=performance.now
 $('wbody').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled||(e.detail&&wDown<panelAt))return;act(b.dataset.act)});
 function act(s){
   const[a,x,y]=s.split(':'),n=+x;
-  if(a==='wtab'){WTAB[x]=+y;renderOpen();$('wbody').scrollTop=0;return}
-  if(a==='artsel'){ARTSEL=ARTSEL===x?null:x;renderOpen();return}   // v319 무공 줄 펼치기
-  if(a==='btab'){BAGTAB=+x;BAGSEL=null;renderOpen();return}
-  if(a==='bgs'){const k=x+':'+y;BAGSEL=BAGSEL===k?null:k;renderOpen();return}   // v322 행낭 칸 고르기
+  if(a==='wp'){wpToggle(s.slice(3));return}   // v327 위젯 말풍선 (g_wpop.js)
+  if(a==='wtab'){WTAB[x]=+y;WSEL=null;renderOpen();$('wbody').scrollTop=0;return}
+  if(a==='artsel'){wpToggle('arts|a:'+x);return}   // v319 무공 줄 → v327 말풍선
+  if(a==='btab'){BAGTAB=+x;WSEL=null;renderOpen();return}
+  if(a==='bgs'){wpToggle('bag|'+x+':'+y);return}   // v322 행낭 칸 고르기 → v327 말풍선
   if(sectAct(a,x,y)){renderOpen();return}
   switch(a){
     case'stat':trainStat(x);break;case'qi':trainQi();return;

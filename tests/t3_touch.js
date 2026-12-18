@@ -68,11 +68,11 @@ const shot=n=>__dirname+'/shots/'+n+'.png';
   ok(`unreadable books show why (${reasons.length}: ${reasons.join(' / ')})`,reasons.length>=2);
   const ids=await p.evaluate(()=>P.bag.filter(i=>i.slot==='book').map(i=>({id:i.id,no:readBlock(i)})));
   const bad=ids.find(i=>i.no),good=ids.find(i=>!i.no);
-  await p.evaluate(id=>{BAGSEL=null;act('bgs:i:'+id)},bad.id);await p.locator(`[data-act="read:${bad.id}"]`).tap();await p.waitForTimeout(150);
+  await p.evaluate(id=>{WSEL=null;act('bgs:i:'+id)},bad.id);await p.locator(`[data-act="read:${bad.id}"]`).tap();await p.waitForTimeout(150);
   const note=await p.evaluate(()=>{const q=document.querySelector('.sysmsg p:last-child');return q&&q.textContent});
   ok(`tapping an unreadable book shows the reason as a system message (${note})`,!!note);
   await p.screenshot({path:shot('m_bag')});
-  if(good){const n0=await p.evaluate(()=>learnedArts().length);await p.evaluate(id=>{BAGSEL=null;act('bgs:i:'+id)},good.id);await p.locator(`[data-act="read:${good.id}"]`).tap();await p.waitForTimeout(150);
+  if(good){const n0=await p.evaluate(()=>learnedArts().length);await p.evaluate(id=>{WSEL=null;act('bgs:i:'+id)},good.id);await p.locator(`[data-act="read:${good.id}"]`).tap();await p.waitForTimeout(150);
     ok('tapping a readable book learns it',await p.evaluate(n0=>learnedArts().length>n0&&!!document.querySelector('.sysmsg p'),n0))}
   await p.tap('#wx');
   // 짧게 톡: 땅을 치면 그리로 걷는다 (조이스틱 영역 안에서도)

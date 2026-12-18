@@ -50,11 +50,12 @@ function mkPBook(id){const p=PAS[id];return{id:++itemId,slot:'pbook',pas:id,name
 // ---- 화면 ----
 function pasRow(p,btn){const s=P.pas&&P.pas[p.id],m=s?s.p:0;
   return `<div class="it"><div>${p.n} <small class="${p.tier?'good':'dim'}">${['공용','문파','문파 비전'][p.tier]} · ${PTYPE[p.type].n}</small><span>${s?`${PTYPE[p.type].f(pasVal(p,m))} · 숙련 ${Math.floor(m)} ${TIERS[tierOf(m)]}`:`${PTYPE[p.type].f(pasVal(p,0))}~${PTYPE[p.type].f(pasVal(p,100)).replace(/^[^+-]*/,'')}`}${p.sect&&!s?` · ${rankName(p.sect,p.rank)} 이상`:''}</span>${s?`<div class="mbar"><i style="width:${m}%"></i></div>`:''}</div>${btn?`<div class="ib">${btn}</div>`:''}</div>`}
+function pasPop(id){const p=PAS[id];if(!p||!P.pas||!P.pas[id])return'';return `<div class="wdet">${pasRow(p)}</div>`}
 function pasArtsHtml(){
   const mine=Object.keys(P.pas||{}).map(id=>PAS[id]).filter(Boolean).sort((a,b)=>PT_KEYS.indexOf(a.type)-PT_KEYS.indexOf(b.type)||a.tier-b.tier);
   const sum=PT_KEYS.filter(k=>pv(k)>0).map(k=>PTYPE[k].f(pv(k))).join(' · ');
   return `<div class="card"><h4>패시브 무공 <small class="dim">늘 켜짐 · 종류마다 가장 센 것</small></h4>
-    ${mine.length?`<p>${sum}</p><div class="list">${mine.map(p=>pasRow(p)).join('')}</div>`:'<p class="note">아직 없다.</p>'}
+    ${mine.length?`<p>${sum}</p><div class="list">${mine.map(p=>{const s=P.pas[p.id],m=s?s.p:0;return TOUCH?wpRow('arts','p:'+p.id,PAS_ICO[p.type]||'진기',WP_GC[p.tier+1]||WP_GC[0],p.n,`${PTYPE[p.type].f(pasVal(p,m))} · 숙련 ${Math.floor(m)}`,''):pasRow(p)}).join('')}</div>`:'<p class="note">아직 없다.</p>'}
     ${fold('pas',`${chip('숙련: 처치·운기조식')}${chip('문파 것은 하위 대성(50)')}`,briefList([
       ['얻는 곳','공용은 개봉 잡화점 비급, 문파 것은 문파에서 직위·공적으로.'],
       ['숙련','적을 쓰러뜨리거나 운기조식할 때 오른다.'],

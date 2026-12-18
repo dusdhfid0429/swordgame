@@ -32,6 +32,6 @@ const shot=n=>__dirname+'/shots/'+n+'.png';
   ok('본산 창에 무공 등급(상승·절정)',await p.evaluate(()=>{const t=$('wbody').textContent;return t.includes('절정')&&t.includes('상승')}));
   await p.screenshot({path:shot('grade_sect')});
   await p.evaluate(()=>{closePanels();sectView=null;openNpc(npcAt('jeong'))});await p.waitForTimeout(300);
-  ok('정의맹 목록에 문파마다 무공 등급 범위',await p.evaluate(()=>{const t=$('wbody').textContent;return t.includes('하승~절정 무공')&&t.includes('하승~상승 무공')}));
+  ok('정의맹 목록에 문파마다 무공 등급 범위',await p.evaluate(()=>{const t=$('wbody').textContent+Object.values(WPAUTO).join('');return t.includes('하승~절정 무공')&&t.includes('하승~상승 무공')}));
   console.log(errs.length?'ERRORS\n'+errs.join('\n'):'no console errors');await b.close();
 })();
