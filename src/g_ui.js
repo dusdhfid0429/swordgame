@@ -226,9 +226,23 @@ function pBagSlots(sell){const[k]=(BAGSEL||'').split(':'),det=bagDet(sell),t=BAG
   for(const it of P.bag){let ic='재료',col='#8a7a5a',lab='?',kd=3;try{ic=itemIco(it);col=itemCol(it);lab=itemLabel(it);kd=bagKind(it)}catch(e){}let bx=false;try{bx=/book|page|leaf|lib/.test(it.slot||'')&&!!readBlock(it)}catch(e){}if(t===0||t===kd)cells.push(bslot('i:'+it.id,ic,col,lab,null,0,bx))}
   for(const[m,n]of Object.entries(P.mats)){if(!(n>0))continue;const kd=CONSUME[m]||m==='비도'?2:3;if(t===0||t===kd)cells.push(bslot('m:'+m,MAT_ICO[m]||'재료',CONSUME[m]?'#c96a5a':'#8a7a5a',m,n))}
   const pad=Math.max(24,Math.ceil(cells.length/6)*6);while(cells.length<pad)cells.push('<span class="bslot empty"></span>');
-  return `<div class="beqs">${eq}</div>${beltPick()}
+  return `<div class="bwrap"><div class="beqs">${eq}</div>${beltPick()}
     <div class="btabs">${BAG_TABS.map((n,i)=>`<button type="button" class="btab${i===t?' on':''}" data-act="btab:${i}">${n}</button>`).join('')}</div>
-    <div class="bgrid">${cells.join('')}</div>${det||'<p class="note bhint">칸을 누르면 이름·설명과 장착·읽기 단추가 나온다.</p>'}${sell?'<p class="note">상인 앞이라 팔 수 있다.</p>':''}`}
+    <div class="bgrid">${cells.join('')}</div>${det?`<div class="bpop" id="bpop" role="dialog">${det}</div>`:''}</div>${det?'':'<p class="note bhint">칸을 누르면 이름·설명과 장착·읽기 단추가 나온다.</p>'}${sell?'<p class="note">상인 앞이라 팔 수 있다.</p>':''}`}
+// v325 (동훈님 2026-12-18 "선택한 아이템을 기준으로 팝업창이 열리는 형태로"): 누른 칸 바로 아래(아래가 모자라면 위)에 말풍선 창. 꼬리는 그 칸을 가리킨다.
+// 같은 물건이 장비 칸과 격자에 둘 다 있으면 누른 쪽(BAGFROM)에 붙는다. 창 바깥을 누르면 닫힌다
+let BAGFROM='grid';
+document.addEventListener('pointerdown',e=>{const t=/** @type {any} */(e.target);if(!t||!t.closest)return;const c=t.closest('#wbody .bslot');if(c)BAGFROM=c.closest('.beqs')?'eq':'grid'},true);
+document.addEventListener('click',e=>{if(panel!=='bag'||!BAGSEL)return;const t=/** @type {any} */(e.target);if(!t||!t.closest||!t.closest('#wbody'))return;
+  if(t.closest('#bpop,.bslot,.btab,button,a,input,select'))return;BAGSEL=null;renderOpen()});
+function bagPopPlace(){const pop=$('bpop'),w=pop&&pop.parentElement;if(!pop||!w)return;const key=BAGSEL;
+  const cs=[...w.querySelectorAll(`.bslot.sel`)];const cell=cs.find(c=>!!c.closest('.beqs')===(BAGFROM==='eq'))||cs[0];if(!cell)return;
+  const wr=w.getBoundingClientRect(),cr=cell.getBoundingClientRect(),ph=pop.offsetHeight,wb=$('wbody'),vr=wb.getBoundingClientRect();
+  const below=cr.bottom-wr.top+8,above=cr.top-wr.top-8-ph,roomBelow=vr.bottom-cr.bottom,roomAbove=cr.top-vr.top;
+  const up=ph+12>roomBelow&&roomAbove>roomBelow&&above>=0;pop.style.top=(up?above:below)+'px';pop.classList.toggle('up',up);
+  pop.style.setProperty('--ax',Math.round(cr.left+cr.width/2-wr.left)+'px');
+  const pr=pop.getBoundingClientRect();if(pr.bottom>vr.bottom||pr.top<vr.top)pop.scrollIntoView({block:'nearest'})}
+hook('panelDrawn',p=>{if(p==='bag'&&TOUCH)bagPopPlace()});
 function pAlly(){
   const pets=allies.filter(a=>a.kind==='pet').map(a=>`<div class="it"><div><b>${esc(a.name)}</b> <small class="dim">${a.k} · ${a.age}/${a.life}살</small><span>생명 ${Math.ceil(a.hp)}/${Math.round(a.maxHp)} · 공격 ${a.atk} · ${a.mode==='wait'?'기다리는 중 (빠르게 회복)':'따라오는 중'}${P.ride===a?' · 타는 중':''}</span></div>
     <div class="ib">${B('pmode:'+allies.indexOf(a),a.mode==='wait'?'따라와':'기다려')}${B('feed:'+allies.indexOf(a),'먹이 · 고기',{d:!(P.mats.고기>0)})}${B('rename:'+allies.indexOf(a),'이름')}${a.d.ride?B('ride','타기/내리기'):''}${B('free:'+allies.indexOf(a),'풀어주기')}</div></div>`).join('')||'<p class="note">길들인 짐승이 없습니다. 짐승을 오른쪽 클릭하거나 선택하고 F를 누르면 활력을 써서 길들인다. 성공률은 내공(갑자)에 달려 있다. 토끼와 양은 길들일 수 없다.</p>';
