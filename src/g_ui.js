@@ -193,7 +193,7 @@ function pArts(){
 }
 let shopMode=null;
 function pBag(){
-  const sell=shopMode;
+  const sell=shopMode;if(TOUCH)return pBagSlots(sell);   // v322 터치는 칸(슬롯) 행낭
   const eq=Object.entries({weapon:'무기',armor:'의복',acc:'장신구',boots:'신발'}).map(([k,n])=>{const it=P.eq[k];
     return `<button type="button" class="eq" data-act="uneq:${k}"${it?'':' disabled'}>${TOUCH?icoBox(it?itemIco(it):k,it?itemCol(it):'#6b5a3a','sm'):''}<small>${n}</small>${it?`<b style="color:${itemCol(it)}">${esc(itemLabel(it))}</b><span>${itemDesc(it)}</span>`:'<span>비어 있음</span>'}</button>`}).join('');
   const bag=P.bag.length?P.bag.map(it=>{try{return bagRow(it,sell)}catch(e){typeof crashErr==='function'&&crashErr('bag '+(it&&it.name)+': '+e.message);
@@ -206,6 +206,29 @@ function pBag(){
 function bagRow(it,sell){const read=it.slot==='book'||it.slot==='sbook'||it.slot==='tbook'||it.slot==='pbook'||it.slot==='bbook'||it.slot==='gbook'||it.slot==='gpage'||it.slot==='leaf'||it.slot==='lib'||it.slot==='bp'||it.slot==='wbook';
     return `<div class="it${TOUCH?' iti':''}">${TOUCH?icoBox(itemIco(it),itemCol(it)):''}<div><b style="color:${itemCol(it)}">${esc(itemLabel(it))}</b> <small class="dim">${SLOTN[it.slot]||''}</small><span>${itemDesc(it)}</span>${read&&readBlock(it)?`<span class="bad">${esc(readBlock(it))}</span>`:''}</div>
       <div class="ib">${B((read?'read:':'eq:')+it.id,read?(it.slot==='leaf'?'엮기':it.slot==='lib'?'펼치기':it.slot==='bp'||it.slot==='wbook'?'살펴보기':'읽기'):'장착')}${it.slot==='book'&&wbBooks(it.art)?B('wbind:'+it.art,'완본 엮기',{pri:1}):''}${typeof chBtn==='function'?chBtn(it):''}${!read&&MELEE[it.cls]&&beltOf()?B('beq:'+it.id,'요대에 차기'):''}${sell?B('sell:'+it.id,`팔기 ${it.price}`):''}${B('drop:'+it.id,'버리기')}</div>${typeof chAskHtml==='function'?chAskHtml(it):''}</div>`}
+// v322 (동훈님 2026-12-18 "행낭 가로가 넓어 드래그해야 돼, 인벤토리를 slot 방식으로, 아이템은 아이콘으로, 누르면 장착·정보"): 터치 행낭은
+// 장비 4칸 + 행낭 24칸 격자 + 재료 칸. 칸에는 아이콘(등급 색 테두리)만, 누른 칸의 이름·설명·단추는 그 칸 묶음 아래 한 장으로 나온다. BAGSEL = 'i:id' | 'e:slot' | 'm:재료'
+let BAGSEL=null;hook('panelOpen',id=>{if(id==='bag')BAGSEL=null});
+const BAG_EQ={weapon:'무기',armor:'의복',acc:'장신구',boots:'신발'};
+function bslot(key,ico,col,lab,badge,E,X){return `<button type="button" class="bslot${BAGSEL===key?' sel':''}" data-act="bgs:${key}" style="--ac:${col}" aria-label="${esc(lab)}">${icoBox(ico,col,'fill')}${E?'<b class="be">E</b>':''}${X?'<b class="bx" title="지금은 못 읽는다">✕</b>':''}${badge!=null?`<b class="bn">${badge}</b>`:''}</button>`}
+function bagDet(sell){const[k,v]=(BAGSEL||'').split(':');
+  if(k==='i'){const it=P.bag.find(i=>i.id===+v);if(!it)return'';try{return `<div class="bdet">${bagRow(it,sell)}</div>`}catch(e){return `<div class="bdet it"><div><b>알 수 없는 물건</b></div><div class="ib">${B('drop:'+it.id,'버리기')}</div></div>`}}
+  if(k==='e'){const it=P.eq[v];if(!it)return'';return `<div class="bdet it iti">${icoBox(itemIco(it),itemCol(it))}<div><b style="color:${itemCol(it)}">${esc(itemLabel(it))}</b> <small class="dim">${BAG_EQ[v]} · 착용 중</small><span>${itemDesc(it)}</span></div><div class="ib">${B('uneq:'+v,'벗기',{d:P.bag.length>=24})}</div></div>`}
+  if(k==='m'){const n=P.mats[v]||0;if(!n)return'';const c=CONSUME[v];return `<div class="bdet it iti">${icoBox(MAT_ICO[v]||'재료',c?'#c96a5a':'#8a7a5a')}<div><b>${esc(v)}</b> <small class="dim">${n}개</small>${c&&c.d?`<span>${c.d}</span>`:''}</div><div class="ib">${c?B('con:'+v,'쓰기',{pri:1}):''}${sell&&MAT_PRICE[v]?B('sellm:'+v,'모두 팔기'):''}</div></div>`}
+  return''}
+// 탭: 전체·장비·소모품·기타 (예시 화면, 동훈님 2026-12-18). 전체는 착용 중(E 표시) → 행낭 → 재료 차례
+let BAGTAB=0;const BAG_TABS=['전체','장비','소모품','기타'];
+const bagKind=it=>BAG_EQ[it.slot]||it.slot==='belt'||MELEE&&MELEE[it.cls]?1:3;
+function pBagSlots(sell){const[k]=(BAGSEL||'').split(':'),det=bagDet(sell),t=BAGTAB;
+  const eq=Object.entries(BAG_EQ).map(([s,n])=>{const it=P.eq[s];return `<div class="beq">${it?bslot('e:'+s,itemIco(it),itemCol(it),itemLabel(it)):`<span class="bslot empty">${icoBox(s,'#5a4a32','fill')}</span>`}<small>${n}</small></div>`}).join('');
+  const cells=[];
+  if(t<=1)for(const s in BAG_EQ){const it=P.eq[s];if(it)cells.push(bslot('e:'+s,itemIco(it),itemCol(it),itemLabel(it),null,1))}
+  for(const it of P.bag){let ic='재료',col='#8a7a5a',lab='?',kd=3;try{ic=itemIco(it);col=itemCol(it);lab=itemLabel(it);kd=bagKind(it)}catch(e){}let bx=false;try{bx=/book|page|leaf|lib/.test(it.slot||'')&&!!readBlock(it)}catch(e){}if(t===0||t===kd)cells.push(bslot('i:'+it.id,ic,col,lab,null,0,bx))}
+  for(const[m,n]of Object.entries(P.mats)){if(!(n>0))continue;const kd=CONSUME[m]||m==='비도'?2:3;if(t===0||t===kd)cells.push(bslot('m:'+m,MAT_ICO[m]||'재료',CONSUME[m]?'#c96a5a':'#8a7a5a',m,n))}
+  const pad=Math.max(24,Math.ceil(cells.length/6)*6);while(cells.length<pad)cells.push('<span class="bslot empty"></span>');
+  return `<div class="beqs">${eq}</div>${beltPick()}
+    <div class="btabs">${BAG_TABS.map((n,i)=>`<button type="button" class="btab${i===t?' on':''}" data-act="btab:${i}">${n}</button>`).join('')}</div>
+    <div class="bgrid">${cells.join('')}</div>${det||'<p class="note bhint">칸을 누르면 이름·설명과 장착·읽기 단추가 나온다.</p>'}${sell?'<p class="note">상인 앞이라 팔 수 있다.</p>':''}`}
 function pAlly(){
   const pets=allies.filter(a=>a.kind==='pet').map(a=>`<div class="it"><div><b>${esc(a.name)}</b> <small class="dim">${a.k} · ${a.age}/${a.life}살</small><span>생명 ${Math.ceil(a.hp)}/${Math.round(a.maxHp)} · 공격 ${a.atk} · ${a.mode==='wait'?'기다리는 중 (빠르게 회복)':'따라오는 중'}${P.ride===a?' · 타는 중':''}</span></div>
     <div class="ib">${B('pmode:'+allies.indexOf(a),a.mode==='wait'?'따라와':'기다려')}${B('feed:'+allies.indexOf(a),'먹이 · 고기',{d:!(P.mats.고기>0)})}${B('rename:'+allies.indexOf(a),'이름')}${a.d.ride?B('ride','타기/내리기'):''}${B('free:'+allies.indexOf(a),'풀어주기')}</div></div>`).join('')||'<p class="note">길들인 짐승이 없습니다. 짐승을 오른쪽 클릭하거나 선택하고 F를 누르면 활력을 써서 길들인다. 성공률은 내공(갑자)에 달려 있다. 토끼와 양은 길들일 수 없다.</p>';
@@ -340,6 +363,8 @@ function act(s){
   const[a,x,y]=s.split(':'),n=+x;
   if(a==='wtab'){WTAB[x]=+y;renderOpen();$('wbody').scrollTop=0;return}
   if(a==='artsel'){ARTSEL=ARTSEL===x?null:x;renderOpen();return}   // v319 무공 줄 펼치기
+  if(a==='btab'){BAGTAB=+x;BAGSEL=null;renderOpen();return}
+  if(a==='bgs'){const k=x+':'+y;BAGSEL=BAGSEL===k?null:k;renderOpen();return}   // v322 행낭 칸 고르기
   if(sectAct(a,x,y)){renderOpen();return}
   switch(a){
     case'stat':trainStat(x);break;case'qi':trainQi();return;

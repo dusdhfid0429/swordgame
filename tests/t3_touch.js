@@ -63,15 +63,16 @@ const shot=n=>__dirname+'/shots/'+n+'.png';
   await p.evaluate(()=>{const a=art();P.bag.push(mkBook(a.id,a.forms.length-1));const o=Object.values(ARTS).find(x=>x.side!==P.side);P.bag.push(mkBook(o.id,0));
     const b=Object.values(ARTS).find(x=>x.side===P.side&&x.id!==a.id&&!A(x.id));if(b)P.bag.push(mkBook(b.id,0))});
   await p.tap('#tmenu');await p.tap('[data-act="open:bag"]');await p.waitForTimeout(200);
-  const reasons=await p.evaluate(()=>[...document.querySelectorAll('#wbody .it .bad')].map(e=>e.textContent));
+  // v322 칸 행낭: 못 읽는 비급 칸엔 ✕ 표시, 누르면 이유가 나온다
+  const reasons=await p.evaluate(()=>{const o=[];for(const b of [...document.querySelectorAll('#wbody .bslot:has(.bx)')].map(x=>x.dataset.act)){act(b);const r=document.querySelector('#wbody .bdet .bad');if(r)o.push(r.textContent)}return o});
   ok(`unreadable books show why (${reasons.length}: ${reasons.join(' / ')})`,reasons.length>=2);
   const ids=await p.evaluate(()=>P.bag.filter(i=>i.slot==='book').map(i=>({id:i.id,no:readBlock(i)})));
   const bad=ids.find(i=>i.no),good=ids.find(i=>!i.no);
-  await p.locator(`[data-act="read:${bad.id}"]`).tap();await p.waitForTimeout(150);
+  await p.evaluate(id=>{BAGSEL=null;act('bgs:i:'+id)},bad.id);await p.locator(`[data-act="read:${bad.id}"]`).tap();await p.waitForTimeout(150);
   const note=await p.evaluate(()=>{const q=document.querySelector('.sysmsg p:last-child');return q&&q.textContent});
   ok(`tapping an unreadable book shows the reason as a system message (${note})`,!!note);
   await p.screenshot({path:shot('m_bag')});
-  if(good){const n0=await p.evaluate(()=>learnedArts().length);await p.locator(`[data-act="read:${good.id}"]`).tap();await p.waitForTimeout(150);
+  if(good){const n0=await p.evaluate(()=>learnedArts().length);await p.evaluate(id=>{BAGSEL=null;act('bgs:i:'+id)},good.id);await p.locator(`[data-act="read:${good.id}"]`).tap();await p.waitForTimeout(150);
     ok('tapping a readable book learns it',await p.evaluate(n0=>learnedArts().length>n0&&!!document.querySelector('.sysmsg p'),n0))}
   await p.tap('#wx');
   // 짧게 톡: 땅을 치면 그리로 걷는다 (조이스틱 영역 안에서도)

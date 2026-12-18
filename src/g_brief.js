@@ -49,7 +49,8 @@ function briefWin(root){if(!TOUCH||!root)return;document.body.classList.toggle('
   if(LG.length>=2)LG.forEach(([h,l])=>{const key='ls:'+h.textContent.trim().slice(0,24),n=l.querySelectorAll(':scope>.it').length;
     h.classList.add('lgh');h.dataset.cf=key;h.setAttribute('role','button');h.insertAdjacentHTML('beforeend',` <small class="dim lgn">${n}</small>`);
     const o=CF_OPEN.has(key);h.classList.toggle('open',o);l.classList.toggle('lgx',!o)});
-  root.querySelectorAll('.it').forEach(r=>{const d=r.querySelector(':scope>div');if(!d)return;const sp=[...d.children].filter(x=>x.tagName==='SPAN'&&!x.classList.contains('chip')&&!x.classList.contains('bad'));
+  root.querySelectorAll('.it').forEach(r=>{const d=r.querySelector(':scope>div');if(!d||r.closest('.bdet'))return;   // v322: 행낭에서 누른 물건 정보는 다 보인다
+   const sp=[...d.children].filter(x=>x.tagName==='SPAN'&&!x.classList.contains('chip')&&!x.classList.contains('bad'));
     if(sp.some(x=>x.textContent.length>26))r.classList.add('it1')})}
 document.addEventListener('click',e=>{const t=/** @type {any} */(e.target);if(!t||!t.closest)return;
   const b=t.closest('.cfbtn');if(b){const c=b.closest('.card'),k=b.dataset.cf,o=!c.classList.contains('open');c.classList.toggle('open',o);b.setAttribute('aria-expanded',String(o));o?CF_OPEN.add(k):CF_OPEN.delete(k);e.stopPropagation();return}

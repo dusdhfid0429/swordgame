@@ -31,7 +31,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
     const mw=B0.mw;B0.mw=null;for(const k of B0.reg)P.mats[k]=0;runHooks('tick',1);o.fist=P.cur;B0.mw=mw;addMat('비도',1);runHooks('tick',1);
     // 9. 대장간 절편을 요대에 차면(「요대에 차기」) 암기가 떨어졌을 때 절편술 (v192)
     const si=SHOP.smith.findIndex(x=>x[0]==='weapon:편');P.silver=9999;buy('smith',si);const jp=P.bag[P.bag.length-1];o.jp=[jp.name,jp.cls];
-    o.beqBtn=pBag().includes('beq:'+jp.id);act('beq:'+jp.id);for(const k of B0.reg)P.mats[k]=0;P.cur=id;runHooks('tick',1);o.jeol=[B0.mw.name,P.cur,ARTS.jeol&&ARTS.jeol.cls,P.bag.includes(mw)];
+    BAGSEL='i:'+jp.id;o.beqBtn=pBag().includes('beq:'+jp.id);BAGSEL=null;act('beq:'+jp.id);for(const k of B0.reg)P.mats[k]=0;P.cur=id;runHooks('tick',1);o.jeol=[B0.mw.name,P.cur,ARTS.jeol&&ARTS.jeol.cls,P.bag.includes(mw)];
     o.shop=shopList('smith').includes('절편')&&shopList('smith').includes('단도')&&shopList('smith').includes('가죽 요대');
     addMat('비도',2);runHooks('tick',1);o.back2=P.cur;
     // 10. 등록 빼기·넣기
