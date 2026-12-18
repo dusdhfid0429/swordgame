@@ -8,6 +8,7 @@ TUI.innerHTML=`<div id="joyz"><div id="joy"><i id="joyk"></i></div></div>
   <div id="lcol"></div>
   <div id="tbtns">
     <button type="button" class="tb big" id="t_atk"><span>공격</span><i class="cd"></i></button>
+    <div id="tforms" aria-hidden="true"></div>
     <button type="button" class="tb" id="t_ult"><span>필살</span><i class="cd"></i></button>
     <button type="button" class="tb" id="t_leap"><span>경공</span><i class="cd"></i></button>
     <button type="button" class="tb" id="t_step"><span>보법</span><i class="cd"></i></button>
@@ -86,10 +87,22 @@ function touchTarget(){if(P.target&&P.target.hp>0&&dist(P.target,P)<10)return tr
 function hold(id,down,upf){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!playing||paused)return;b.classList.add('press');down()});
   const u=()=>{b.classList.remove('press');if(upf)upf()};b.addEventListener('pointerup',u);b.addEventListener('pointercancel',u);b.addEventListener('pointerleave',u)}
 hold('t_atk',()=>{touchAtk=true;if(!touchTarget())log('가까이 싸울 상대가 없습니다.','info')},()=>{touchAtk=false});
-// v223 초식 직접 고르기 (g_fight.js): 공격 단추를 위로 밀면 가장 센 초식, 옆으로 밀면 범위 초식
+// v323 초식 방향 끌기 (동훈님 2026-12-18 "사용하는 무공의 초식도 공격버튼 상하좌우에 표시", "터치는 안 되고 방향 드래그로만", "이름보단 동작·효과를 아이콘으로"):
+// 공격 단추 둘레 상·좌·하·우에 익힌 초식 중 높은 것 넷의 모양 아이콘을 보여 주고(누를 수 없음), 공격 단추를 누른 채 그 쪽으로 끌면 그 초식을 쓴다.
+// 그냥 누르면 예전처럼 자동초식. 익힌 초식이 없는 쪽으로 끌면 v223처럼 위=강한 초식, 옆=범위 초식
+const TF_DIRS=['u','l','d','r'];let TF={},TFK='';
+function tfMap(){const a=art(),s=A(a.id),o={};if(!s)return o;const L=a.forms.map((f,i)=>i).filter(i=>s.f[i]).reverse().slice(0,4);L.forEach((i,k)=>o[TF_DIRS[k]]=i);return o}
+function tfDraw(){const box=$('tforms');if(!box)return;const a=art(),s=A(a.id),key=a.id+':'+(s?s.f.join(''):'')+':'+(typeof qsCur==='function'?qsCur():'');
+  if(key!==TFK){TFK=key;TF=tfMap();box.innerHTML=TF_DIRS.map(d=>{const i=TF[d];if(i==null)return'';let f=a.forms[i];if(typeof bcForm==='function')f=bcForm(a.id,i,f);
+    return `<i class="tf tf-${d}" data-i="${i}" style="--ac:rgb(${a.ct})" title="${esc(f.n)} · ${plabel(f)}">${formSvg(f)}</i>`}).join('')}
+  for(const el of box.children){const i=+el.dataset.i;el.classList.toggle('cd',P.fcd[i]>0||P.qi<formQi(a.forms[i]))}}
+function tfDir(dx,dy){return Math.abs(dy)>=Math.abs(dx)?(dy<0?'u':'d'):(dx<0?'l':'r')}
 {const b=$('t_atk');let sx=null,sy=null,used=false;b.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;used=false;try{b.setPointerCapture(e.pointerId)}catch(_){}});
   b.addEventListener('pointermove',e=>{if(sx==null||used||!playing||paused)return;const dx=e.clientX-sx,dy=e.clientY-sy,S=FT.pick.swipe;if(Math.hypot(dx,dy)<S)return;used=true;
-    b.classList.add(dy<-S*.6&&Math.abs(dy)>Math.abs(dx)?'swu':'sws');setTimeout(()=>b.classList.remove('swu','sws'),300);formPick(dy<-S*.6&&Math.abs(dy)>Math.abs(dx)?'strong':'wide')});
+    const d=tfDir(dx,dy),i=TF[d];
+    if(i!=null){touchTarget();const el=$('tforms').querySelector('.tf-'+d);if(el){el.classList.add('fire');setTimeout(()=>el.classList.remove('fire'),300)}
+      P.gcd=0;if(useForm(i))P.fpick=time;return}   // 누르는 순간 자동초식이 한 수 나가 짧은 공용 대기(.2초)가 걸려 있어도 끈 초식은 바로 나간다
+    b.classList.add(d==='u'?'swu':'sws');setTimeout(()=>b.classList.remove('swu','sws'),300);formPick(d==='u'?'strong':'wide')});
   const end=()=>{sx=null};b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end)}
 hold('t_ult',()=>ultimate());
 hold('t_leap',()=>leap());
@@ -140,6 +153,7 @@ function touchHud(){
   for(const[id,k]of[['ts_gc','금창약'],['ts_sh','소환단']]){const b=$(id);txt(qc(b,'em'),P.mats[k]||0);b.classList.toggle('off',!(P.mats[k]>0))}
   {const b=$('ts_bd');b.hidden=!P.sp.암기;if(P.sp.암기){txt(qc(b,'em'),P.mats.비도||0);b.classList.toggle('off',!(P.mats.비도>0)||P.scd.암기>0||P.qi<SPEC.암기.qi);cd('ts_bd',P.scd.암기/SPEC.암기.cd)}}
   $('t_atk').classList.toggle('on',!!(P.target&&P.target.hp>0));
+  tfDraw();
   {const now=performance.now();if(now-ctxT>=150){ctxT=now;ctxNow=ctxPick();const c=$('t_ctx');c.hidden=!ctxNow;if(ctxNow)txt(qc(c,'span'),ctxNow.l);
     $('t_run').classList.toggle('on',!!P.run);$('t_force').classList.toggle('on',forceAtk);
     const horse=P.ride||allies.some(a=>a.d&&a.d.ride&&a.hp>0&&dist(a,P)<3);$('t_ride').hidden=!horse;$('t_ride').textContent=P.ride?'하마':'승마';$('t_ride').classList.toggle('on',!!P.ride);

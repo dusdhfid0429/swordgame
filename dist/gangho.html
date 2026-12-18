@@ -352,6 +352,12 @@ input.name{font:18px var(--display);background:#0a0806;color:var(--paper);border
 .tb.off{opacity:.38}
 .tb.big{width:88px;height:88px;right:0;bottom:2px;font-size:19px;border-color:var(--exp)}
 .tb.big.on{box-shadow:0 0 0 2px var(--exp),0 2px 10px #000a}
+/* v323 초식 방향 아이콘: 공격 단추(88px, 오른쪽 아래) 테두리 위 상·좌·하·우. 누르지 않는다(끌기만) */
+#tforms{position:absolute;right:0;bottom:2px;width:88px;height:88px;pointer-events:none;z-index:2}
+.tf{position:absolute;width:34px;height:34px;box-sizing:border-box;padding:5px;border-radius:50%;display:grid;place-items:center;color:#f6ead0;border:1.5px solid var(--ac);background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--ac) 70%,#000),#0d0a06 90%);box-shadow:0 1px 5px #000c;transition:opacity .15s,transform .15s}
+.tf-u{left:27px;top:-24px}.tf-d{left:27px;bottom:-22px}.tf-l{top:27px;left:-24px}.tf-r{top:27px;right:-20px}
+.tf.cd{opacity:.4;filter:grayscale(.6)}.tf.fire{transform:scale(1.35);box-shadow:0 0 0 2px #ffe9a8,0 0 14px #ffd36a}
+.atkauto #tforms{display:none}body.clash-on #tforms{display:none}
 #t_ult{right:102px;bottom:68px;border-color:#c58bff}
 #t_leap{right:18px;bottom:102px}
 #t_step{right:102px;bottom:0;border-color:#8fc8ff}
@@ -2645,6 +2651,27 @@ function icoBox(k,col,cls){return `<i class="ico${cls?' '+cls:''}" style="--ac:$
 
 function itemIco(it){if(!it)return'재료';if(it.slot==='weapon')return it.cls||'검';if(/book|page|leaf|lib|bp/.test(it.slot||''))return'비급';return ICO_ALIAS[it.slot]||it.slot||'재료'}
 const MAT_ICO={금창약:'약',소환단:'단',대환단:'단',비도:'암'};
+
+
+const FORM_ICO={
+  melee:'<path d="M8 24 24 8"/><path d="M20 6l6 0 0 6" />',
+  multi:'<path d="M6 20 18 8M10 24 22 12M14 28 26 16"/>',
+  arc:'<path d="M6 22C8 12 16 7 26 8"/><path d="M9 25C12 16 18 12 27 12" stroke-opacity=".5"/>',
+  circle:'<circle cx="16" cy="16" r="11"/><circle cx="16" cy="16" r="3" fill="currentColor"/><path d="M16 2v3M16 27v3M2 16h3M27 16h3"/>',
+  line:'<path d="M4 16h22"/><path d="M21 10l6 6-6 6"/><circle cx="10" cy="16" r="2" fill="currentColor"/><circle cx="17" cy="16" r="2" fill="currentColor"/>',
+  drop:'<path d="M16 3v15"/><path d="M11 13l5 5 5-5"/><ellipse cx="16" cy="25" rx="9" ry="3"/>',
+  rain:'<path d="M8 3v11M16 6v11M24 3v11"/><path d="M5 11l3 3 3-3M13 14l3 3 3-3M21 11l3 3 3-3"/><path d="M4 26h24"/>',
+  pull:'<circle cx="16" cy="16" r="3" fill="currentColor"/><path d="M4 4l7 7M28 4l-7 7M4 28l7-7M28 28l-7-7"/><path d="M11 6v5H6M21 6v5h5M11 26v-5H6M21 26v-5h5"/>',
+  chain:'<circle cx="6" cy="22" r="2.5" fill="currentColor"/><circle cx="16" cy="10" r="2.5" fill="currentColor"/><circle cx="26" cy="22" r="2.5" fill="currentColor"/><path d="M8 20l6-8M18 12l6 8"/>',
+  blink:'<path d="M4 16h4M11 16h4" stroke-opacity=".5"/><path d="M18 16h8"/><path d="M22 11l5 5-5 5"/><circle cx="6" cy="9" r="2" stroke-opacity=".5"/>',
+  blinkMulti:'<path d="M4 10h5M12 10h4" stroke-opacity=".5"/><path d="M19 10h7M4 22h5" /><path d="M12 22h4" stroke-opacity=".5"/><path d="M19 22h7"/><path d="M23 7l3 3-3 3M23 19l3 3-3 3"/>',
+  dash:'<path d="M4 10h8M2 16h10M4 22h8" stroke-opacity=".55"/><path d="M14 16h12"/><path d="M21 10l6 6-6 6"/>',
+  proj:'<circle cx="7" cy="16" r="3" fill="currentColor" fill-opacity=".5"/><path d="M12 16h14"/><path d="M21 11l5 5-5 5"/>',
+  projN:'<circle cx="16" cy="16" r="3" fill="currentColor"/><path d="M16 9V3M16 23v6M9 16H3M23 16h6M11 11 6 6M21 11l5-5M11 21l-5 5M21 21l5 5"/>',
+  projM:'<path d="M5 9h16M5 16h20M5 23h16"/><path d="M17 5l4 4-4 4M21 12l4 4-4 4M17 19l4 4-4 4"/>'};
+function formIcoKey(f){if(!f)return'melee';if(f.p==='proj')return f.full?'projN':f.cnt>1?'projM':'proj';if(f.p==='dash')return'dash';return FORM_ICO[f.p]?f.p:'melee'}
+function formSvg(f){const st=f&&(f.stun||f.then&&f.then.stun)?'<path d="M25 2l1.3 2.7 3 .4-2.2 2 .6 3-2.7-1.5-2.7 1.5.6-3-2.2-2 3-.4Z" fill="#ffe27a" stroke="none"/>':'';
+  return `<svg viewBox="0 0 32 32" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FORM_ICO[formIcoKey(f)]}${st}</svg>`}
 
 
 const $=id=>document.getElementById(id);
@@ -5425,6 +5452,7 @@ TUI.innerHTML=`<div id="joyz"><div id="joy"><i id="joyk"></i></div></div>
   <div id="lcol"></div>
   <div id="tbtns">
     <button type="button" class="tb big" id="t_atk"><span>공격</span><i class="cd"></i></button>
+    <div id="tforms" aria-hidden="true"></div>
     <button type="button" class="tb" id="t_ult"><span>필살</span><i class="cd"></i></button>
     <button type="button" class="tb" id="t_leap"><span>경공</span><i class="cd"></i></button>
     <button type="button" class="tb" id="t_step"><span>보법</span><i class="cd"></i></button>
@@ -5504,9 +5532,21 @@ function hold(id,down,upf){const b=$(id);b.addEventListener('pointerdown',e=>{e.
   const u=()=>{b.classList.remove('press');if(upf)upf()};b.addEventListener('pointerup',u);b.addEventListener('pointercancel',u);b.addEventListener('pointerleave',u)}
 hold('t_atk',()=>{touchAtk=true;if(!touchTarget())log('가까이 싸울 상대가 없습니다.','info')},()=>{touchAtk=false});
 
+
+
+const TF_DIRS=['u','l','d','r'];let TF={},TFK='';
+function tfMap(){const a=art(),s=A(a.id),o={};if(!s)return o;const L=a.forms.map((f,i)=>i).filter(i=>s.f[i]).reverse().slice(0,4);L.forEach((i,k)=>o[TF_DIRS[k]]=i);return o}
+function tfDraw(){const box=$('tforms');if(!box)return;const a=art(),s=A(a.id),key=a.id+':'+(s?s.f.join(''):'')+':'+(typeof qsCur==='function'?qsCur():'');
+  if(key!==TFK){TFK=key;TF=tfMap();box.innerHTML=TF_DIRS.map(d=>{const i=TF[d];if(i==null)return'';let f=a.forms[i];if(typeof bcForm==='function')f=bcForm(a.id,i,f);
+    return `<i class="tf tf-${d}" data-i="${i}" style="--ac:rgb(${a.ct})" title="${esc(f.n)} · ${plabel(f)}">${formSvg(f)}</i>`}).join('')}
+  for(const el of box.children){const i=+el.dataset.i;el.classList.toggle('cd',P.fcd[i]>0||P.qi<formQi(a.forms[i]))}}
+function tfDir(dx,dy){return Math.abs(dy)>=Math.abs(dx)?(dy<0?'u':'d'):(dx<0?'l':'r')}
 {const b=$('t_atk');let sx=null,sy=null,used=false;b.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;used=false;try{b.setPointerCapture(e.pointerId)}catch(_){}});
   b.addEventListener('pointermove',e=>{if(sx==null||used||!playing||paused)return;const dx=e.clientX-sx,dy=e.clientY-sy,S=FT.pick.swipe;if(Math.hypot(dx,dy)<S)return;used=true;
-    b.classList.add(dy<-S*.6&&Math.abs(dy)>Math.abs(dx)?'swu':'sws');setTimeout(()=>b.classList.remove('swu','sws'),300);formPick(dy<-S*.6&&Math.abs(dy)>Math.abs(dx)?'strong':'wide')});
+    const d=tfDir(dx,dy),i=TF[d];
+    if(i!=null){touchTarget();const el=$('tforms').querySelector('.tf-'+d);if(el){el.classList.add('fire');setTimeout(()=>el.classList.remove('fire'),300)}
+      P.gcd=0;if(useForm(i))P.fpick=time;return}   // 누르는 순간 자동초식이 한 수 나가 짧은 공용 대기(.2초)가 걸려 있어도 끈 초식은 바로 나간다
+    b.classList.add(d==='u'?'swu':'sws');setTimeout(()=>b.classList.remove('swu','sws'),300);formPick(d==='u'?'strong':'wide')});
   const end=()=>{sx=null};b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end)}
 hold('t_ult',()=>ultimate());
 hold('t_leap',()=>leap());
@@ -5557,6 +5597,7 @@ function touchHud(){
   for(const[id,k]of[['ts_gc','금창약'],['ts_sh','소환단']]){const b=$(id);txt(qc(b,'em'),P.mats[k]||0);b.classList.toggle('off',!(P.mats[k]>0))}
   {const b=$('ts_bd');b.hidden=!P.sp.암기;if(P.sp.암기){txt(qc(b,'em'),P.mats.비도||0);b.classList.toggle('off',!(P.mats.비도>0)||P.scd.암기>0||P.qi<SPEC.암기.qi);cd('ts_bd',P.scd.암기/SPEC.암기.cd)}}
   $('t_atk').classList.toggle('on',!!(P.target&&P.target.hp>0));
+  tfDraw();
   {const now=performance.now();if(now-ctxT>=150){ctxT=now;ctxNow=ctxPick();const c=$('t_ctx');c.hidden=!ctxNow;if(ctxNow)txt(qc(c,'span'),ctxNow.l);
     $('t_run').classList.toggle('on',!!P.run);$('t_force').classList.toggle('on',forceAtk);
     const horse=P.ride||allies.some(a=>a.d&&a.d.ride&&a.hp>0&&dist(a,P)<3);$('t_ride').hidden=!horse;$('t_ride').textContent=P.ride?'하마':'승마';$('t_ride').classList.toggle('on',!!P.ride);

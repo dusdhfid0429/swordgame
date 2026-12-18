@@ -32,3 +32,24 @@ function icoBox(k,col,cls){return `<i class="ico${cls?' '+cls:''}" style="--ac:$
 // 물건 → 아이콘 이름
 function itemIco(it){if(!it)return'재료';if(it.slot==='weapon')return it.cls||'검';if(/book|page|leaf|lib|bp/.test(it.slot||''))return'비급';return ICO_ALIAS[it.slot]||it.slot||'재료'}
 const MAT_ICO={금창약:'약',소환단:'단',대환단:'단',비도:'암'};
+
+// v323 초식 모양 아이콘 (동훈님 2026-12-18 "이름보단 스킬 동작과 효과를 아이콘화"): 초식의 판정 모양(f.p)을 그림으로. 기절 초식은 별 표시를 덧붙인다
+const FORM_ICO={
+  melee:'<path d="M8 24 24 8"/><path d="M20 6l6 0 0 6" />',
+  multi:'<path d="M6 20 18 8M10 24 22 12M14 28 26 16"/>',
+  arc:'<path d="M6 22C8 12 16 7 26 8"/><path d="M9 25C12 16 18 12 27 12" stroke-opacity=".5"/>',
+  circle:'<circle cx="16" cy="16" r="11"/><circle cx="16" cy="16" r="3" fill="currentColor"/><path d="M16 2v3M16 27v3M2 16h3M27 16h3"/>',
+  line:'<path d="M4 16h22"/><path d="M21 10l6 6-6 6"/><circle cx="10" cy="16" r="2" fill="currentColor"/><circle cx="17" cy="16" r="2" fill="currentColor"/>',
+  drop:'<path d="M16 3v15"/><path d="M11 13l5 5 5-5"/><ellipse cx="16" cy="25" rx="9" ry="3"/>',
+  rain:'<path d="M8 3v11M16 6v11M24 3v11"/><path d="M5 11l3 3 3-3M13 14l3 3 3-3M21 11l3 3 3-3"/><path d="M4 26h24"/>',
+  pull:'<circle cx="16" cy="16" r="3" fill="currentColor"/><path d="M4 4l7 7M28 4l-7 7M4 28l7-7M28 28l-7-7"/><path d="M11 6v5H6M21 6v5h5M11 26v-5H6M21 26v-5h5"/>',
+  chain:'<circle cx="6" cy="22" r="2.5" fill="currentColor"/><circle cx="16" cy="10" r="2.5" fill="currentColor"/><circle cx="26" cy="22" r="2.5" fill="currentColor"/><path d="M8 20l6-8M18 12l6 8"/>',
+  blink:'<path d="M4 16h4M11 16h4" stroke-opacity=".5"/><path d="M18 16h8"/><path d="M22 11l5 5-5 5"/><circle cx="6" cy="9" r="2" stroke-opacity=".5"/>',
+  blinkMulti:'<path d="M4 10h5M12 10h4" stroke-opacity=".5"/><path d="M19 10h7M4 22h5" /><path d="M12 22h4" stroke-opacity=".5"/><path d="M19 22h7"/><path d="M23 7l3 3-3 3M23 19l3 3-3 3"/>',
+  dash:'<path d="M4 10h8M2 16h10M4 22h8" stroke-opacity=".55"/><path d="M14 16h12"/><path d="M21 10l6 6-6 6"/>',
+  proj:'<circle cx="7" cy="16" r="3" fill="currentColor" fill-opacity=".5"/><path d="M12 16h14"/><path d="M21 11l5 5-5 5"/>',
+  projN:'<circle cx="16" cy="16" r="3" fill="currentColor"/><path d="M16 9V3M16 23v6M9 16H3M23 16h6M11 11 6 6M21 11l5-5M11 21l-5 5M21 21l5 5"/>',
+  projM:'<path d="M5 9h16M5 16h20M5 23h16"/><path d="M17 5l4 4-4 4M21 12l4 4-4 4M17 19l4 4-4 4"/>'};
+function formIcoKey(f){if(!f)return'melee';if(f.p==='proj')return f.full?'projN':f.cnt>1?'projM':'proj';if(f.p==='dash')return'dash';return FORM_ICO[f.p]?f.p:'melee'}
+function formSvg(f){const st=f&&(f.stun||f.then&&f.then.stun)?'<path d="M25 2l1.3 2.7 3 .4-2.2 2 .6 3-2.7-1.5-2.7 1.5.6-3-2.2-2 3-.4Z" fill="#ffe27a" stroke="none"/>':'';
+  return `<svg viewBox="0 0 32 32" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${FORM_ICO[formIcoKey(f)]}${st}</svg>`}
