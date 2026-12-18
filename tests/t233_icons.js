@@ -21,6 +21,16 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   // 누른 물건 정보 줄이 길어도 창이 옆으로 넓어지지 않는다 (v321 한 줄 자르기 nowrap이 창 칸을 넓혔다)
   const r2w=await p.evaluate(()=>{const o=[];for(const it of P.bag){BAGSEL='i:'+it.id;renderOpen();const w=$('wbody');if(w.scrollWidth>w.clientWidth+1)o.push(it.name)}BAGSEL=null;renderOpen();return o});
   ok(`물건을 눌러도 가로 넘침 없음 ${JSON.stringify(r2w)}`,r2w.length===0);
+  // v324 참오 확인 칸을 열어도 물건 정보 글이 찌그러지지 않는다 (동훈님 2026-12-18 스크린샷: 글이 한 글자씩 세로로)
+  const r2k=await p.evaluate(()=>{const o=Object.values(ARTS).find(x=>x.side&&x.side!==P.side&&x.forms&&!x.base);const bk=mkBook(o.id,0);P.bag.push(bk);act('bgs:i:'+bk.id);const b=document.querySelector('#wbody .bdet [data-act^="chask"]');if(b)b.click();
+    const d=document.querySelector('#wbody .bdet .it>div:not(.ib)'),c=document.getElementById('chask');const r={btn:!!b,c:!!c,dw:d?Math.round(d.getBoundingClientRect().width):0};P.bag.splice(P.bag.indexOf(bk),1);BAGSEL=null;renderOpen();return r});
+  ok(`참오 칸 열어도 정보 글 너비 ${r2k.dw}px`,r2k.btn&&r2k.c&&r2k.dw>200);
+  // v325 누른 칸 바로 아래(또는 위)에 말풍선 창, 바깥을 누르면 닫힘
+  const r2p=await p.evaluate(()=>{const it=P.bag[0];BAGSEL=null;renderOpen();document.querySelector(`#wbody .bgrid [data-act="bgs:i:${it.id}"]`).click();const pop=$('bpop'),c=document.querySelector('#wbody .bgrid .bslot.sel');
+    if(!pop||!c)return{pop:!!pop};const pr=pop.getBoundingClientRect(),cr=c.getBoundingClientRect();return{pop:true,gap:Math.round(pop.classList.contains('up')?cr.top-pr.bottom:pr.top-cr.bottom),btn:pop.querySelectorAll('button').length}});
+  ok(`말풍선 창이 누른 칸 옆에 (간격 ${r2p.gap}px, 단추 ${r2p.btn})`,r2p.pop&&r2p.gap>=0&&r2p.gap<=20&&r2p.btn>0);
+  await p.tap('#wbody .btabs',{position:{x:330,y:10}}).catch(()=>{});await p.evaluate(()=>document.querySelector('#wbody .bhint, #wbody .beqs small')?.click());await p.waitForTimeout(100);
+  ok('바깥을 누르면 닫힘',await p.evaluate(()=>!BAGSEL&&!$('bpop')));
   const r2c=await p.evaluate(()=>{act('btab:2');const a=document.querySelectorAll('#wbody .bgrid button.bslot').length;act('btab:1');const b=[...document.querySelectorAll('#wbody .bgrid button.bslot')].every(x=>!x.dataset.act.startsWith('bgs:m:'));act('btab:0');return{a,b}});
   ok(`탭: 소모품 ${r2c.a}칸, 장비 탭엔 재료 없음 ${r2c.b}`,r2c.a>=1&&r2c.b);
   await p.evaluate(()=>{closePanels();openTrain()});await p.waitForTimeout(150);

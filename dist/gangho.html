@@ -219,6 +219,11 @@ body.brk-on .sysmsg,body.brk-on #log,body.brk-on #qtrack,body.brk-on #tbtns,body
 .arow{display:flex;align-items:center;gap:10px;padding:8px 10px;margin:0;border:1px solid #3a2f1d;border-radius:8px;background:#15110bcc;cursor:pointer}
 .arow.on{border-color:#8a6d3b}.arow.sel{border-color:#c9a45c;border-radius:8px 8px 0 0;margin-bottom:0}
 .ico{flex:0 0 40px;width:40px;height:40px;box-sizing:border-box;padding:6px;border-radius:9px;display:inline-grid;place-items:center;font-style:normal;color:#f6ead0;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--ac) 75%,#000),#0d0a06 88%);border:1px solid var(--ac);box-shadow:inset 0 0 6px #0008;vertical-align:middle}
+.bwrap{position:relative;display:grid;gap:10px}
+.bpop{position:absolute;left:0;right:0;z-index:5;background:#17120c;border:1px solid #c9a24a;border-radius:10px;box-shadow:0 8px 24px #000d,0 0 0 1px #0008;padding:6px;max-height:70vh;overflow:auto}
+.bpop::before{content:'';position:absolute;top:-8px;left:calc(var(--ax,50%) - 8px);border:8px solid transparent;border-top:0;border-bottom-color:#c9a24a}
+.bpop.up::before{top:auto;bottom:-8px;border-bottom:0;border-top:8px solid #c9a24a}
+.bpop .bdet .it,.bpop .bdet.it{border:0;background:transparent}
 .bgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .bslot{aspect-ratio:1;position:relative;padding:0;margin:0;min-width:0;min-height:0!important;border:1px solid #3a2f20;border-radius:9px;background:#0a0806cc;display:block;cursor:pointer;font:inherit;color:inherit}
 .bslot>.ico.fill{width:100%;height:100%;padding:16%;border-radius:8px;flex:none;display:grid}.bslot>.ico.fill svg{width:100%;height:100%}
@@ -232,6 +237,9 @@ span.bslot.empty{cursor:default;opacity:.5}span.bslot.empty>.ico{opacity:.45;fil
 .bdet{margin:0}.bdet.it,.bdet>.it{border:1px solid #c9a24a88}.bmh{margin:0;font-family:var(--display);font-weight:400}
 .ico.sm{flex-basis:26px;width:26px;height:26px;padding:4px;border-radius:6px;margin-right:6px}
 .it.iti{display:flex;align-items:center;gap:10px}.it.iti>div:not(.ib){flex:1;min-width:0}
+.it.iti:has(>#chask,>.card){flex-wrap:wrap}.it.iti:has(>#chask,>.card)>div:not(.ib):not(.card){flex:1 1 0}.it.iti>.card{flex:1 1 100%}   
+.bdet .it.iti,.bdet.it.iti{flex-wrap:wrap}.bdet .it.iti>div:not(.ib):not(.card),.bdet.it.iti>div:not(.ib):not(.card){flex:1 1 0}.bdet .it.iti>.ib,.bdet.it.iti>.ib{flex:1 1 100%;display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px}   /* v324: 누른 물건 정보는 글을 넓게, 단추는 그 아래 줄 */
+/* v324: 참오·바꾸기 같은 확인 칸은 물건 줄 아래 한 줄을 다 쓴다 (글이 세로로 찌그러졌다) */
 .trow:has(>.ico){grid-template-columns:auto minmax(0,1fr) auto}.trow>.ico{flex:0 0 36px;width:36px;height:36px}
 button.eq>.ico.sm{float:left;margin:2px 8px 0 0}
 .arow .anm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.arow .anm b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.arow .anm small{color:var(--dim,#a99a7c);font-size:12px}
@@ -2901,9 +2909,23 @@ function pBagSlots(sell){const[k]=(BAGSEL||'').split(':'),det=bagDet(sell),t=BAG
   for(const it of P.bag){let ic='재료',col='#8a7a5a',lab='?',kd=3;try{ic=itemIco(it);col=itemCol(it);lab=itemLabel(it);kd=bagKind(it)}catch(e){}let bx=false;try{bx=/book|page|leaf|lib/.test(it.slot||'')&&!!readBlock(it)}catch(e){}if(t===0||t===kd)cells.push(bslot('i:'+it.id,ic,col,lab,null,0,bx))}
   for(const[m,n]of Object.entries(P.mats)){if(!(n>0))continue;const kd=CONSUME[m]||m==='비도'?2:3;if(t===0||t===kd)cells.push(bslot('m:'+m,MAT_ICO[m]||'재료',CONSUME[m]?'#c96a5a':'#8a7a5a',m,n))}
   const pad=Math.max(24,Math.ceil(cells.length/6)*6);while(cells.length<pad)cells.push('<span class="bslot empty"></span>');
-  return `<div class="beqs">${eq}</div>${beltPick()}
+  return `<div class="bwrap"><div class="beqs">${eq}</div>${beltPick()}
     <div class="btabs">${BAG_TABS.map((n,i)=>`<button type="button" class="btab${i===t?' on':''}" data-act="btab:${i}">${n}</button>`).join('')}</div>
-    <div class="bgrid">${cells.join('')}</div>${det||'<p class="note bhint">칸을 누르면 이름·설명과 장착·읽기 단추가 나온다.</p>'}${sell?'<p class="note">상인 앞이라 팔 수 있다.</p>':''}`}
+    <div class="bgrid">${cells.join('')}</div>${det?`<div class="bpop" id="bpop" role="dialog">${det}</div>`:''}</div>${det?'':'<p class="note bhint">칸을 누르면 이름·설명과 장착·읽기 단추가 나온다.</p>'}${sell?'<p class="note">상인 앞이라 팔 수 있다.</p>':''}`}
+
+
+let BAGFROM='grid';
+document.addEventListener('pointerdown',e=>{const t=/** @type {any} */(e.target);if(!t||!t.closest)return;const c=t.closest('#wbody .bslot');if(c)BAGFROM=c.closest('.beqs')?'eq':'grid'},true);
+document.addEventListener('click',e=>{if(panel!=='bag'||!BAGSEL)return;const t=/** @type {any} */(e.target);if(!t||!t.closest||!t.closest('#wbody'))return;
+  if(t.closest('#bpop,.bslot,.btab,button,a,input,select'))return;BAGSEL=null;renderOpen()});
+function bagPopPlace(){const pop=$('bpop'),w=pop&&pop.parentElement;if(!pop||!w)return;const key=BAGSEL;
+  const cs=[...w.querySelectorAll(`.bslot.sel`)];const cell=cs.find(c=>!!c.closest('.beqs')===(BAGFROM==='eq'))||cs[0];if(!cell)return;
+  const wr=w.getBoundingClientRect(),cr=cell.getBoundingClientRect(),ph=pop.offsetHeight,wb=$('wbody'),vr=wb.getBoundingClientRect();
+  const below=cr.bottom-wr.top+8,above=cr.top-wr.top-8-ph,roomBelow=vr.bottom-cr.bottom,roomAbove=cr.top-vr.top;
+  const up=ph+12>roomBelow&&roomAbove>roomBelow&&above>=0;pop.style.top=(up?above:below)+'px';pop.classList.toggle('up',up);
+  pop.style.setProperty('--ax',Math.round(cr.left+cr.width/2-wr.left)+'px');
+  const pr=pop.getBoundingClientRect();if(pr.bottom>vr.bottom||pr.top<vr.top)pop.scrollIntoView({block:'nearest'})}
+hook('panelDrawn',p=>{if(p==='bag'&&TOUCH)bagPopPlace()});
 function pAlly(){
   const pets=allies.filter(a=>a.kind==='pet').map(a=>`<div class="it"><div><b>${esc(a.name)}</b> <small class="dim">${a.k} · ${a.age}/${a.life}살</small><span>생명 ${Math.ceil(a.hp)}/${Math.round(a.maxHp)} · 공격 ${a.atk} · ${a.mode==='wait'?'기다리는 중 (빠르게 회복)':'따라오는 중'}${P.ride===a?' · 타는 중':''}</span></div>
     <div class="ib">${B('pmode:'+allies.indexOf(a),a.mode==='wait'?'따라와':'기다려')}${B('feed:'+allies.indexOf(a),'먹이 · 고기',{d:!(P.mats.고기>0)})}${B('rename:'+allies.indexOf(a),'이름')}${a.d.ride?B('ride','타기/내리기'):''}${B('free:'+allies.indexOf(a),'풀어주기')}</div></div>`).join('')||'<p class="note">길들인 짐승이 없습니다. 짐승을 오른쪽 클릭하거나 선택하고 F를 누르면 활력을 써서 길들인다. 성공률은 내공(갑자)에 달려 있다. 토끼와 양은 길들일 수 없다.</p>';
