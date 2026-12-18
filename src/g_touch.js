@@ -95,7 +95,7 @@ function tfMap(){const a=art(),s=A(a.id),o={};if(!s)return o;const L=a.forms.map
 function tfDraw(){const box=$('tforms');if(!box)return;const a=art(),s=A(a.id),key=a.id+':'+(s?s.f.join(''):'')+':'+(typeof qsCur==='function'?qsCur():'');
   if(key!==TFK){TFK=key;TF=tfMap();box.innerHTML=TF_DIRS.map(d=>{const i=TF[d];if(i==null)return'';let f=a.forms[i];if(typeof bcForm==='function')f=bcForm(a.id,i,f);
     return `<i class="tf tf-${d}" data-i="${i}" style="--ac:rgb(${a.ct})" title="${esc(f.n)} · ${plabel(f)}">${formSvg(f)}</i>`}).join('')}
-  for(const el of box.children){const i=+el.dataset.i;el.classList.toggle('cd',P.fcd[i]>0||P.qi<formQi(a.forms[i]))}}
+  for(const el of /** @type {any} */(box.children)){const i=+el.dataset.i;el.classList.toggle('cd',P.fcd[i]>0||P.qi<formQi(a.forms[i]))}}
 function tfDir(dx,dy){return Math.abs(dy)>=Math.abs(dx)?(dy<0?'u':'d'):(dx<0?'l':'r')}
 {const b=$('t_atk');let sx=null,sy=null,used=false;b.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;used=false;try{b.setPointerCapture(e.pointerId)}catch(_){}});
   b.addEventListener('pointermove',e=>{if(sx==null||used||!playing||paused)return;const dx=e.clientX-sx,dy=e.clientY-sy,S=FT.pick.swipe;if(Math.hypot(dx,dy)<S)return;used=true;
