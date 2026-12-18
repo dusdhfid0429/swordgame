@@ -10,10 +10,19 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   await p.evaluate(()=>{P.mats.금창약=3;closePanels();WTAB.arts=0;ARTSEL=null;openPanel('arts')});await p.waitForTimeout(150);
   const r1=await p.evaluate(()=>{const rows=[...document.querySelectorAll('#wbody .arow')];return{n:rows.length,ico:rows.filter(r=>r.querySelector('.ico svg')).length}});
   ok(`무공 줄 ${r1.n}개 모두 아이콘 (${r1.ico})`,r1.n>0&&r1.ico===r1.n);
-  await p.evaluate(()=>{closePanels();openPanel('bag')});await p.waitForTimeout(150);
-  const r2=await p.evaluate(()=>({eq:document.querySelectorAll('#wbody button.eq .ico svg').length,mat:document.querySelectorAll('#wbody .mat .ico svg').length,
-    wrap:[...document.querySelectorAll('#wbody .mat>span')].some(s=>s.getBoundingClientRect().height>34)}));
-  ok(`행낭: 장비 칸 아이콘 ${r2.eq}, 재료 아이콘 ${r2.mat}, 재료 이름 줄바꿈 ${r2.wrap}`,r2.eq>=4&&r2.mat>=1&&!r2.wrap);
+  // v322 행낭은 칸(슬롯) 격자: 장비 4칸·행낭 칸·재료 칸 모두 아이콘, 칸을 누르면 아래에 이름·단추, 탭으로 나눔, 가로 넘침 없음
+  await p.evaluate(()=>{P.eq.weapon=mkWeapon('검',1,0);recalc();closePanels();openPanel('bag')});await p.waitForTimeout(150);
+  const r2=await p.evaluate(()=>{const w=$('wbody');return{eq:w.querySelectorAll('.beqs .ico svg').length,cells:w.querySelectorAll('.bgrid .bslot').length,ico:w.querySelectorAll('.bgrid button.bslot .ico svg').length,
+    E:w.querySelectorAll('.bgrid .be').length,cnt:[...w.querySelectorAll('.bgrid .bn')].map(b=>b.textContent),wide:w.scrollWidth>w.clientWidth+1}});
+  ok(`행낭 칸 ${r2.cells}개(아이콘 ${r2.ico}), 장비칸 아이콘 ${r2.eq}, 착용 E ${r2.E}, 개수 ${r2.cnt}, 가로 넘침 ${r2.wide}`,r2.eq>=4&&r2.cells>=24&&r2.ico>=2&&r2.E>=1&&r2.cnt.includes('3')&&!r2.wide);
+  await p.locator('.bgrid button.bslot:not(:has(.be))').first().tap();await p.waitForTimeout(150);
+  const r2b=await p.evaluate(()=>({sel:BAGSEL,det:!!document.querySelector('#wbody .bdet'),btn:[...document.querySelectorAll('#wbody .bdet button')].map(b=>b.textContent)}));
+  ok(`칸 누르면 정보·단추 ${r2b.sel} ${JSON.stringify(r2b.btn)}`,r2b.det&&r2b.btn.length>0);
+  // 누른 물건 정보 줄이 길어도 창이 옆으로 넓어지지 않는다 (v321 한 줄 자르기 nowrap이 창 칸을 넓혔다)
+  const r2w=await p.evaluate(()=>{const o=[];for(const it of P.bag){BAGSEL='i:'+it.id;renderOpen();const w=$('wbody');if(w.scrollWidth>w.clientWidth+1)o.push(it.name)}BAGSEL=null;renderOpen();return o});
+  ok(`물건을 눌러도 가로 넘침 없음 ${JSON.stringify(r2w)}`,r2w.length===0);
+  const r2c=await p.evaluate(()=>{act('btab:2');const a=document.querySelectorAll('#wbody .bgrid button.bslot').length;act('btab:1');const b=[...document.querySelectorAll('#wbody .bgrid button.bslot')].every(x=>!x.dataset.act.startsWith('bgs:m:'));act('btab:0');return{a,b}});
+  ok(`탭: 소모품 ${r2c.a}칸, 장비 탭엔 재료 없음 ${r2c.b}`,r2c.a>=1&&r2c.b);
   await p.evaluate(()=>{closePanels();openTrain()});await p.waitForTimeout(150);
   const r3=await p.evaluate(()=>document.querySelectorAll('.trow .ico svg').length);
   ok(`수련 줄 아이콘 ${r3}`,r3>=4);
