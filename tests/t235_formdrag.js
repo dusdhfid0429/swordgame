@@ -19,4 +19,14 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   // 모양 아이콘은 초식 판정 모양마다 있다
   const r3=await p.evaluate(()=>{const miss=new Set();for(const a of Object.values(ARTS))for(const f of a.forms||[]){const k=formIcoKey(f);if(!FORM_ICO[k])miss.add(f.p)}return[...miss]});
   ok(`모든 초식 모양에 아이콘 (빠짐 ${r3})`,r3.length===0);
+  // v326 (동훈님 "이 ui들이 서로 겹치잖아"): 초식 아이콘은 공격 단추 테두리에만 걸치고 경공·보법·필살·아래 줄 단추와는 띄운다
+  for(const [w,h] of [[390,844],[360,740]]){await p.setViewportSize({width:w,height:h});await p.waitForTimeout(250);
+    const r4=await p.evaluate(()=>{for(const id of ['t_spec','t_ctx']){const e=$(id);if(e){e.hidden=false;e.style.display='grid'}}
+      const els=[...document.querySelectorAll('#tbtns .tb,#tforms .tf,#tquick .tq,#tslots .ts')].filter(e=>{const r=e.getBoundingClientRect();return getComputedStyle(e).display!=='none'&&r.width>0&&!e.closest('[hidden]')});
+      const R=els.map(e=>({id:e.id||e.className,r:e.getBoundingClientRect(),c:getComputedStyle(e).borderRadius.includes('50%')})),o=[];
+      for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const a=R[i],c=R[j];if((a.id==='t_atk'&&/tf/.test(c.id))||(c.id==='t_atk'&&/tf/.test(a.id)))continue;
+        let g;if(a.c&&c.c)g=Math.hypot(a.r.x+a.r.width/2-c.r.x-c.r.width/2,a.r.y+a.r.height/2-c.r.y-c.r.height/2)-a.r.width/2-c.r.width/2;
+        else g=Math.max(a.r.left-c.r.right,c.r.left-a.r.right,a.r.top-c.r.bottom,c.r.top-a.r.bottom);if(g<2)o.push(a.id+'×'+c.id+' '+Math.round(g))}
+      const vw=innerWidth;const off=[...document.querySelectorAll('#tforms .tf')].filter(e=>e.getBoundingClientRect().right>vw-2).length;return{o,off}});
+    ok(`${w}×${h} 단추끼리 안 겹침 ${JSON.stringify(r4)}`,r4.o.length===0&&r4.off===0)}
   if(errs.length){console.log('ERRORS');console.log(errs.join('\n'))}await b.close()})();
