@@ -232,6 +232,9 @@ span.bslot.empty{cursor:default;opacity:.5}span.bslot.empty>.ico{opacity:.45;fil
 .bdet{margin:0}.bdet.it,.bdet>.it{border:1px solid #c9a24a88}.bmh{margin:0;font-family:var(--display);font-weight:400}
 .ico.sm{flex-basis:26px;width:26px;height:26px;padding:4px;border-radius:6px;margin-right:6px}
 .it.iti{display:flex;align-items:center;gap:10px}.it.iti>div:not(.ib){flex:1;min-width:0}
+.it.iti:has(>#chask,>.card){flex-wrap:wrap}.it.iti:has(>#chask,>.card)>div:not(.ib):not(.card){flex:1 1 0}.it.iti>.card{flex:1 1 100%}   
+.bdet .it.iti,.bdet.it.iti{flex-wrap:wrap}.bdet .it.iti>div:not(.ib):not(.card),.bdet.it.iti>div:not(.ib):not(.card){flex:1 1 0}.bdet .it.iti>.ib,.bdet.it.iti>.ib{flex:1 1 100%;display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px}   /* v324: 누른 물건 정보는 글을 넓게, 단추는 그 아래 줄 */
+/* v324: 참오·바꾸기 같은 확인 칸은 물건 줄 아래 한 줄을 다 쓴다 (글이 세로로 찌그러졌다) */
 .trow:has(>.ico){grid-template-columns:auto minmax(0,1fr) auto}.trow>.ico{flex:0 0 36px;width:36px;height:36px}
 button.eq>.ico.sm{float:left;margin:2px 8px 0 0}
 .arow .anm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.arow .anm b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.arow .anm small{color:var(--dim,#a99a7c);font-size:12px}
