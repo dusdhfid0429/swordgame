@@ -34,7 +34,8 @@ const shot=n=>__dirname+'/shots/'+n+'.png';
   if(ctx!=='대화')console.log('(대화 버튼 실패 때 상태: '+JSON.stringify(await p.evaluate(()=>{const n=NPCS.find(n=>!n.board),t=nearestThing();return{P:[P.x,P.y],n:[n.x,n.y],t:t&&Object.keys(t),perch:!!P.perch,joy:joy.on,paused,panel,reg:REG,trav:P.traveling}}))+')');
   ok(`v329 공격 단추가 '대화'로 바뀜 near ${npc} (${ctx}), 상황 단추 숨음`,ctx==='대화');
   await p.tap('#t_atk');await p.waitForTimeout(200);
-  ok('대화로 바뀐 공격 단추가 NPC 창을 연다',await p.evaluate(()=>panel==='npc'));
+  {const o=await p.evaluate(()=>({panel,talk:atkTalk,t:P.target&&P.target.hp>0,foe:foeOnMe(),ctx:(ctxPick()||{}).l,paused,lg:[...document.querySelectorAll('#log > *')].slice(-3).map(e=>e.textContent).join(' | ')}));if(o.panel!=='npc')console.log('(대화 단추 실패 때: '+JSON.stringify(o)+')');
+  ok('대화로 바뀐 공격 단추가 NPC 창을 연다',o.panel==='npc')}
   await p.screenshot({path:shot('m_npc')});
   await p.tap('#wx');
   // 공격: 버튼을 누르고 있으면 가까운 상대를 잡아 계속 싸운다.

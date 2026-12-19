@@ -85,7 +85,7 @@ function joyDir(dx,dy){const gx=dx/TW+dy/TH,gy=dy/TH-dx/TW,l=Math.hypot(gx,gy)||
 function touchTarget(){if(P.target&&P.target.hp>0&&dist(P.target,P)<10)return true;let e=nearest(8,P,reachable);if(!e&&forceAtk){const t=nearestThing(6);if(t&&t.npc&&(typeof npcCanOut==='function'?npcCanOut(t.npc):t.npc.hq))e=typeof npcOut==='function'?npcOut(t.npc):masterOut(t.npc)}if(e){P.target=e;P.repath=0;P.path=null;P.medit=false;return true}return false}
 function hold(id,down,upf){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!playing||paused)return;b.classList.add('press');down()});
   const u=()=>{b.classList.remove('press');if(upf)upf()};b.addEventListener('pointerup',u);b.addEventListener('pointercancel',u);b.addEventListener('pointerleave',u)}
-hold('t_atk',()=>{if(atkTalk){const c=ctxNow;if(c)c.fn();return}touchAtk=true;if(!touchTarget())log('가까이 싸울 상대가 없습니다.','info')},()=>{touchAtk=false});
+hold('t_atk',()=>{if(atkTalk){ctxNow=ctxPick();ctxT=performance.now();atkTalkSet(talkOnAtk())}if(atkTalk){ctxNow.fn();return}touchAtk=true;if(!touchTarget())log('가까이 싸울 상대가 없습니다.','info')},()=>{touchAtk=false});
 // v323 초식 방향 끌기 (동훈님 2026-12-18 "사용하는 무공의 초식도 공격버튼 상하좌우에 표시", "터치는 안 되고 방향 드래그로만", "이름보단 동작·효과를 아이콘으로"):
 // 공격 단추 둘레 상·좌·하·우에 익힌 초식 중 높은 것 넷의 모양 아이콘을 보여 주고(누를 수 없음), 공격 단추를 누른 채 그 쪽으로 끌면 그 초식을 쓴다.
 // 그냥 누르면 예전처럼 자동초식. 익힌 초식이 없는 쪽으로 끌면 v223처럼 위=강한 초식, 옆=범위 초식
