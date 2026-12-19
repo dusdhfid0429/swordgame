@@ -28,7 +28,7 @@ const shot=n=>__dirname+'/shots/'+n+'.png';
   // 화면 오른쪽 위로 45도 = 격자 (-0.32, -0.95) 방향
   ok(`joystick moves up-right (dx ${dx.toFixed(2)}, dy ${dy.toFixed(2)}) and stops`,dy<-1&&Math.abs(dx/dy-1/3)<.15&&!after.joy);
   // 상황 버튼: 사람 곁에서는 '대화'
-  const npc=await p.evaluate(()=>{for(const m of mobs)m.hp=0;mobs=[];P.target=null;const n=NPCS.find(n=>!n.board);P.x=n.x+.8;P.y=n.y+.3;P.path=null;return n.n});
+  const npc=await p.evaluate(()=>{tcCalm=()=>false;tcClose();if(panel)closePanels();for(const m of mobs)m.hp=0;mobs=[];P.target=null;const n=NPCS.find(n=>!n.board);P.x=n.x+.8;P.y=n.y+.3;P.path=null;return n.n});
   await p.waitForFunction(()=>atkTalk&&$('t_ctx').hidden,null,{timeout:1500}).catch(()=>{});
   const ctx=await p.evaluate(()=>atkTalk&&$('t_ctx').hidden&&qc($('t_atk'),'span').textContent.trim());
   if(ctx!=='대화')console.log('(대화 버튼 실패 때 상태: '+JSON.stringify(await p.evaluate(()=>{const n=NPCS.find(n=>!n.board),t=nearestThing();return{P:[P.x,P.y],n:[n.x,n.y],t:t&&Object.keys(t),perch:!!P.perch,joy:joy.on,paused,panel,reg:REG,trav:P.traveling}}))+')');
