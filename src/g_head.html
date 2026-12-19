@@ -253,14 +253,25 @@ button.eq>.ico.sm{float:left;margin:2px 8px 0 0}
 .chip{display:inline-block;margin:0 4px 3px 0;padding:1px 7px;border:1px solid #5a4a2c;border-radius:10px;background:#1c160ecc;font-size:11.5px;line-height:1.5;color:var(--paper);white-space:nowrap}.chip.good{border-color:#4f7a3c;color:#bfe3a5}.chip.bad{border-color:#7a3c3c;color:#e8b0a5}
 details.brief{margin:4px 0 0;font-size:12px;color:var(--paper-dim)}details.brief>summary{list-style:none;cursor:pointer;display:flex;align-items:flex-start;gap:6px}details.brief>summary::-webkit-details-marker{display:none}details.brief .bsum{flex:1;min-width:0}details.brief .bmore{flex:none;font-style:normal;font-size:11px;color:#c9a24a;padding-top:2px}details.brief .bmore::after{content:' ▾'}details.brief[open] .bmore{font-size:0}details.brief[open] .bmore::after{content:'접기 ▴';font-size:11px}
 details.brief .bbody{margin-top:4px;padding:6px 8px;border-left:2px solid #5a4a2c;background:#0e0b07aa}details.brief .bbody .note{margin:0 0 3px}.blist{margin:0;padding:0;list-style:none}.blist li{margin:0 0 3px;line-height:1.45}
-.whelp{display:none}.touch .whelp{display:inline-flex;margin-left:auto;font-size:12px;min-height:32px;padding:4px 10px;opacity:.75}.touch .whelp[aria-pressed="true"]{opacity:1;border-color:#c9a24a;color:#f0d68a}
-.touch #wbody p.note.bh{display:none}
-.touch #wbody .list.lgx{display:none}.touch #wbody h4.lgh{cursor:pointer;padding:8px 10px;border:1px solid #4a3c27;background:#0a0806e6;display:flex;align-items:center;gap:6px}.touch #wbody h4.lgh::after{content:'▾';margin-left:auto;color:#c9a24a;font-size:12px}.touch #wbody h4.lgh.open::after{content:'▴'}
-.touch #wbody .card.cf:not(.open) .cfx{display:none}
-.touch #wbody .card.cf:not(.open) .cf1{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
-.touch #wbody .cfbtn{display:inline;margin:0 0 0 8px;vertical-align:middle;background:none;border:0;color:#c9a24a;font:11px var(--body);padding:2px 0;cursor:pointer;min-height:0}.touch #wbody .cfbtn::after{content:'자세히 ▾'}.touch #wbody .card.cf.open .cfbtn::after{content:'접기 ▴'}.touch #wbody p>.cfbtn,.touch #wbody .card>.cfbtn{display:block;margin:0 0 0 auto}
+.whelp{display:none}.touch .whelp{display:inline-flex;margin-left:auto;font-size:12px;min-height:32px;padding:4px 10px}.touch .whelp[hidden]{display:none}
+/* v328 간소화: 창 안에서 글이 펼쳐지지 않는다. 긴 글은 설명 팝업(#ipop) 한 단계 안으로 (g_brief.js) */
+.touch #wbody p.note.bh,.touch #wbody .list.lgx,.touch #wbody .card.cf .cfx{display:none}
+.touch #wbody .card.cf .cf1{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
+.touch #wbody h4.lgh{cursor:pointer;padding:10px 12px;border:1px solid #4a3c27;border-radius:8px;background:#0a0806e6;display:flex;align-items:center;gap:6px;margin:0}.touch #wbody h4.lgh::after{content:'›';margin-left:auto;color:#c9a24a;font-size:18px;line-height:1}
+.touch .cfbtn,.touch .ipi{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;background:none;border:0;color:#c9a24a;font:12px var(--body);cursor:pointer;min-height:28px;padding:0 4px;margin:0 0 0 6px}.touch .cfbtn::after{content:'자세히 ›'}.touch .ipi{font-size:15px;min-width:28px;opacity:.85}
+.touch #wbody p>.cfbtn,.touch #wbody .card>.cfbtn{display:flex;margin:0 0 0 auto}
+.iprow{display:flex;align-items:center;gap:8px;width:100%;margin:4px 0 0;padding:8px 10px;min-height:40px;border:1px solid #3d3122;border-radius:8px;background:#0e0b07cc;color:var(--paper-dim);font:12.5px var(--body);text-align:left;cursor:pointer}.iprow .ips{flex:1;min-width:0}.iprow .ipgo{flex:none;font-style:normal;color:#c9a24a;font-size:18px;line-height:1}.iprow .chip{margin-bottom:0}
 .touch #wbody{grid-template-columns:minmax(0,1fr)}.touch #wbody>*{min-width:0}   /* v322: 한 줄로 자른 글(nowrap)이 창 칸을 넓혀 옆으로 밀리던 것 (v321 뒤 '행낭 가로가 넓어') */
-.touch #wbody .it.it1:not(.open)>div>span:not(.chip){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.touch #wbody .it.it1>div{min-width:0}
+.touch #wbody .it.it1>div>span:not(.chip){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.touch #wbody .it.it1>div{min-width:0}.touch #wbody .it.it1{cursor:pointer}
+/* 창이 떠 있으면 위쪽 시스템 알림(소문 등)이 창을 덮지 않게 감춘다. 기록 창에는 남는다 */
+.touch.won .sysmsg{visibility:hidden;pointer-events:none}
+#ipop{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px}#ipop[hidden]{display:none}
+#ipop .ipbg{position:absolute;inset:0;background:#000a}
+#ipop .ipcard{position:relative;width:100%;max-width:520px;max-height:78%;display:flex;flex-direction:column;background:#17120c;border:1px solid #c9a24a;border-radius:12px;box-shadow:0 10px 30px #000e;animation:ipIn .14s ease-out}
+#ipop .iphead{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #3d3122}#ipop .iphead b{flex:1;color:#f0d68a;font:600 15px var(--title,var(--body))}#ipop #ipx{min-height:34px;padding:4px 12px}
+#ipop #ipbody{overflow:auto;padding:10px 12px 14px;display:grid;gap:8px;font-size:13px;line-height:1.55}#ipop #ipbody p{margin:0}#ipop #ipbody .note{color:var(--paper)}#ipop #ipbody .it span{white-space:normal}
+@keyframes ipIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#ipop .ipcard{animation:none}}
 p.note.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;cursor:pointer;border-left:2px solid #5a4a2c;padding-left:6px}p.note.clamp.open{display:block;-webkit-line-clamp:unset}
 .todo{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:8px 10px;border:1px solid #c9a24a;border-radius:8px;background:linear-gradient(90deg,#3a2a0ccc,#1a130acc);font-size:14px;line-height:1.35}.todo>b{color:#ffd36a}.todo>span{flex:1}.todo .btn{flex:none}
 /* v224 대결 전 한마디 · 마당 사건 · 은원 장부 (g_scene.js) */

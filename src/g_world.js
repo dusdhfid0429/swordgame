@@ -71,7 +71,7 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const frac=v=>v-Math.floor(v);
 
 // v195: 개봉 바닥 픽셀 계산만 떼어 낸 순수 함수 (g_faction.js 일꾼에서도 같은 코드로 돈다)
-function gaePix(o){const{gw,gh}=o,k=o.k||1,d=new Uint8ClampedArray(gw*gh*4);   // k<1: 미리보기용으로 줄여 굽는다
+function gaePix(o){const{gw,gh}=o,k=o.k||1,d=pixBuf(gw*gh*4);   // k<1: 미리보기용으로 줄여 굽는다
   for(let qy=0;qy<gh;qy++)for(let qx=0;qx<gw;qx++){const px=k===1?qx:qx/k,py=k===1?qy:qy/k;
     const a=(px-NH*TW/2)/(TW/2),b=py/(TH/2),gx=(a+b)/2,gy=(b-a)/2;
     if(gx<0||gy<0||gx>=N||gy>=NH)continue;
@@ -119,7 +119,7 @@ function bakeGaebong(){
   const gw=(N+NH)*TW/2,gh=(N+NH)*TH/2,c=document.createElement('canvas');c.width=gw;c.height=gh;c.sm={k:1,X0:-NH*TW/2,Y0:0,x0:0,y0:0,C:N,CH:NH};
   const g=c.getContext('2d');
   const o={gw,gh,k:1,N,NH,RIV,G:bakeTiles()},fin=(d,b=g)=>{b.putImageData(pixImg(d,gw,gh,b),0,0);gaeDeco(b,o)};if(pixLater('gae',o,c,fin,decoJob('gae')))return c;
-  fin(gaePix(o));return c}
+  {const d=gaePix(o);fin(d);pixGive(d)}return c}
 // 개봉 바닥 위 풀잎·꽃·자갈·비무대 (픽셀을 다 구운 뒤)
 function gaeDeco(g,o){const{gw,N,NH}=o,tileG=pixTile(o);   // 칸은 구울 때 넘긴 o.G로 본다
   const r=rng(77),sp=(gx,gy)=>[(gx-gy)*TW/2+gw/2,(gx+gy)*TH/2];

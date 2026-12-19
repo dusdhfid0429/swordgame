@@ -26,7 +26,7 @@ function wpPlace(){const wb=$('wbody');if(!TOUCH||!WSEL||!wb||$('win').hidden)re
   if(!html){WSEL=null;return}
   const a=as[WSRC]||as[0];a.classList.add('sel','wpsel');
   const pop=document.createElement('div');pop.className='wpop';pop.id='wpop';pop.setAttribute('role','dialog');
-  pop.innerHTML=typeof josa==='function'?josa(html):html;wb.appendChild(pop);
+  pop.innerHTML=typeof josa==='function'?josa(html):html;wb.appendChild(pop);if(typeof ipConv==='function')ipConv(pop);   // v328 말풍선 안 접는 칸도 팝업 줄로
   const wr=wb.getBoundingClientRect(),ar=a.getBoundingClientRect(),ph=pop.offsetHeight,st=wb.scrollTop;
   const roomBelow=wr.bottom-ar.bottom,roomAbove=ar.top-wr.top,above=ar.top-wr.top+st-8-ph;
   const up=ph+12>roomBelow&&roomAbove>roomBelow&&above>=0;

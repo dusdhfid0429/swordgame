@@ -203,7 +203,7 @@ const HQ_GRASS=GD.HQ_GRASS;
 // x0,y0,C,CH: 큰 지역은 C×CH칸 조각만 굽는다(아래 chunkGround). 조각 그림의 왼쪽 위 = 그 칸 묶음 마름모를 감싸는 네모. 맵 전체면 N×NH
 // v195: 바닥 한 장의 픽셀 계산만 떼어 낸 순수 함수 (일꾼 Worker에서도 같은 코드로 돈다). 결과는 bakeHQ가 동기로 굽던 것과 같다
 function bakePix(o){
-  const{gw,gh,k,X0,Y0,x0,y0,C,CH,N,NH,th,gc,stair,MI,TW,TH}=o,GT=o.G,TR=o.tw,d=new Uint8ClampedArray(gw*gh*4),
+  const{gw,gh,k,X0,Y0,x0,y0,C,CH,N,NH,th,gc,stair,MI,TW,TH}=o,GT=o.G,TR=o.tw,d=pixBuf(gw*gh*4),
     tg=(x,y)=>{x=Math.max(0,Math.min(N-1,Math.floor(x)));y=Math.max(0,Math.min(NH-1,Math.floor(y)));return GT[y*N+x]};
   for(let qy=0;qy<gh;qy++)for(let qx=0;qx<gw;qx++){
     const px=qx/k+X0,py=qy/k+Y0,a=px/(TW/2),b=py/(TH/2),gx=(a+b)/2,gy=(b-a)/2;
@@ -247,7 +247,7 @@ function bakeHQ(th,k=Math.min(1,40/Math.max(N,NH)),x0=0,y0=0,C=N,CH=C===N&&!x0&&
     fin=(d,b=g)=>{b.putImageData(pixImg(d,gw,gh,b),0,0);bakeDeco(b,o,TR)};   // b: 일꾼 뒤에는 나눠 긋는 붓 (g_hitch.js)
   // 놀이 중에 바닥(맵 한 장이든 큰 지역 조각이든)을 구울 때는 일꾼에게 맡긴다 (지역 이동 때 0.4~1초 멈춤 없앰, pixLater)
   if(pixLater('hq',o,c,fin,decoJob('bake',TR)))return c;
-  fin(bakePix(o));return c}
+  {const d=bakePix(o);fin(d);pixGive(d)}return c}
 // 바닥 위 풀잎·자갈 (픽셀을 다 구운 뒤에 그린다)
 function bakeDeco(g,o,TR){const{th,k,X0,Y0,x0,y0,C,CH,N,NH}=o,tileG=pixTile(o);   // 칸은 구울 때 넘긴 o.G로 본다 (다 굽기 전에 지역을 떠나도 맞게)
   const r=rng(57+th.length+x0*131+y0*7919),sp=(gx,gy)=>[((gx-gy)*TW/2-X0)*k,((gx+gy)*TH/2-Y0)*k],A=C*CH/1600,rx=()=>Math.min(N-1,x0+r()*C),ry=()=>Math.min(NH-1,y0+r()*CH);g.lineCap='round';
@@ -268,20 +268,25 @@ function bakeTiles(){const G=new Uint8Array(N*NH);for(let y=0;y<NH;y++){const r=
 const PIXF=()=>({hq:bakePix,gae:gaePix,sea:seaPix});   // sea: 계절 바닥 겹 (g_season.js, 2026-12-01)
 // 일꾼: 픽셀 함수와 잡음 함수를 글로 옮겨 Blob으로 띄운다. tileG·N·NH·RIV는 일감마다 o에서 채운다. 못 띄우면(CSP 등) null → 동기로 굽는다
 let BAKE_W,BAKE_N=0;const BAKE_JOB=new Map;
+// v328 결전장 메모리: 바닥 픽셀 배열(맵 한 장 약 13MB)은 붙인 뒤 가비지 수집을 기다리며 쌓였다(지역 이동마다 하나씩, 결전장에서 400MB 넘김).
+// 다 쓴 배열은 일꾼에게 돌려보내(옮기기라 이쪽에서는 바로 비워진다) 일꾼이 다음 굽기에 다시 쓴다. 일꾼은 하나만 쥔다
+const pixBuf=n=>new Uint8ClampedArray(n);
+function pixGive(d){try{const w=bakeWorker();if(w&&d&&d.buffer&&d.buffer.byteLength>1e6)w.postMessage({give:d.buffer},[d.buffer])}catch(e){}}
 function bakeWorker(){if(BAKE_W!==undefined)return BAKE_W;BAKE_W=null;
   try{if(typeof Worker==='undefined'||typeof Blob==='undefined')return null;const F=PIXF();
     const src=`${hash}\n${vn}\nconst fbm=${fbm},frac=${frac},clamp=${clamp},TW=${TW},TH=${TH},MID=${MID};let N,NH,RIV,GT;
 const tileG=(x,y)=>{x=Math.max(0,Math.min(N-1,Math.floor(x)));y=Math.max(0,Math.min(NH-1,Math.floor(y)));return GT[y*N+x]};
 ${Object.values(F).join('\n')}\nconst PIX={${Object.entries(F).map(([k,f])=>k+':'+f.name).join(',')}};
 ${decoWSrc()}
-onmessage=e=>{const m=e.data,o=m.o;N=o.N;NH=o.NH;RIV=o.RIV;GT=o.G;const d=PIX[m.f](o);
+let POOL=null;const pixBuf=n=>{if(POOL&&POOL.byteLength===n){const a=new Uint8ClampedArray(POOL);POOL=null;a.fill(0);return a}return new Uint8ClampedArray(n)};
+onmessage=e=>{const m=e.data;if(m.give){POOL=m.give;return}const o=m.o;N=o.N;NH=o.NH;RIV=o.RIV;GT=o.G;const d=PIX[m.f](o);
   let ops=null;if(m.deco)try{ops=decoOps(o,m.deco)}catch(err){ops=null}postMessage({id:m.id,d,ops},ops?[d.buffer,ops.code.buffer,ops.num.buffer]:[d.buffer])}`,
       w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
     w.onmessage=e=>{const j=BAKE_JOB.get(e.data.id);if(!j)return;BAKE_JOB.delete(e.data.id);bakeIdle();if(j.cb)j.cb(e.data.d);else pixDone(j,e.data.d,e.data.ops)};
     w.onerror=()=>{BAKE_W=null;const F=PIXF();for(const[id,j]of BAKE_JOB){BAKE_JOB.delete(id);if(j.cb)j.cb(F[j.f](j.o));else pixDone(j,F[j.f](j.o))}};   // 일꾼이 죽으면 남은 일을 여기서 마저 굽는다
     BAKE_W=w}catch(e){BAKE_W=null}return BAKE_W}
 // 다 구운 픽셀을 붙인다. 높낮이 맵은 g_elev가 미리보기로 만든 그림(src가 이 바닥)을 지금 지역이면 다시 짓고, 아니면 버려 다음에 새로 굽게 한다
-function pixDone(j,d,ops){if(ops)pixSlicedOps(j.c,d,j.o.gw,j.o.gh,ops,()=>pixDone2(j));else pixSliced(j.c,d,j.fin,()=>pixDone2(j))}   // 2026-12-01: 다 구운 픽셀과 풀포기를 프레임마다 나눠 붙인다 (g_hitch.js)
+function pixDone(j,d,ops){const end=()=>{pixGive(d);pixDone2(j)};if(ops)pixSlicedOps(j.c,d,j.o.gw,j.o.gh,ops,end);else pixSliced(j.c,d,j.fin,end)}   // 2026-12-01: 다 구운 픽셀과 풀포기를 프레임마다 나눠 붙인다 (g_hitch.js)
 // 이미지 데이터: 일꾼이 넘긴 배열을 베끼지 않고 그대로 감싼다
 function pixImg(d,gw,gh,g){if(d instanceof Uint8ClampedArray&&d.length===gw*gh*4)return new ImageData(/** @type {any} */(d),gw,gh);const img=g.createImageData(gw,gh);img.data.set(d);return img}
 function pixDone2(j){j.c.baking=0;BAKE_LIVE.delete(j.c);

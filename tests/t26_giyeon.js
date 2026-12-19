@@ -36,7 +36,7 @@ const shot=n=>__dirname+'/shots/'+n+'.png';
   ok(`한 생에 2가지까지: ${JSON.stringify(mx)}`,mx.two===2&&mx.third===null&&/2가지까지/.test(mx.block));
   // 무공 창
   await p.evaluate(()=>openPanel('arts'));await p.waitForTimeout(300);
-  const t=await p.evaluate(()=>$('wbody').textContent);
+  const t=await p.evaluate(()=>$('wbody').textContent+(typeof IP!=='undefined'&&IP['d:gy']?IP['d:gy'].h:''));   // v328: 터치는 기연 설명이 팝업 안
   ok('무공 창에 기연·천고 표시와 기연 무공 2/6',t.includes('기연 · 천고')&&t.includes('기연 무공 2/6')&&t.includes('???'));
   await p.screenshot({path:shot('giyeon_arts')});
   // 저장
