@@ -91,7 +91,7 @@ function joyDir(dx,dy){const gx=dx/TW+dy/TH,gy=dy/TH-dx/TW,l=Math.hypot(gx,gy)||
 function touchTarget(){if(P.target&&P.target.hp>0&&dist(P.target,P)<10)return true;let e=nearest(8,P,reachable);if(!e&&forceAtk){const t=nearestThing(6);if(t&&t.npc&&(typeof npcCanOut==='function'?npcCanOut(t.npc):t.npc.hq))e=typeof npcOut==='function'?npcOut(t.npc):masterOut(t.npc)}if(e){P.target=e;P.repath=0;P.path=null;P.medit=false;return true}return false}
 function hold(id,down,upf){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!playing||paused)return;b.classList.add('press');down()});
   const u=()=>{b.classList.remove('press');if(upf)upf()};b.addEventListener('pointerup',u);b.addEventListener('pointercancel',u);b.addEventListener('pointerleave',u)}
-hold('t_atk',()=>{if(atkTalk){ctxNow=ctxPick();ctxT=performance.now();atkTalkSet(talkOnAtk())}if(atkTalk){ctxNow.fn();return}touchAtk=true;if(!touchTarget())log('가까이 싸울 상대가 없습니다.','info')},()=>{touchAtk=false});
+hold('t_atk',()=>{if(atkTalk){ctxNow=ctxPick();ctxT=performance.now();atkTalkSet(talkOnAtk())}if(atkTalk){eatClick();ctxNow.fn();return}touchAtk=true;if(!touchTarget())log('가까이 싸울 상대가 없습니다.','info')},()=>{touchAtk=false});
 // v323 초식 방향 끌기 (동훈님 2026-12-18 "사용하는 무공의 초식도 공격버튼 상하좌우에 표시", "터치는 안 되고 방향 드래그로만", "이름보단 동작·효과를 아이콘으로"):
 // 공격 단추 둘레 상·좌·하·우에 익힌 초식 중 높은 것 넷의 모양 아이콘을 보여 주고(누를 수 없음), 공격 단추를 누른 채 그 쪽으로 끌면 그 초식을 쓴다.
 // 그냥 누르면 예전처럼 자동초식. 익힌 초식이 없는 쪽으로 끌면 v223처럼 위=강한 초식, 옆=범위 초식
@@ -117,7 +117,7 @@ hold('ts_jh',()=>special('점혈'));hold('ts_dk',()=>special('독공'));
 hold('ts_gc',()=>{if(P.mats.금창약>0)useCon('금창약');else log('금창약이 없습니다. 약방에서 사거나 만드세요.','info')});
 hold('ts_sh',()=>{if(P.mats.소환단>0)useCon('소환단');else log('소환단이 없습니다. 약방에서 사거나 만드세요.','info')});
 hold('ts_bd',()=>special('암기'));
-hold('t_ctx',()=>{const c=ctxPick();if(c)c.fn()});
+hold('t_ctx',()=>{const c=ctxPick();if(c){eatClick();c.fn()}});
 // 빠른 버튼 (사용자 요청 2026-10-13 "질주·탈것 등은 HUD 버튼으로"; v329 동훈님 2026-12-19 "질주는 없어도 돼 제거해" → 질주 단추 없앰): 강제공격, 말 타고 내리기(말이 곁에 있거나 탔을 때만), 운기조식(싸움 중이 아닐 때만)
 hold('t_force',()=>toggleForce());hold('t_ride',()=>rideToggle());hold('t_med',()=>meditate());
 $('tmenu').addEventListener('click',()=>{if(!playing)return;if(typeof trnOpen!=='undefined'&&trnOpen)closeTrain();openPanel('menu')});
@@ -146,6 +146,8 @@ let ctxT=0,ctxNow=null,atkTalk=false;
 // 싸우는 중(잡은 적이 있거나 나를 노리는 적이 가까이)에는 강제가 꺼져 있어도 공격으로 남겨 싸우다 대화가 열리지 않게 한다. 멈추면 자동 공격 모드는 공격 단추가 없으니 예전처럼 상황 단추
 // 나를 노리는 적만 센다 (inCombat은 서로 싸우는 세력 무인도 세어, 곁에서 다른 무리가 싸우면 대화를 못 하게 됐다). tgt가 비어 있으면 주인공을 노린다 (g_aggro.js)
 const foeOnMe=()=>mobs.some(m=>m.hp>0&&m.aggro&&!m.tgt&&!m.d.villager&&!peaceful(m)&&!(m.cvRole&&!m.angry)&&dist(m,P)<7);   // 같은 편 세력·성나지 않은 표국 일행은 빼고
+// 누르는 순간 대화 창이 손가락 밑에 열리므로, 뒤따르는 click이 창 안 단추(행낭 열기 등)를 누르지 않게 한 번 삼킨다 (CI t3: 행낭 창이 열림)
+function eatClick(){const f=e=>{e.stopPropagation();e.preventDefault()};document.addEventListener('click',f,true);setTimeout(()=>document.removeEventListener('click',f,true),450)}
 function talkOnAtk(){return !!(ctxNow&&ctxNow.npc&&!forceAtk&&!atkAuto&&!(P.target&&P.target.hp>0)&&!foeOnMe()&&!G.duel&&!document.body.classList.contains('clash-on'))}
 function atkTalkSet(on){const b=$('t_atk');if(on)txt(qc(b,'.nm'),ctxNow.npc.n||'');if(on===atkTalk)return;atkTalk=on;b.classList.toggle('talk',on);if(b.dataset.lbl==null)txt(qc(b,'span'),on?'대화':'공격');if(!on)txt(qc(b,'.nm'),'');document.body.classList.toggle('atk-talk',on);if(on)touchAtk=false}   // 상황 버튼은 프레임 수가 아니라 실제 시간 0.15초마다 고른다 (느린 기기에서 늦게 뜨던 것)
 function touchHud(){
