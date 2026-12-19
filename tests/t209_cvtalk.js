@@ -21,14 +21,18 @@ const shot=n=>__dirname+'/shots/'+n+'.png';
     // 표사 곁 빈 칸 중, 근처 마을 사람(증인 등)보다 표사가 가장 가까운 자리
     let sp=null,m=null;for(const t of cvTalkers(cv)){for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1]])if(walkAt(t.x+dx,t.y+dy)){P.x=t.x+dx*.9;P.y=t.y+dy*.9;const n=nearestThing();if(n&&n.npc&&n.npc.cvm===t){sp=1;m=t;break}}if(sp)break}
     if(!sp)return{nospot:1};window.CVM=m;P.path=null;P.target=null;return{rest:cv.rest,told:cv.told.has(m)}});
-  await p.waitForTimeout(500);
-  const lbl=await p.evaluate(()=>{const b=document.getElementById('t_atk');return{hidden:!atkTalk,t:b.textContent}});
+  // v329: 나를 노리는 산적이 곁에 있으면 공격 단추는 공격으로 남는다(맞는 동작). 여기서는 대화만 보려고 표국 일행이 아닌 몹을 치운다
+  const clr=()=>p.evaluate(()=>{for(const m of mobs)if(!m.cvRole&&!m.cvRaid&&m!==CVM)m.hp=0;mobs=mobs.filter(m=>m.hp>0);P.target=null});
+  await clr();await p.waitForTimeout(500);
+  const lbl=await p.evaluate(()=>{const b=document.getElementById('t_atk');return{hidden:!atkTalk,t:b.textContent+(atkTalk?'':' '+JSON.stringify({ctx:ctxNow&&ctxNow.l,npc:!!(ctxNow&&ctxNow.npc),tg:!!(P.target&&P.target.hp>0),foe:mobs.filter(m=>m.hp>0&&m.aggro&&!m.tgt&&dist(m,P)<7).map(m=>(m.name||m.k)+(m.cvRole||'')+(m.angry?'!':'')),du:!!G.duel,d:+dist(CVM,P).toFixed(2)}))}});
   ok(`노숙 중(${r.rest}) 표사 곁에서 상황 단추 "${lbl.t}" 보임 ${!lbl.hidden}`,!r.none&&!r.nospot&&!r.moved&&r.rest==='camp'&&!lbl.hidden&&/대화/.test(lbl.t));
 await p.screenshot({path:shot('t209_cvtalk_btn')});
   const pop=await p.evaluate(()=>{const t=panel?panel+':'+($('whead')||{}).textContent:'';if(panel)closePanels();return t});if(pop)console.log('닫은 창',pop);
+  await clr();await p.evaluate(()=>{ctxT=0;touchHud()});
+  const pre=await p.evaluate(()=>JSON.stringify({talk:atkTalk,now:talkOnAtk(),ctx:(ctxPick()||{}).l,tg:P.target&&P.target.hp>0?(P.target.name||P.target.k):0,foe:foeOnMe(),d:+dist(CVM,P).toFixed(2),pz:paused}));
   await p.tap('#t_atk');await p.waitForFunction(()=>panel==='npc',null,{timeout:5000}).catch(()=>{});
-  const d=await p.evaluate(()=>({why:JSON.stringify({rest:CVM.cv.rest,raid:CVM.cv.raiding,hp:CVM.hp,d:+dist(CVM,P).toFixed(2),cvs:CVS.includes(CVM.cv),pnl:panel,ctx:(ctxPick()||{}).l}),open:panel==='npc',html:$('wbody').textContent.slice(0,80),told:CVM.cv.told.has(CVM)}));
-  ok(`단추를 누르면 대화 창 "${d.html}" · 들음 ${d.told}${d.open?'':' '+d.why}`,d.open&&d.html.includes('노숙')&&d.told);
+  const d=await p.evaluate(()=>({why:JSON.stringify({rest:CVM.cv.rest,raid:CVM.cv.raiding,hp:CVM.hp,d:+dist(CVM,P).toFixed(2),cvs:CVS.includes(CVM.cv),pnl:panel,ctx:(ctxPick()||{}).l,tg:P.target&&P.target.hp>0?(P.target.name||P.target.k):0,lg:[...logEl.children].slice(-3).map(e=>e.textContent).join('|')}),open:panel==='npc',html:$('wbody').textContent.slice(0,80),told:CVM.cv.told.has(CVM)}));
+  ok(`단추를 누르면 대화 창 "${d.html}" · 들음 ${d.told}${d.open?'':' '+d.why+' 누르기 전 '+pre}`,d.open&&d.html.includes('노숙')&&d.told);
   await p.screenshot({path:shot('t209_cvtalk_dlg')});
   // 다시 열어도 같은 이야기, 쉬지 않을 땐 단추가 '대화'가 아니다
   const again=await p.evaluate(()=>{const a=$('wbody').textContent;closePanels();ctxPick().fn();const b2=$('wbody').textContent;closePanels();

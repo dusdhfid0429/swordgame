@@ -5687,7 +5687,7 @@ let ctxT=0,ctxNow=null,atkTalk=false;
 
 
 
-const foeOnMe=()=>mobs.some(m=>m.hp>0&&m.aggro&&!m.tgt&&!m.d.villager&&dist(m,P)<7);
+const foeOnMe=()=>mobs.some(m=>m.hp>0&&m.aggro&&!m.tgt&&!m.d.villager&&!peaceful(m)&&!(m.cvRole&&!m.angry)&&dist(m,P)<7);   // 같은 편 세력·성나지 않은 표국 일행은 빼고
 function talkOnAtk(){return !!(ctxNow&&ctxNow.npc&&!forceAtk&&!atkAuto&&!(P.target&&P.target.hp>0)&&!foeOnMe()&&!G.duel&&!document.body.classList.contains('clash-on'))}
 function atkTalkSet(on){const b=$('t_atk');if(on)txt(qc(b,'.nm'),ctxNow.npc.n||'');if(on===atkTalk)return;atkTalk=on;b.classList.toggle('talk',on);if(b.dataset.lbl==null)txt(qc(b,'span'),on?'대화':'공격');if(!on)txt(qc(b,'.nm'),'');document.body.classList.toggle('atk-talk',on);if(on)touchAtk=false}   // 상황 버튼은 프레임 수가 아니라 실제 시간 0.15초마다 고른다 (느린 기기에서 늦게 뜨던 것)
 function touchHud(){

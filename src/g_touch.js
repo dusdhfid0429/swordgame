@@ -138,7 +138,7 @@ let ctxT=0,ctxNow=null,atkTalk=false;
 // 사람 곁이고 강제공격이 꺼져 있으면 공격 단추가 그 사람 이름을 단 '대화' 단추가 되고 상황 단추는 숨는다.
 // 싸우는 중(잡은 적이 있거나 나를 노리는 적이 가까이)에는 강제가 꺼져 있어도 공격으로 남겨 싸우다 대화가 열리지 않게 한다. 멈추면 자동 공격 모드는 공격 단추가 없으니 예전처럼 상황 단추
 // 나를 노리는 적만 센다 (inCombat은 서로 싸우는 세력 무인도 세어, 곁에서 다른 무리가 싸우면 대화를 못 하게 됐다). tgt가 비어 있으면 주인공을 노린다 (g_aggro.js)
-const foeOnMe=()=>mobs.some(m=>m.hp>0&&m.aggro&&!m.tgt&&!m.d.villager&&dist(m,P)<7);
+const foeOnMe=()=>mobs.some(m=>m.hp>0&&m.aggro&&!m.tgt&&!m.d.villager&&!peaceful(m)&&!(m.cvRole&&!m.angry)&&dist(m,P)<7);   // 같은 편 세력·성나지 않은 표국 일행은 빼고
 function talkOnAtk(){return !!(ctxNow&&ctxNow.npc&&!forceAtk&&!atkAuto&&!(P.target&&P.target.hp>0)&&!foeOnMe()&&!G.duel&&!document.body.classList.contains('clash-on'))}
 function atkTalkSet(on){const b=$('t_atk');if(on)txt(qc(b,'.nm'),ctxNow.npc.n||'');if(on===atkTalk)return;atkTalk=on;b.classList.toggle('talk',on);if(b.dataset.lbl==null)txt(qc(b,'span'),on?'대화':'공격');if(!on)txt(qc(b,'.nm'),'');document.body.classList.toggle('atk-talk',on);if(on)touchAtk=false}   // 상황 버튼은 프레임 수가 아니라 실제 시간 0.15초마다 고른다 (느린 기기에서 늦게 뜨던 것)
 function touchHud(){
