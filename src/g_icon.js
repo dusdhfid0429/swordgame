@@ -24,6 +24,17 @@ const ICO_P={
   단:'<circle cx="16" cy="17" r="9" fill="currentColor" fill-opacity=".35"/><path d="M11 13c2-2 5-2 7 0"/>',
   재료:'<path d="M10 9h12l3 17H7Z" fill="currentColor" fill-opacity=".3"/><path d="M12 9c0-3 8-3 8 0M10 6l3 3M22 6l-3 3"/>',
   요대:'<rect x="4" y="13" width="24" height="7" rx="2" fill="currentColor" fill-opacity=".3"/><rect x="13" y="11" width="6" height="11" rx="1"/>'};
+// v330 HUD 단추 그림 (동훈님 2026-12-19 HUD 개편: 단추에 글 대신 그림 + 짧은 이름)
+Object.assign(ICO_P,{
+  필살:'<path d="M16 3c4 5 9 8 9 15a9 9 0 0 1-18 0c0-4 3-7 4-9 0 3 2 5 3 5 0-4-1-7 2-11Z" fill="currentColor" fill-opacity=".4"/>',
+  운기:'<path d="M16 6c3 4 3 9 0 14-3-5-3-10 0-14Z" fill="currentColor" fill-opacity=".35"/><path d="M5 13c6 0 10 3 11 8-6 0-10-3-11-8ZM27 13c-6 0-10 3-11 8 6 0 10-3 11-8Z"/><path d="M6 26h20"/>',
+  대화:'<path d="M5 7h22v13H13l-6 5v-5H5Z" fill="currentColor" fill-opacity=".25"/><path d="M10 12h12M10 16h8"/>',
+  강제:'<path d="M6 6l14 14M26 6 12 20"/><path d="M18 22l4 4M14 22l-4 4M8 18l-3 3M24 18l3 3"/>',
+  점혈:'<circle cx="16" cy="16" r="10" stroke-dasharray="3 3"/><circle cx="16" cy="16" r="3" fill="currentColor"/><path d="M16 3v5M16 24v5M3 16h5M24 16h5"/>',
+  독공:'<path d="M16 4c5 7 8 11 8 15a8 8 0 0 1-16 0c0-4 3-8 8-15Z" fill="currentColor" fill-opacity=".35"/><path d="M12 19h2M18 19h2M13 23c2 1 4 1 6 0"/>',
+  신공:'<circle cx="16" cy="16" r="5" fill="currentColor" fill-opacity=".45"/><path d="M16 3v5M16 24v5M3 16h5M24 16h5M7 7l3 3M22 22l3 3M25 7l-3 3M10 22l-3 3"/>',
+  승마:'<path d="M8 26V17c0-6 4-10 10-11l3-3 1 4 4 4-2 3-4-1-2 4v9" fill="currentColor" fill-opacity=".25"/><path d="M8 20h10"/>',
+  공격:'<path d="M25 4 27.5 4.5 28 7 13 22 10 19Z" fill="currentColor" fill-opacity=".35"/><path d="M8 17l7 7M10 22l-4 4M5 25l2 2"/>'});
 const ICO_ALIAS={guard:'지구력',str:'근력',end:'지구력',agi:'민첩',qi:'진기',neigong:'심법',armor:'의복',acc:'장신구',boots:'신발',belt:'요대'};
 function icoSvg(k){const p=ICO_P[k]||ICO_P[ICO_ALIAS[k]]||ICO_P.재료;
   return `<svg viewBox="0 0 32 32" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`}

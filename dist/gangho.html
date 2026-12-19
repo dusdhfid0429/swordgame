@@ -519,7 +519,7 @@ body{--gut:16px;--gl:calc(var(--gut) + env(safe-area-inset-left,0px));--gr:calc(
 .touch #lcol{width:min(176px,42cqw);gap:4px}.touch #lcol .qtrack{font-size:10px;max-height:80px}.touch #lcol #log{font-size:10px;height:30px;display:flex;flex-direction:column;justify-content:flex-end}
 .touch #lcol .qfold{height:30px;width:24px;font-size:15px}.touch.qfolded #lcol .qfold{height:30px;font-size:11px}
 /* 전투 단추 묶음은 통째로 줄인다 (단추 사이 거리도 같이 준다). 글씨는 줄어든 만큼 키워 읽히게 */
-.touch #tbtns{bottom:62px;transform:scale(.78);transform-origin:100% 100%}
+.touch #tbtns{bottom:66px;transform:scale(.78);transform-origin:100% 100%}
 .touch .tb{font-size:15px}.touch .tb.big{font-size:22px}.touch #t_spec{font-size:14px}.touch #t_ctx{font-size:16px}.touch .tb em{font-size:12px}
 .touch.atkauto #t_ult{font-size:19px}
 .touch #joy{width:94px;height:94px;margin:-47px 0 0 -47px;left:calc(var(--gl) + 54px);top:calc(100% - 92px)}
@@ -528,6 +528,22 @@ body{--gut:16px;--gl:calc(var(--gut) + env(safe-area-inset-left,0px));--gr:calc(
 .touch #tslots,.touch #tquick{bottom:8px;gap:5px}
 .touch .ts{width:min(44px,11cqw);height:38px;padding-bottom:7px;font-size:10px}.touch .ts em{font-size:9px}
 .touch .tq{width:min(40px,10cqw);height:38px;font-size:11px}
+/* ==== v330 HUD 개편 1단계 (동훈님 2026-12-19): 양손 영역 — 왼쪽 아래는 조이스틱, 오른쪽 절반에 전투 단추·운기·소지품 줄. 단추는 그림 + 짧은 이름 ==== */
+.ti{display:block;width:22px;height:22px;pointer-events:none;position:relative;z-index:1}.ti svg{display:block}
+.tb{align-content:center;gap:1px}.tb.big .ti{width:30px;height:30px}
+.touch .tb span{font-size:13px;line-height:1}.touch .tb.big span{font-size:18px}
+#t_med{right:122px;bottom:150px;width:54px;height:54px;border-color:#7fb2ff;color:#dbe9ff;background:radial-gradient(circle at 35% 30%,#26385acc,#0b1220ee)}
+#t_med.on{box-shadow:0 0 0 2px #7fb2ff,0 0 14px #4a8cff99}
+#t_spec{right:52px;bottom:190px;width:52px;height:52px}
+.touch #t_ctx{right:112px;bottom:214px}
+.touch #tvit b{left:var(--gl);transform:none}   /* 활력 숫자는 왼쪽 위: 오른쪽은 소지품 줄 */
+.tb.tsm{width:34px;height:34px;right:-12px;bottom:80px;border-color:#a8865a;z-index:3}.tb.tsm .ti{width:18px;height:18px}
+#t_force.on{border-color:#ff6a5a;color:#fff;background:radial-gradient(circle at 35% 30%,#7a1d16,#2a0806);box-shadow:0 0 0 2px #ff5a4a88,0 0 12px #ff3a2a}
+body.force-on #t_atk:not(.talk){border-color:#ff6a5a;box-shadow:0 0 0 2px #ff5a4a66,0 2px 10px #000a}
+.touch #tslots{left:auto;right:var(--gr);flex-direction:row;justify-content:flex-end;max-width:47cqw;gap:4px}
+.touch .ts{flex:1 1 0;min-width:30px;max-width:44px;width:auto;height:42px;padding:2px 0 0;display:grid;place-items:center;align-content:center;gap:0;border-color:#8a7650;background:#120e0ae6}
+.touch .ts .ti{width:17px;height:17px}.touch .ts span{font-size:9px;line-height:1.1;white-space:nowrap}.touch .ts em{top:1px;bottom:auto;right:2px;font-size:9px;color:#fff}
+#ts_gc .ti{color:#ff8a7a}#ts_sh .ti{color:#8ab8ff}#ts_jh .ti{color:#ffe27a}#ts_dk .ti{color:#9fd38a}
 .touch #tbar #tmenu,.touch .tbi,.touch .tpg{height:46px}
 .touch .tbi{font-size:10px;gap:1px}.touch .tbi i{width:24px;height:24px;font-size:14px}
 @keyframes pageIn{from{opacity:.3;transform:translateY(12px)}to{opacity:1;transform:none}}
@@ -2669,6 +2685,17 @@ const ICO_P={
   단:'<circle cx="16" cy="17" r="9" fill="currentColor" fill-opacity=".35"/><path d="M11 13c2-2 5-2 7 0"/>',
   재료:'<path d="M10 9h12l3 17H7Z" fill="currentColor" fill-opacity=".3"/><path d="M12 9c0-3 8-3 8 0M10 6l3 3M22 6l-3 3"/>',
   요대:'<rect x="4" y="13" width="24" height="7" rx="2" fill="currentColor" fill-opacity=".3"/><rect x="13" y="11" width="6" height="11" rx="1"/>'};
+
+Object.assign(ICO_P,{
+  필살:'<path d="M16 3c4 5 9 8 9 15a9 9 0 0 1-18 0c0-4 3-7 4-9 0 3 2 5 3 5 0-4-1-7 2-11Z" fill="currentColor" fill-opacity=".4"/>',
+  운기:'<path d="M16 6c3 4 3 9 0 14-3-5-3-10 0-14Z" fill="currentColor" fill-opacity=".35"/><path d="M5 13c6 0 10 3 11 8-6 0-10-3-11-8ZM27 13c-6 0-10 3-11 8 6 0 10-3 11-8Z"/><path d="M6 26h20"/>',
+  대화:'<path d="M5 7h22v13H13l-6 5v-5H5Z" fill="currentColor" fill-opacity=".25"/><path d="M10 12h12M10 16h8"/>',
+  강제:'<path d="M6 6l14 14M26 6 12 20"/><path d="M18 22l4 4M14 22l-4 4M8 18l-3 3M24 18l3 3"/>',
+  점혈:'<circle cx="16" cy="16" r="10" stroke-dasharray="3 3"/><circle cx="16" cy="16" r="3" fill="currentColor"/><path d="M16 3v5M16 24v5M3 16h5M24 16h5"/>',
+  독공:'<path d="M16 4c5 7 8 11 8 15a8 8 0 0 1-16 0c0-4 3-8 8-15Z" fill="currentColor" fill-opacity=".35"/><path d="M12 19h2M18 19h2M13 23c2 1 4 1 6 0"/>',
+  신공:'<circle cx="16" cy="16" r="5" fill="currentColor" fill-opacity=".45"/><path d="M16 3v5M16 24v5M3 16h5M24 16h5M7 7l3 3M22 22l3 3M25 7l-3 3M10 22l-3 3"/>',
+  승마:'<path d="M8 26V17c0-6 4-10 10-11l3-3 1 4 4 4-2 3-4-1-2 4v9" fill="currentColor" fill-opacity=".25"/><path d="M8 20h10"/>',
+  공격:'<path d="M25 4 27.5 4.5 28 7 13 22 10 19Z" fill="currentColor" fill-opacity=".35"/><path d="M8 17l7 7M10 22l-4 4M5 25l2 2"/>'});
 const ICO_ALIAS={guard:'지구력',str:'근력',end:'지구력',agi:'민첩',qi:'진기',neigong:'심법',armor:'의복',acc:'장신구',boots:'신발',belt:'요대'};
 function icoSvg(k){const p=ICO_P[k]||ICO_P[ICO_ALIAS[k]]||ICO_P.재료;
   return `<svg viewBox="0 0 32 32" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`}
@@ -5553,26 +5580,32 @@ addEventListener('blur',()=>keys={});
 
 var TOUCH=false,joy={on:false,gx:0,gy:0,m:0},touchAtk=false,atkAuto=false;
 const TUI=document.createElement('div');TUI.id='tui';
+
+
+
+const tIco=k=>`<i class="ti" aria-hidden="true">${icoSvg(k)}</i>`;
 TUI.innerHTML=`<div id="joyz"><div id="joy"><i id="joyk"></i></div></div>
   <div id="lcol"></div>
   <div id="tbtns">
-    <button type="button" class="tb big" id="t_atk"><span>공격</span><small class="nm"></small><i class="cd"></i></button>
+    <button type="button" class="tb big" id="t_atk">${tIco('공격')}<span>공격</span><small class="nm"></small><i class="cd"></i></button>
     <div id="tforms" aria-hidden="true"></div>
-    <button type="button" class="tb" id="t_ult"><span>필살</span><i class="cd"></i></button>
-    <button type="button" class="tb" id="t_leap"><span>경공</span><i class="cd"></i></button>
-    <button type="button" class="tb" id="t_step"><span>보법</span><i class="cd"></i></button>
-    <button type="button" class="tb" id="t_spec"><span>비기</span><i class="cd"></i></button>
+    <button type="button" class="tb" id="t_ult">${tIco('필살')}<span>필살</span><i class="cd"></i></button>
+    <button type="button" class="tb" id="t_leap">${tIco('경공')}<span>경공</span><i class="cd"></i></button>
+    <button type="button" class="tb" id="t_step">${tIco('보법')}<span>보법</span><i class="cd"></i></button>
+    <button type="button" class="tb" id="t_spec">${tIco('신공')}<span>신공</span><i class="cd"></i></button>
+    <button type="button" class="tb" id="t_med">${tIco('운기')}<span>운기</span></button>
+    <button type="button" class="tb tsm" id="t_force" aria-label="강제공격">${tIco('강제')}</button>
     <button type="button" class="tb ctx" id="t_ctx"><span></span></button>
   </div>
   <div id="tquick">
-    <button type="button" class="tq" id="t_force">강제</button>
-    <button type="button" class="tq" id="t_med" hidden>운기</button>
-    <button type="button" class="tq" id="t_ride" hidden>승마</button>
   </div>
   <div id="tslots">
-    <button type="button" class="ts" id="ts_gc"><span>금창약</span><em></em></button>
-    <button type="button" class="ts" id="ts_sh"><span>소환단</span><em></em></button>
-    <button type="button" class="ts" id="ts_bd" hidden><span>비도</span><em></em><i class="cd"></i></button>
+    <button type="button" class="ts" id="t_ride" hidden>${tIco('승마')}<span>승마</span></button>
+    <button type="button" class="ts" id="ts_gc">${tIco('약')}<span>금창약</span><em></em></button>
+    <button type="button" class="ts" id="ts_sh">${tIco('단')}<span>소환단</span><em></em></button>
+    <button type="button" class="ts" id="ts_bd" hidden>${tIco('암')}<span>비도</span><em></em><i class="cd"></i></button>
+    <button type="button" class="ts" id="ts_jh" hidden>${tIco('점혈')}<span>점혈</span><i class="cd"></i></button>
+    <button type="button" class="ts" id="ts_dk" hidden>${tIco('독공')}<span>독공</span><i class="cd"></i></button>
   </div>`;
 $('stage').insertBefore(TUI,$('win'));
 
@@ -5655,7 +5688,8 @@ function tfDir(dx,dy){return Math.abs(dy)>=Math.abs(dx)?(dy<0?'u':'d'):(dx<0?'l'
 hold('t_ult',()=>ultimate());
 hold('t_leap',()=>leap());
 hold('t_step',()=>bobeop());
-hold('t_spec',()=>{const k=specPick();if(k==='신공')shingong();else if(k)special(k);else log(specMsg(),'info')});
+hold('t_spec',()=>{if(sgReady()&&inCombat())shingong();else log(P.sg.name?'신공은 싸우는 중에만 쓸 수 있습니다.':specMsg(),'info')});
+hold('ts_jh',()=>special('점혈'));hold('ts_dk',()=>special('독공'));
 hold('ts_gc',()=>{if(P.mats.금창약>0)useCon('금창약');else log('금창약이 없습니다. 약방에서 사거나 만드세요.','info')});
 hold('ts_sh',()=>{if(P.mats.소환단>0)useCon('소환단');else log('소환단이 없습니다. 약방에서 사거나 만드세요.','info')});
 hold('ts_bd',()=>special('암기'));
@@ -5703,8 +5737,8 @@ function touchHud(){
   $('t_leap').hidden=!P.gkcur;$('t_step').hidden=!P.bcur;
   $('t_leap').classList.toggle('off',P.qi<ggQi(ggNext()));cd('t_leap',P.leap&&ggNext()===1?1:0);
   {const b=bobOf();$('t_step').classList.toggle('off',P.qi<BG.qi[b.g]);txt(qc($('t_step'),'span'),b.n.length<=3?b.n:'보법');cd('t_step',0)}
-  const hasSp=P.sg.name||P.sp.독공||P.sp.점혈,k=hasSp?specPick():null;
-  $('t_spec').hidden=!hasSp;txt(qc($('t_spec'),'span'),k||'비기');$('t_spec').classList.toggle('off',!k);
+  {const has=!!P.sg.name,on=has&&sgReady()&&inCombat();$('t_spec').hidden=!has;$('t_spec').classList.toggle('off',!on)}
+  for(const[id,k]of[['ts_jh','점혈'],['ts_dk','독공']]){const b=$(id);b.hidden=!P.sp[k];if(P.sp[k]){b.classList.toggle('off',P.scd[k]>0||P.qi<SPEC[k].qi);cd(id,P.scd[k]/SPEC[k].cd)}}
 
   for(const[id,k]of[['ts_gc','금창약'],['ts_sh','소환단']]){const b=$(id);txt(qc(b,'em'),P.mats[k]||0);b.classList.toggle('off',!(P.mats[k]>0))}
   {const b=$('ts_bd');b.hidden=!P.sp.암기;if(P.sp.암기){txt(qc(b,'em'),P.mats.비도||0);b.classList.toggle('off',!(P.mats.비도>0)||P.scd.암기>0||P.qi<SPEC.암기.qi);cd('ts_bd',P.scd.암기/SPEC.암기.cd)}}
@@ -5712,8 +5746,8 @@ function touchHud(){
   tfDraw();
   {const now=performance.now();if(now-ctxT>=150){ctxT=now;ctxNow=ctxPick();atkTalkSet(talkOnAtk());const c=$('t_ctx');c.hidden=!ctxNow||atkTalk;if(ctxNow)txt(qc(c,'span'),ctxNow.l);
     $('t_force').classList.toggle('on',forceAtk);
-    const horse=P.ride||allies.some(a=>a.d&&a.d.ride&&a.hp>0&&dist(a,P)<3);$('t_ride').hidden=!horse;$('t_ride').textContent=P.ride?'하마':'승마';$('t_ride').classList.toggle('on',!!P.ride);
-    const med=P.medit||(!inCombat()&&!P.ride&&!simCur().none&&(P.qi<P.maxQi||P.hp<P.maxHp||(typeof isMa==='function'&&isMa()&&P.mara>0)||(typeof acadCurK==='function'&&acadCurK()==='medit')));   /* v136: 무관 운기 과제 중이면 내공이 가득해도 보인다 */   /* v130 (사용자): 마성이 쌓여 있어도 운기 단추를 보인다 (운기조식이 마성을 내린다) */$('t_med').hidden=!med;$('t_med').classList.toggle('on',!!P.medit)}}
+    const horse=P.ride||allies.some(a=>a.d&&a.d.ride&&a.hp>0&&dist(a,P)<3);$('t_ride').hidden=!horse;txt(qc($('t_ride'),'span'),P.ride?'하마':'승마');$('t_ride').classList.toggle('on',!!P.ride);
+    const med=P.medit||(!inCombat()&&!P.ride&&!simCur().none&&(P.qi<P.maxQi||P.hp<P.maxHp||(typeof isMa==='function'&&isMa()&&P.mara>0)||(typeof acadCurK==='function'&&acadCurK()==='medit')));   /* v136: 무관 운기 과제 중이면 내공이 가득해도 보인다 */   /* v130 (사용자): 마성이 쌓여 있어도 운기 단추를 보인다 (운기조식이 마성을 내린다) */$('t_med').hidden=simCur().none&&!P.medit;$('t_med').classList.toggle('off',!med);$('t_med').classList.toggle('on',!!P.medit)   /* v330: 운기는 늘 보이고(심법이 없을 때만 숨김) 지금 쓸 일이 없으면 흐리게 (동훈님 2026-12-19 "운기버튼은 자주써") */}}
 }
 
 
@@ -7321,7 +7355,7 @@ const peaceful=m=>!!m.d.fac&&!mobFoeP(m)&&!forceAtk;
 function toggleForce(v){forceAtk=v==null?!forceAtk:!!v;
   if(!forceAtk&&P&&P.target&&P.target.hp>0&&(peaceful(P.target)||(P.target.d.villager&&!P.target.angry)))P.target=null;
   if(P)log(forceAtk?'강제공격을 켰습니다. 같은 편과 양민도 공격합니다. 치면 배신이 되어 악업이 쌓입니다.':'강제공격을 껐습니다.','info');
-  for(const id of['forceb','t_force']){const b=$(id);if(b)b.classList.toggle('on',forceAtk)}}
+  for(const id of['forceb','t_force']){const b=$(id);if(b)b.classList.toggle('on',forceAtk)}document.body.classList.toggle('force-on',forceAtk)}
 const FAC_KIND=GD.FAC_KIND;
 /* MOBS에 덧붙이던 것은 data/mobs.json 으로 옮김 */
 
