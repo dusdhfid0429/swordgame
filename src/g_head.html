@@ -386,6 +386,8 @@ input.name{font:18px var(--display);background:#0a0806;color:var(--paper);border
 #t_leap{right:18px;bottom:124px}
 #t_step{right:120px;bottom:0;border-color:#8fc8ff}
 #t_spec{right:52px;bottom:190px;width:52px;height:52px;font-size:12px}
+#t_atk .nm{display:none}#t_atk.talk{align-content:center;gap:1px;border-color:#6ec2ff;color:#e3f2ff;background:radial-gradient(circle at 40% 35%,#24476a,#0c1b2c 72%);box-shadow:0 0 0 2px rgba(110,194,255,.35),0 0 16px rgba(74,163,255,.55)}
+#t_atk.talk .nm{display:block;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:400;opacity:.85;line-height:1.1}#t_atk.talk .cd{display:none}body.atk-talk #tforms{visibility:hidden}
 #t_ctx{right:118px;bottom:134px;width:auto;min-width:72px;height:42px;border-radius:21px;padding:0 12px;border-color:var(--exp);color:#f6e7b8;font-size:14px}
 .touch .chan{bottom:auto;top:46%}
 /* v202 멈추면 자동 공격: 공격 단추를 숨기고 필살을 그 자리로 */
@@ -517,7 +519,7 @@ body{--gut:16px;--gl:calc(var(--gut) + env(safe-area-inset-left,0px));--gr:calc(
 .touch #lcol{width:min(176px,42cqw);gap:4px}.touch #lcol .qtrack{font-size:10px;max-height:80px}.touch #lcol #log{font-size:10px;height:30px;display:flex;flex-direction:column;justify-content:flex-end}
 .touch #lcol .qfold{height:30px;width:24px;font-size:15px}.touch.qfolded #lcol .qfold{height:30px;font-size:11px}
 /* 전투 단추 묶음은 통째로 줄인다 (단추 사이 거리도 같이 준다). 글씨는 줄어든 만큼 키워 읽히게 */
-.touch #tbtns{bottom:62px;transform:scale(.78);transform-origin:100% 100%}
+.touch #tbtns{bottom:66px;transform:scale(.78);transform-origin:100% 100%}
 .touch .tb{font-size:15px}.touch .tb.big{font-size:22px}.touch #t_spec{font-size:14px}.touch #t_ctx{font-size:16px}.touch .tb em{font-size:12px}
 .touch.atkauto #t_ult{font-size:19px}
 .touch #joy{width:94px;height:94px;margin:-47px 0 0 -47px;left:calc(var(--gl) + 54px);top:calc(100% - 92px)}
@@ -526,6 +528,22 @@ body{--gut:16px;--gl:calc(var(--gut) + env(safe-area-inset-left,0px));--gr:calc(
 .touch #tslots,.touch #tquick{bottom:8px;gap:5px}
 .touch .ts{width:min(44px,11cqw);height:38px;padding-bottom:7px;font-size:10px}.touch .ts em{font-size:9px}
 .touch .tq{width:min(40px,10cqw);height:38px;font-size:11px}
+/* ==== v330 HUD 개편 1단계 (동훈님 2026-12-19): 양손 영역 — 왼쪽 아래는 조이스틱, 오른쪽 절반에 전투 단추·운기·소지품 줄. 단추는 그림 + 짧은 이름 ==== */
+.ti{display:block;width:22px;height:22px;pointer-events:none;position:relative;z-index:1}.ti svg{display:block}
+.tb{align-content:center;gap:1px}.tb.big .ti{width:30px;height:30px}
+.touch .tb span{font-size:13px;line-height:1}.touch .tb.big span{font-size:18px}
+#t_med{right:122px;bottom:150px;width:54px;height:54px;border-color:#7fb2ff;color:#dbe9ff;background:radial-gradient(circle at 35% 30%,#26385acc,#0b1220ee)}
+#t_med.on{box-shadow:0 0 0 2px #7fb2ff,0 0 14px #4a8cff99}
+#t_spec{right:52px;bottom:190px;width:52px;height:52px}
+.touch #t_ctx{right:112px;bottom:214px}
+.touch #tvit b{left:var(--gl);transform:none}   /* 활력 숫자는 왼쪽 위: 오른쪽은 소지품 줄 */
+.tb.tsm{width:34px;height:34px;right:-12px;bottom:80px;border-color:#a8865a;z-index:3}.tb.tsm .ti{width:18px;height:18px}
+#t_force.on{border-color:#ff6a5a;color:#fff;background:radial-gradient(circle at 35% 30%,#7a1d16,#2a0806);box-shadow:0 0 0 2px #ff5a4a88,0 0 12px #ff3a2a}
+body.force-on #t_atk:not(.talk){border-color:#ff6a5a;box-shadow:0 0 0 2px #ff5a4a66,0 2px 10px #000a}
+.touch #tslots{left:auto;right:var(--gr);flex-direction:row;justify-content:flex-end;max-width:47cqw;gap:4px}
+.touch .ts{flex:1 1 0;min-width:30px;max-width:44px;width:auto;height:42px;padding:2px 0 0;display:grid;place-items:center;align-content:center;gap:0;border-color:#8a7650;background:#120e0ae6}
+.touch .ts .ti{width:17px;height:17px}.touch .ts span{font-size:9px;line-height:1.1;white-space:nowrap}.touch .ts em{top:1px;bottom:auto;right:2px;font-size:9px;color:#fff}
+#ts_gc .ti{color:#ff8a7a}#ts_sh .ti{color:#8ab8ff}#ts_jh .ti{color:#ffe27a}#ts_dk .ti{color:#9fd38a}
 .touch #tbar #tmenu,.touch .tbi,.touch .tpg{height:46px}
 .touch .tbi{font-size:10px;gap:1px}.touch .tbi i{width:24px;height:24px;font-size:14px}
 @keyframes pageIn{from{opacity:.3;transform:translateY(12px)}to{opacity:1;transform:none}}

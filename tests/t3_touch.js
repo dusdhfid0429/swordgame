@@ -28,13 +28,13 @@ const shot=n=>__dirname+'/shots/'+n+'.png';
   // 화면 오른쪽 위로 45도 = 격자 (-0.32, -0.95) 방향
   ok(`joystick moves up-right (dx ${dx.toFixed(2)}, dy ${dy.toFixed(2)}) and stops`,dy<-1&&Math.abs(dx/dy-1/3)<.15&&!after.joy);
   // 상황 버튼: 사람 곁에서는 '대화'
-  const npc=await p.evaluate(()=>{const n=NPCS.find(n=>!n.board);P.x=n.x+.8;P.y=n.y+.3;P.path=null;return n.n});
-  await p.waitForFunction(()=>!$('t_ctx').hidden&&$('t_ctx').textContent.trim()==='대화',null,{timeout:1500}).catch(()=>{});
-  const ctx=await p.evaluate(()=>!$('t_ctx').hidden&&$('t_ctx').textContent.trim());
+  const npc=await p.evaluate(()=>{tcCalm=()=>false;tcClose();if(panel)closePanels();for(const m of mobs)m.hp=0;mobs=[];P.target=null;const n=NPCS.find(n=>!n.board);P.x=n.x+.8;P.y=n.y+.3;P.path=null;return n.n});
+  await p.waitForFunction(()=>atkTalk&&$('t_ctx').hidden,null,{timeout:1500}).catch(()=>{});
+  const ctx=await p.evaluate(()=>atkTalk&&$('t_ctx').hidden&&qc($('t_atk'),'span').textContent.trim());
   if(ctx!=='대화')console.log('(대화 버튼 실패 때 상태: '+JSON.stringify(await p.evaluate(()=>{const n=NPCS.find(n=>!n.board),t=nearestThing();return{P:[P.x,P.y],n:[n.x,n.y],t:t&&Object.keys(t),perch:!!P.perch,joy:joy.on,paused,panel,reg:REG,trav:P.traveling}}))+')');
-  ok(`context button says 대화 near ${npc} (${ctx})`,ctx==='대화');
-  await p.tap('#t_ctx');await p.waitForTimeout(200);
-  ok('context button opens NPC window',await p.evaluate(()=>panel==='npc'));
+  ok(`v329 공격 단추가 '대화'로 바뀜 near ${npc} (${ctx}), 상황 단추 숨음`,ctx==='대화');
+  await p.tap('#t_atk');await p.waitForTimeout(200);
+  {const o=await p.evaluate(()=>({panel,talk:atkTalk,t:P.target&&P.target.hp>0,foe:foeOnMe(),ctx:(ctxPick()||{}).l,paused,lg:[...document.querySelectorAll('#log > *')].slice(-3).map(e=>e.textContent).join(' | ')}));ok('대화로 바뀐 공격 단추가 NPC 창을 연다'+(o.panel==='npc'?'':' '+JSON.stringify(o)),o.panel==='npc')}
   await p.screenshot({path:shot('m_npc')});
   await p.tap('#wx');
   // 공격: 버튼을 누르고 있으면 가까운 상대를 잡아 계속 싸운다.

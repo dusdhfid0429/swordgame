@@ -26,7 +26,7 @@ const peaceful=m=>!!m.d.fac&&!mobFoeP(m)&&!forceAtk;
 function toggleForce(v){forceAtk=v==null?!forceAtk:!!v;
   if(!forceAtk&&P&&P.target&&P.target.hp>0&&(peaceful(P.target)||(P.target.d.villager&&!P.target.angry)))P.target=null;
   if(P)log(forceAtk?'강제공격을 켰습니다. 같은 편과 양민도 공격합니다. 치면 배신이 되어 악업이 쌓입니다.':'강제공격을 껐습니다.','info');
-  for(const id of['forceb','t_force']){const b=$(id);if(b)b.classList.toggle('on',forceAtk)}}
+  for(const id of['forceb','t_force']){const b=$(id);if(b)b.classList.toggle('on',forceAtk)}document.body.classList.toggle('force-on',forceAtk)}
 const FAC_KIND=GD.FAC_KIND;
 /* MOBS에 덧붙이던 것은 data/mobs.json 으로 옮김 */
 // 옷 색: 정파 흰옷·청띠, 사파 갈색·자주띠, 마교 검은옷·붉은띠, 소림은 가사

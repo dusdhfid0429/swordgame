@@ -15,7 +15,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   ok(`센 초식 ${r.iS}(가장 센 ${r.top}), 범위 초식 ${r.wideP}, 쓰임 ${r.used}, 표시 ${r.fp}`,r.iS===r.top&&FT_wide(r.wideP)&&r.used&&r.fp&&r.cd);
   function FT_wide(x){return['circle','arc','pull','multi','blinkMulti'].includes(x)}
   // 공격 단추를 옆으로 밀면 범위 초식이 나간다
-  await p.evaluate(()=>{P.fcd=P.fcd.map(()=>0);P.gcd=0;P.fpick=0});
+  await p.evaluate(()=>{P.fcd=P.fcd.map(()=>0);P.gcd=0;P.fpick=0;if(!(P.target&&P.target.hp>0))P.target=mk('산적',1.2);ctxT=0;touchHud()});   // v329: 사람 곁에서 잡은 적이 없으면 공격 단추가 '대화'가 된다
   const box=await p.locator('#t_atk').boundingBox();
   await p.evaluate(({x,y})=>{const b=$('t_atk'),ev=(t,X,Y)=>b.dispatchEvent(new PointerEvent(t,{bubbles:true,clientX:X,clientY:Y,pointerId:7,pointerType:'touch'}));ev('pointerdown',x,y);ev('pointermove',x-45,y);ev('pointerup',x-45,y)},{x:box.x+box.width/2,y:box.y+box.height/2});
   r=await p.evaluate(()=>({fp:!!P.fpick,used:P.fcd.map((c,i)=>c>0?i:-1).filter(i=>i>=0)}));
