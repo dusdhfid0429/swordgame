@@ -13,12 +13,8 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   ok('메뉴에 질주·말·운기 없음, 설정 줄에 기록·조작법·PC 조작, 중복 없음',!m.acts.includes('run')&&!m.acts.includes('ride')&&!m.acts.includes('medit')&&m.acts.includes('save')&&m.acts.includes('open:help')&&m.acts.includes('ctl:k')&&!m.dup);
   await p.evaluate(()=>closePanels());
   // 2. 빠른 버튼: 질주 토글, 말이 곁에 있을 때만 승마, 내공이 비면 운기
-  const q0=await p.evaluate(()=>{mobs=[];P.qi=P.maxQi;P.hp=P.maxHp;touchHud();ctxT=0;touchHud();return{run:$('t_run').hidden,ride:$('t_ride').hidden,med:$('t_med').hidden}});
-  ok(`빠른 버튼 처음: 질주 보임, 승마 숨김(${q0.ride}), 운기 숨김(${q0.med})`,!q0.run&&q0.ride&&q0.med);
-  await p.tap('#t_run');await p.waitForTimeout(200);
-  const q1=await p.evaluate(()=>{ctxT=0;touchHud();return{run:P.run,txt:$('t_run').textContent,on:$('t_run').classList.contains('on')}});
-  ok(`질주 버튼 → 질주 ${q1.run} '${q1.txt}'`,q1.run&&q1.txt==='질주'&&q1.on);
-  await p.tap('#t_run');await p.waitForTimeout(100);
+  const q0=await p.evaluate(()=>{mobs=[];P.qi=P.maxQi;P.hp=P.maxHp;P.run=true;touchHud();ctxT=0;touchHud();return{run:!!$('t_run'),prun:P.run,ride:$('t_ride').hidden,med:$('t_med').hidden}});
+  ok(`빠른 버튼 처음: 질주 단추 없음(v329)·남은 질주 꺼짐, 승마 숨김(${q0.ride}), 운기 숨김(${q0.med})`,!q0.run&&!q0.prun&&q0.ride&&q0.med);
   const q2=await p.evaluate(()=>{const h=mkAlly('pet','말',P.x+.8,P.y);allies.push(h);P.qi=P.maxQi-20;ctxT=0;touchHud();return{ride:$('t_ride').hidden,rt:$('t_ride').textContent,med:$('t_med').hidden,ctx:$('t_ctx').hidden?'':$('t_ctx').textContent}});
   ok(`말 곁 + 내공 부족: 승마 '${q2.rt}' 보임, 운기 보임, 상황 버튼은 승마·운기가 아님('${q2.ctx}')`,!q2.ride&&q2.rt==='승마'&&!q2.med&&q2.ctx!=='승마'&&q2.ctx!=='운기');
   await p.tap('#t_ride');await p.waitForTimeout(150);
@@ -35,7 +31,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   const s2=await p.evaluate(()=>{P.sp.암기=1;P.mats.비도=3;touchHud();return{gc:P.mats.금창약,bd:$('ts_bd').hidden,bdn:$('ts_bd').querySelector('em').textContent}});
   ok(`금창약 칸 누름 → 남은 금창약 ${s2.gc}, 암기 익히면 비도 칸 보임(${s2.bdn}자루)`,s2.gc===1&&!s2.bd&&s2.bdn==='3');
   // 6. 자리: 공격 부채꼴·토글 열·퀵슬롯이 서로 겹치지 않는다 (세로 화면)
-  const ov=await p.evaluate(()=>{const ids=['t_atk','t_ult','t_leap','t_step','t_spec','t_ctx','t_run','t_force','t_med','t_ride','ts_gc','ts_sh','ts_bd'].filter(i=>!$(i).hidden);const R=ids.map(i=>[i,$(i).getBoundingClientRect()]);const bad=[];
+  const ov=await p.evaluate(()=>{const ids=['t_atk','t_ult','t_leap','t_step','t_spec','t_ctx','t_force','t_med','t_ride','ts_gc','ts_sh','ts_bd'].filter(i=>!$(i).hidden);const R=ids.map(i=>[i,$(i).getBoundingClientRect()]);const bad=[];
     for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const a=R[i][1],b=R[j][1];if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)bad.push(R[i][0]+'×'+R[j][0])}
     const w=innerWidth,h=innerHeight;for(const[i,r]of R)if(r.left<0||r.right>w||r.top<0||r.bottom>h)bad.push(i+' 화면 밖');return{n:ids.length,bad}});
   ok(`HUD 단추 ${ov.n}개 서로 안 겹치고 화면 안 (${ov.bad.join(', ')||'문제 없음'})`,!ov.bad.length);

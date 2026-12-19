@@ -7,7 +7,7 @@ const TUI=document.createElement('div');TUI.id='tui';
 TUI.innerHTML=`<div id="joyz"><div id="joy"><i id="joyk"></i></div></div>
   <div id="lcol"></div>
   <div id="tbtns">
-    <button type="button" class="tb big" id="t_atk"><span>공격</span><i class="cd"></i></button>
+    <button type="button" class="tb big" id="t_atk"><span>공격</span><small class="nm"></small><i class="cd"></i></button>
     <div id="tforms" aria-hidden="true"></div>
     <button type="button" class="tb" id="t_ult"><span>필살</span><i class="cd"></i></button>
     <button type="button" class="tb" id="t_leap"><span>경공</span><i class="cd"></i></button>
@@ -16,7 +16,6 @@ TUI.innerHTML=`<div id="joyz"><div id="joy"><i id="joyk"></i></div></div>
     <button type="button" class="tb ctx" id="t_ctx"><span></span></button>
   </div>
   <div id="tquick">
-    <button type="button" class="tq" id="t_run">질주</button>
     <button type="button" class="tq" id="t_force">강제</button>
     <button type="button" class="tq" id="t_med" hidden>운기</button>
     <button type="button" class="tq" id="t_ride" hidden>승마</button>
@@ -86,7 +85,7 @@ function joyDir(dx,dy){const gx=dx/TW+dy/TH,gy=dy/TH-dx/TW,l=Math.hypot(gx,gy)||
 function touchTarget(){if(P.target&&P.target.hp>0&&dist(P.target,P)<10)return true;let e=nearest(8,P,reachable);if(!e&&forceAtk){const t=nearestThing(6);if(t&&t.npc&&(typeof npcCanOut==='function'?npcCanOut(t.npc):t.npc.hq))e=typeof npcOut==='function'?npcOut(t.npc):masterOut(t.npc)}if(e){P.target=e;P.repath=0;P.path=null;P.medit=false;return true}return false}
 function hold(id,down,upf){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!playing||paused)return;b.classList.add('press');down()});
   const u=()=>{b.classList.remove('press');if(upf)upf()};b.addEventListener('pointerup',u);b.addEventListener('pointercancel',u);b.addEventListener('pointerleave',u)}
-hold('t_atk',()=>{touchAtk=true;if(!touchTarget())log('가까이 싸울 상대가 없습니다.','info')},()=>{touchAtk=false});
+hold('t_atk',()=>{if(atkTalk){const c=ctxNow;if(c)c.fn();return}touchAtk=true;if(!touchTarget())log('가까이 싸울 상대가 없습니다.','info')},()=>{touchAtk=false});
 // v323 초식 방향 끌기 (동훈님 2026-12-18 "사용하는 무공의 초식도 공격버튼 상하좌우에 표시", "터치는 안 되고 방향 드래그로만", "이름보단 동작·효과를 아이콘으로"):
 // 공격 단추 둘레 상·좌·하·우에 익힌 초식 중 높은 것 넷의 모양 아이콘을 보여 주고(누를 수 없음), 공격 단추를 누른 채 그 쪽으로 끌면 그 초식을 쓴다.
 // 그냥 누르면 예전처럼 자동초식. 익힌 초식이 없는 쪽으로 끌면 v223처럼 위=강한 초식, 옆=범위 초식
@@ -98,7 +97,7 @@ function tfDraw(){const box=$('tforms');if(!box)return;const a=art(),s=A(a.id),k
   for(const el of /** @type {any} */(box.children)){const i=+el.dataset.i;el.classList.toggle('cd',P.fcd[i]>0||P.qi<formQi(a.forms[i]))}}
 function tfDir(dx,dy){return Math.abs(dy)>=Math.abs(dx)?(dy<0?'u':'d'):(dx<0?'l':'r')}
 {const b=$('t_atk');let sx=null,sy=null,used=false;b.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;used=false;try{b.setPointerCapture(e.pointerId)}catch(_){}});
-  b.addEventListener('pointermove',e=>{if(sx==null||used||!playing||paused)return;const dx=e.clientX-sx,dy=e.clientY-sy,S=FT.pick.swipe;if(Math.hypot(dx,dy)<S)return;used=true;
+  b.addEventListener('pointermove',e=>{if(sx==null||used||!playing||paused||atkTalk)return;const dx=e.clientX-sx,dy=e.clientY-sy,S=FT.pick.swipe;if(Math.hypot(dx,dy)<S)return;used=true;
     const d=tfDir(dx,dy),i=TF[d];
     if(i!=null){touchTarget();const el=$('tforms').querySelector('.tf-'+d);if(el){el.classList.add('fire');setTimeout(()=>el.classList.remove('fire'),300)}
       P.gcd=0;if(useForm(i))P.fpick=time;return}   // 누르는 순간 자동초식이 한 수 나가 짧은 공용 대기(.2초)가 걸려 있어도 끈 초식은 바로 나간다
@@ -112,8 +111,8 @@ hold('ts_gc',()=>{if(P.mats.금창약>0)useCon('금창약');else log('금창약�
 hold('ts_sh',()=>{if(P.mats.소환단>0)useCon('소환단');else log('소환단이 없습니다. 약방에서 사거나 만드세요.','info')});
 hold('ts_bd',()=>special('암기'));
 hold('t_ctx',()=>{const c=ctxPick();if(c)c.fn()});
-// 빠른 버튼 (사용자 요청 2026-10-13 "질주·탈것 등은 HUD 버튼으로"): 질주 켜고 끄기, 말 타고 내리기(말이 곁에 있거나 탔을 때만), 운기조식(싸움 중이 아닐 때만)
-hold('t_run',()=>toggleRun());hold('t_force',()=>toggleForce());hold('t_ride',()=>rideToggle());hold('t_med',()=>meditate());
+// 빠른 버튼 (사용자 요청 2026-10-13 "질주·탈것 등은 HUD 버튼으로"; v329 동훈님 2026-12-19 "질주는 없어도 돼 제거해" → 질주 단추 없앰): 강제공격, 말 타고 내리기(말이 곁에 있거나 탔을 때만), 운기조식(싸움 중이 아닐 때만)
+hold('t_force',()=>toggleForce());hold('t_ride',()=>rideToggle());hold('t_med',()=>meditate());
 $('tmenu').addEventListener('click',()=>{if(!playing)return;if(typeof trnOpen!=='undefined'&&trnOpen)closeTrain();openPanel('menu')});
 // 비기: 지금 쓸 수 있는 특수무공·신공 중 하나를 알아서 고른다
 function sgReady(){return P.sg.name&&realmIdx()>=5&&P.fame>=200&&P.scd.신공<=0}
@@ -129,17 +128,23 @@ const NODEL={herb:'채집',ore:'채광',wood:'벌목',fish:'낚시',chest:'열�
 function ctxPick(){
   if(P.perch)return{l:'내려가기',fn:()=>perchDrop()};
   const t=nearestThing();
-  if(t){if(t.npc)return{l:'대화',fn:()=>openNpc(t.npc)};if(t.house)return{l:REG===HOME_ID||typeof estHomeIn==='function'&&estHomeIn()?'집':'들어가기',fn:openHouse};if(t.spouse)return{l:'가족',fn:familyTalk};
+  if(t){if(t.npc)return{l:'대화',npc:t.npc,fn:()=>openNpc(t.npc)};if(t.house)return{l:REG===HOME_ID||typeof estHomeIn==='function'&&estHomeIn()?'집':'들어가기',fn:openHouse};if(t.spouse)return{l:'가족',fn:familyTalk};
     if(t.plot)return{l:'농사',fn:()=>interact(t)};return{l:NODEL[t.node.t]||'행동',fn:()=>interact(t)}}
   const b=P.target&&P.target.hp>0&&P.target.d.beast&&P.target.d.tame&&dist(P.target,P)<3.2?P.target:null;
   if(b)return{l:'길들이기',fn:()=>tame(b)};
   return null}   // 승마·하마·운기는 빠른 버튼(t_ride·t_med)으로 옮겼다
-let ctxT=0,ctxNow=null;   // 상황 버튼은 프레임 수가 아니라 실제 시간 0.15초마다 고른다 (느린 기기에서 늦게 뜨던 것)
+let ctxT=0,ctxNow=null,atkTalk=false;
+// v329 공격 단추 ↔ 대화 (동훈님 2026-12-19 "공격버튼을 대화로 전환… 강제가 켜져 있으면 공격 버튼 유지, 꺼져 있으면 대화"):
+// 사람 곁이고 강제공격이 꺼져 있으면 공격 단추가 그 사람 이름을 단 '대화' 단추가 되고 상황 단추는 숨는다.
+// 싸우는 중(잡은 적이 있거나 덤벼드는 적이 가까이)에는 강제가 꺼져 있어도 공격으로 남겨 싸우다 대화가 열리지 않게 한다. 멈추면 자동 공격 모드는 공격 단추가 없으니 예전처럼 상황 단추
+function talkOnAtk(){return !!(ctxNow&&ctxNow.npc&&!forceAtk&&!atkAuto&&!(P.target&&P.target.hp>0)&&!inCombat()&&!G.duel&&!document.body.classList.contains('clash-on'))}
+function atkTalkSet(on){const b=$('t_atk');if(on)txt(qc(b,'.nm'),ctxNow.npc.n||'');if(on===atkTalk)return;atkTalk=on;b.classList.toggle('talk',on);if(b.dataset.lbl==null)txt(qc(b,'span'),on?'대화':'공격');if(!on)txt(qc(b,'.nm'),'');document.body.classList.toggle('atk-talk',on);if(on)touchAtk=false}   // 상황 버튼은 프레임 수가 아니라 실제 시간 0.15초마다 고른다 (느린 기기에서 늦게 뜨던 것)
 function touchHud(){
   if(P.mode!=='auto')P.mode='auto';
   for(const b of TBAR.querySelectorAll('.tbi'))b.classList.toggle('on',b.dataset.p==='train'?!!trnOpen:panel===b.dataset.p);
   txt(TCUR,`은자 ${P.silver}`);
   {const m=maxVit();sty(qc(TVIT,'i'),'width',clamp(m?P.vit/m:0,0,1)*100+'%');txt(qc(TVIT,'b'),`활력 ${P.vit} / ${m}`)}
+  if(P.run)P.run=false;   // v329: 터치에는 질주 단추가 없다 (예전 저장에 켜진 채 남은 질주가 내공을 갉지 않게)
   if(touchAtk&&!paused&&!joy.on)touchTarget();
   else if(atkAuto&&!paused&&!joy.on)autoEngage();
   const a=art(),cd=(id,v)=>sty(qc($(id),'.cd'),'height',clamp(v,0,1)*100+'%');
@@ -154,8 +159,8 @@ function touchHud(){
   {const b=$('ts_bd');b.hidden=!P.sp.암기;if(P.sp.암기){txt(qc(b,'em'),P.mats.비도||0);b.classList.toggle('off',!(P.mats.비도>0)||P.scd.암기>0||P.qi<SPEC.암기.qi);cd('ts_bd',P.scd.암기/SPEC.암기.cd)}}
   $('t_atk').classList.toggle('on',!!(P.target&&P.target.hp>0));
   tfDraw();
-  {const now=performance.now();if(now-ctxT>=150){ctxT=now;ctxNow=ctxPick();const c=$('t_ctx');c.hidden=!ctxNow;if(ctxNow)txt(qc(c,'span'),ctxNow.l);
-    $('t_run').classList.toggle('on',!!P.run);$('t_force').classList.toggle('on',forceAtk);
+  {const now=performance.now();if(now-ctxT>=150){ctxT=now;ctxNow=ctxPick();atkTalkSet(talkOnAtk());const c=$('t_ctx');c.hidden=!ctxNow||atkTalk;if(ctxNow)txt(qc(c,'span'),ctxNow.l);
+    $('t_force').classList.toggle('on',forceAtk);
     const horse=P.ride||allies.some(a=>a.d&&a.d.ride&&a.hp>0&&dist(a,P)<3);$('t_ride').hidden=!horse;$('t_ride').textContent=P.ride?'하마':'승마';$('t_ride').classList.toggle('on',!!P.ride);
     const med=P.medit||(!inCombat()&&!P.ride&&!simCur().none&&(P.qi<P.maxQi||P.hp<P.maxHp||(typeof isMa==='function'&&isMa()&&P.mara>0)||(typeof acadCurK==='function'&&acadCurK()==='medit')));   /* v136: 무관 운기 과제 중이면 내공이 가득해도 보인다 */   /* v130 (사용자): 마성이 쌓여 있어도 운기 단추를 보인다 (운기조식이 마성을 내린다) */$('t_med').hidden=!med;$('t_med').classList.toggle('on',!!P.medit)}}
 }

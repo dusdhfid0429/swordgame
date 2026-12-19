@@ -22,11 +22,11 @@ const shot=n=>__dirname+'/shots/'+n+'.png';
     let sp=null,m=null;for(const t of cvTalkers(cv)){for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1]])if(walkAt(t.x+dx,t.y+dy)){P.x=t.x+dx*.9;P.y=t.y+dy*.9;const n=nearestThing();if(n&&n.npc&&n.npc.cvm===t){sp=1;m=t;break}}if(sp)break}
     if(!sp)return{nospot:1};window.CVM=m;P.path=null;P.target=null;return{rest:cv.rest,told:cv.told.has(m)}});
   await p.waitForTimeout(500);
-  const lbl=await p.evaluate(()=>{const b=document.getElementById('t_ctx');return{hidden:b.hidden||getComputedStyle(b).display==='none',t:b.textContent}});
+  const lbl=await p.evaluate(()=>{const b=document.getElementById('t_atk');return{hidden:!atkTalk,t:b.textContent}});
   ok(`노숙 중(${r.rest}) 표사 곁에서 상황 단추 "${lbl.t}" 보임 ${!lbl.hidden}`,!r.none&&!r.nospot&&!r.moved&&r.rest==='camp'&&!lbl.hidden&&/대화/.test(lbl.t));
 await p.screenshot({path:shot('t209_cvtalk_btn')});
   const pop=await p.evaluate(()=>{const t=panel?panel+':'+($('whead')||{}).textContent:'';if(panel)closePanels();return t});if(pop)console.log('닫은 창',pop);
-  await p.tap('#t_ctx');await p.waitForFunction(()=>panel==='npc',null,{timeout:5000}).catch(()=>{});
+  await p.tap('#t_atk');await p.waitForFunction(()=>panel==='npc',null,{timeout:5000}).catch(()=>{});
   const d=await p.evaluate(()=>({why:JSON.stringify({rest:CVM.cv.rest,raid:CVM.cv.raiding,hp:CVM.hp,d:+dist(CVM,P).toFixed(2),cvs:CVS.includes(CVM.cv),pnl:panel,ctx:(ctxPick()||{}).l}),open:panel==='npc',html:$('wbody').textContent.slice(0,80),told:CVM.cv.told.has(CVM)}));
   ok(`단추를 누르면 대화 창 "${d.html}" · 들음 ${d.told}${d.open?'':' '+d.why}`,d.open&&d.html.includes('노숙')&&d.told);
   await p.screenshot({path:shot('t209_cvtalk_dlg')});
