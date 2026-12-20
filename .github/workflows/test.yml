@@ -28,6 +28,8 @@ jobs:
         run: python3 build.py
       - name: 타입 검사 (기준선에 없는 새 오류만 실패)
         run: python3 tools/typecheck.py
+      - name: 콘텐츠별 TDD 문서 검사 (docs/tdd, 문서에 안 적힌 파일·설치 빌드에 섞인 문서)
+        run: python3 tools/tdd.py --check
       - name: dist가 소스와 같은지
         run: git diff --exit-code --stat dist/ || (echo "dist가 src와 다릅니다. python3 build.py 후 커밋하세요." && exit 1)
       - name: 테스트
