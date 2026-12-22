@@ -1,0 +1,211 @@
+// ================= 고화질 화풍 시안 (동훈님 2026-12-22 "첨부한 이미지 수준으로 너가 올려") =================
+// 밝은 낮 톤 쿼터뷰 무협 참고 그림에 다가가는 묶음. 기본으로 켜져 있고 ?gfx=old(또는 localStorage gfx=old)면 옛 그림.
+// 동훈님 2026-12-22 "게임에 놓고": Gemini 그림(assets/paint)이 있으면 그것을, 없으면 코드 그림(원경·벚나무)을 쓴다.
+// - 원경: 맵 밖 검은 바탕 대신 하늘·겹겹 봉우리·탑·폭포·구름바다를 한 장으로 미리 그려 두고 시차를 두어 깐다 (프레임마다 drawImage 한 번 + 폭포 줄기 몇 획)
+// - 벚나무: 봄에 바깥 맵의 활엽수 일부·매화를 큰 벚나무 그림으로 (자리·막힌 칸은 그대로)
+// - 꽃잎: 봄 바깥 맵에서 화면 위로 꽃잎이 날린다
+// - 낮 색보정: 낮에는 따뜻한 빛·가장자리 어둡게
+// 그림은 모두 코드로 그린다 (상용 게임 그림 금지).
+const VISTA={on:!/[?&]gfx=old/.test(location.search)&&(()=>{try{return localStorage.getItem('gfx')!=='old'}catch(e){return true}})(),pan:null,key:'',petals:[]};
+// 원경 팔레트: 지형 테마(TP)로 고른다
+function vistaPal(){const T=TP||{};
+  if(T.sand)return{sky:['#c9b99a','#e8dcc4','#f2e8d6'],far:[176,160,138],mid:[124,104,84],mist:[240,230,212],pine:'#5b5a3a'};
+  if(T.snow)return{sky:['#9fb2c8','#dfe7ee','#f1f3f4'],far:[170,184,200],mid:[96,108,122],mist:[236,240,246],pine:'#33443c',leaf:[70,88,80]};
+  return{sky:['#8ea6bf','#d4dee2','#eee9dd'],far:[146,166,184],mid:[84,104,86],mist:[238,240,236],pine:'#2c4a30',leaf:[58,92,56]}}
+// 깎아지른 봉우리 하나: 둥근 머리 + 세로 결 + 왼쪽 빛
+function vPeak(g,x,base,w,h,col,r,mist,leaf){const c=`rgb(${col.join(',')})`,dk=`rgb(${col.map(v=>v*.62|0).join(',')})`,lt=`rgb(${col.map(v=>Math.min(255,v*1.22)|0).join(',')})`;
+  const sk=(r()-.5)*w*.35,top=base-h;
+  g.beginPath();g.moveTo(x-w/2,base);g.bezierCurveTo(x-w*.42,base-h*.55,x-w*.3+sk,top+h*.08,x+sk-w*.06,top);g.quadraticCurveTo(x+sk+w*.1,top-h*.02,x+sk+w*.2,top+h*.1);
+  const sh=r()*.25;g.bezierCurveTo(x+w*.28,top+h*(.25+sh),x+w*.26,top+h*(.3+sh),x+w*.34,top+h*(.36+sh));g.bezierCurveTo(x+w*.42,base-h*.35,x+w*.46,base-h*.2,x+w/2,base);g.closePath();
+  const gr=g.createLinearGradient(x-w/2,0,x+w/2,0);gr.addColorStop(0,lt);gr.addColorStop(.45,c);gr.addColorStop(1,dk);g.fillStyle=gr;g.fill();
+  g.save();g.clip();g.lineCap='round';
+  for(let i=0;i<w/4;i++){const sx=x-w/2+r()*w,sy=top+r()*h*.4,len=h*(.15+r()*.4);g.strokeStyle=`rgba(${col.map(v=>v*.45|0).join(',')},${.05+r()*.1})`;g.lineWidth=.6+r()*1.4;g.beginPath();g.moveTo(sx,sy);g.quadraticCurveTo(sx+(r()-.5)*6,sy+len/2,sx+(r()-.5)*4,sy+len);g.stroke()}
+  if(mist){const mg=g.createLinearGradient(0,base-h*.32,0,base);mg.addColorStop(0,'rgba(0,0,0,0)');mg.addColorStop(1,`rgba(${mist.join(',')},.95)`);g.fillStyle=mg;g.fillRect(x-w,base-h*.32,w*2,h*.33)}
+  if(leaf){for(let i=0;i<w/7;i++){const ly=top+h*(.1+r()*.75),cx=x+(r()-.5)*w*(.2+.6*(ly-top)/h),n=6+r()*10|0;   // 벼랑 턱의 나무 무리: 먹점
+      for(let k=0;k<n;k++){const px=cx+(r()-.5)*14,py=ly+(r()-.5)*4-Math.abs(px-cx)*-.15,sz=1+r()*2.2;const f=.55+r()*.6;g.fillStyle=`rgba(${leaf.map(v=>v*f|0).join(',')},${.55+r()*.35})`;g.beginPath();g.arc(px,py,sz,0,7);g.fill()}}}
+  g.restore();return{x:x+sk-w*.02,top}}
+// 능선 한 줄: 뾰족한(ridged) 1차원 잡음으로 산줄기, 아래는 안개로 사라진다
+function vRidge(g,base,amp,col,mist,r,leaf){const n=[];for(let i=0;i<40;i++)n.push(r());const nz=x=>{const i=Math.floor(x),f=x-i,t=f*f*(3-2*f);return n[i%40]*(1-t)+n[(i+1)%40]*t};
+  const y=x=>base-amp*(.55*(1-Math.abs(nz(x/140)*2-1))+.3*(1-Math.abs(nz(x/55+7)*2-1))+.15*nz(x/18+3));
+  g.beginPath();g.moveTo(0,VPH);for(let x=0;x<=VPW;x+=4)g.lineTo(x,y(x));g.lineTo(VPW,VPH);g.closePath();
+  const gr=g.createLinearGradient(0,base-amp,0,base+amp*.5);gr.addColorStop(0,`rgb(${col.join(',')})`);gr.addColorStop(1,`rgb(${mist.join(',')})`);g.fillStyle=gr;g.fill();
+  g.save();g.clip();g.strokeStyle=`rgba(${col.map(v=>v*.55|0).join(',')},.18)`;g.lineWidth=1;for(let i=0;i<VPW/5;i++){const x=r()*VPW,t=y(x);g.beginPath();g.moveTo(x,t+2);g.lineTo(x+(r()-.5)*8,t+20+r()*amp*.5);g.stroke()}
+  if(leaf)for(let i=0;i<VPW/3;i++){const x=r()*VPW,t=y(x)+2+r()*amp*.35,f=.55+r()*.6;g.fillStyle=`rgba(${leaf.map(v=>v*f|0).join(',')},${.35+r()*.35})`;g.beginPath();g.arc(x,t,1+r()*2,0,7);g.fill()}
+  g.restore()}
+// 봉우리 위 소나무 무리
+function vPines(g,x,y,n,col,r,s=1){g.fillStyle=col;for(let i=0;i<n;i++){const px=x+(r()-.5)*22*s,py=y+r()*10*s,h=(6+r()*7)*s;g.beginPath();g.moveTo(px,py-h);g.lineTo(px+h*.45,py);g.lineTo(px-h*.45,py);g.closePath();g.fill()}}
+// 봉우리 위 누각 그림자
+function vPagoda(g,x,y,s,col){g.fillStyle=col;for(let k=0;k<3;k++){const w=(16-k*4)*s,yy=y-k*7*s;g.fillRect(x-w*.3,yy-5*s,w*.6,5*s);g.beginPath();g.moveTo(x-w*.75,yy-4*s);g.quadraticCurveTo(x,yy-9*s,x+w*.75,yy-4*s);g.lineTo(x+w*.5,yy-6*s);g.lineTo(x-w*.5,yy-6*s);g.closePath();g.fill()}
+  g.fillRect(x-.6*s,y-26*s,1.2*s,5*s)}
+// 구름 덩이
+function vCloud(g,x,y,w,a,col){for(let i=0;i<6;i++){const cx=x+(i/5-.5)*w,cy=y+Math.sin(i*1.7)*w*.04,rr=w*(.16+.06*Math.sin(i*2.3));const gr=g.createRadialGradient(cx,cy,0,cx,cy,rr);gr.addColorStop(0,`rgba(${col.join(',')},${a})`);gr.addColorStop(1,`rgba(${col.join(',')},0)`);g.fillStyle=gr;g.fillRect(cx-rr,cy-rr,rr*2,rr*2)}}
+const VPW=900,VPH=1300;
+function vistaBake(){const pal=vistaPal(),key=JSON.stringify(pal)+REG;if(VISTA.pan&&VISTA.key===key)return VISTA.pan;
+  const c=document.createElement('canvas');c.width=VPW;c.height=VPH;const g=c.getContext('2d'),r=rng(7100+(REG||'').length*31+(REG||' ').charCodeAt(0));
+  const sk=g.createLinearGradient(0,0,0,VPH*.55);sk.addColorStop(0,pal.sky[0]);sk.addColorStop(.55,pal.sky[1]);sk.addColorStop(1,pal.sky[2]);g.fillStyle=sk;g.fillRect(0,0,VPW,VPH);
+  // 해 번짐
+  {const sx=VPW*.72,sy=VPH*.12,gr=g.createRadialGradient(sx,sy,0,sx,sy,260);gr.addColorStop(0,'rgba(255,246,222,.55)');gr.addColorStop(1,'rgba(255,246,222,0)');g.fillStyle=gr;g.fillRect(0,0,VPW,VPH*.4)}
+  const far=pal.far,mid=pal.mid,mist=pal.mist,mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t|0);
+  // 가장 먼 능선 → 옅은 봉우리 몇 → 가운데 능선 → 가운데 봉우리
+  vRidge(g,VPH*.3,150,mix(far,mist,.35),mist,r);
+  for(let i=0;i<6;i++){const x=r()*VPW,h=180+r()*160,w=70+r()*60;const p=vPeak(g,x,VPH*.36,w,h,mix(far,mist,.4),r,mist);if(r()<.35)vPagoda(g,p.x,p.top+4,.8,`rgba(${mix(far,[40,40,50],.4).join(',')},.55)`)}
+  vCloud(g,VPW*.3,VPH*.36,420,.7,mist);vCloud(g,VPW*.8,VPH*.35,380,.65,mist);
+  vRidge(g,VPH*.44,130,mix(far,mid,.35),mist,r,pal.leaf&&mix(pal.leaf,far,.5));
+  const tops=[];for(let i=0;i<5;i++){const x=(i+.5)/5*VPW+(r()-.5)*80,h=170+r()*150,w=110+r()*70;const p=vPeak(g,x,VPH*.5,w,h,mix(far,mid,.55),r,mist,pal.leaf&&mix(pal.leaf,far,.4));tops.push(p);vPines(g,p.x,p.top+4,4+r()*4|0,`rgba(${mix(mid,[20,40,25],.5).join(',')},.8)`,r,.8)}
+  {const t=tops[1+(r()*3|0)];vPagoda(g,t.x,t.top+6,1.3,`rgba(${mix(mid,[30,25,30],.6).join(',')},.9)`)}
+  vCloud(g,VPW*.15,VPH*.49,360,.75,mist);vCloud(g,VPW*.6,VPH*.5,460,.8,mist);
+  // 앞줄: 짙은 벼랑 + 폭포
+  const fall={};for(let i=0;i<5;i++){const x=i/4*VPW+(r()-.5)*80,h=200+r()*180,w=170+r()*90;const p=vPeak(g,x,VPH*.6,w,h,mid,r,mist,pal.leaf);vPines(g,p.x,p.top+6,6+r()*5|0,pal.pine,r,1.2);
+    if(i===3){fall.x=p.x+w*.08;fall.y=p.top+h*.18;fall.h=h*.7}}
+  if(fall.x!=null){const fw=14,gr=g.createLinearGradient(0,fall.y,0,fall.y+fall.h);gr.addColorStop(0,'rgba(230,240,245,.75)');gr.addColorStop(1,'rgba(250,252,255,.95)');g.fillStyle=gr;
+    g.beginPath();g.moveTo(fall.x-fw*.4,fall.y);g.lineTo(fall.x+fw*.4,fall.y);g.lineTo(fall.x+fw*.8,fall.y+fall.h);g.lineTo(fall.x-fw*.8,fall.y+fall.h);g.closePath();g.fill();
+    vCloud(g,fall.x,fall.y+fall.h,120,.9,[250,252,255])}
+  VISTA.fall=fall.x!=null?fall:null;
+  // 구름바다: 화면 아래쪽 맵 밖은 산 위 구름
+  for(let y=VPH*.58;y<VPH;y+=46)for(let k=0;k<4;k++)vCloud(g,r()*VPW,y+r()*30,300+r()*200,.55+r()*.3,mist);
+  const bg=g.createLinearGradient(0,VPH*.62,0,VPH);bg.addColorStop(0,`rgba(${mist.join(',')},0)`);bg.addColorStop(.3,`rgba(${mist.join(',')},.85)`);bg.addColorStop(1,`rgba(${mix(mist,[150,165,180],.35).join(',')},1)`);g.fillStyle=bg;g.fillRect(0,VPH*.62,VPW,VPH*.38);
+  VISTA.pan=c;VISTA.key=key;return c}
+// 맵 밖 바탕. 그렸으면 true (g_draw.js draw 첫머리)
+function vistaBg(){if(!VISTA.on||!P||REGION().in||REGION().hall||REGION().cave)return false;
+  if(pOk('vista')){vistaPaint();return true}
+  const c=vistaBake(),k=Math.max(W/VPW*1.15,H/(VPH*.92)),ox=-((cam.x*.035)%(VPW*k*.05))-(VPW*k-W)/2,oy=-VPH*k*.04-Math.max(-40,Math.min(40,cam.y*.02));
+  ctx.drawImage(c,ox,oy,VPW*k,VPH*k);
+  const f=VISTA.fall;if(f){ctx.save();ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1.2*k;ctx.beginPath();
+    for(let i=0;i<7;i++){const t=((time*.9+i/7)%1),x=ox+(f.x+(i/6-.5)*10)*k,y=oy+(f.y+t*f.h*.9)*k;ctx.moveTo(x,y);ctx.lineTo(x+.6*k,y+f.h*.12*k)}ctx.stroke();ctx.restore()}
+  return true}
+// ---------- 벚나무 ----------
+function mkCherry(seed){const c=document.createElement('canvas');c.width=170;c.height=190;const g=c.getContext('2d'),r=rng(seed),bx=85,by=176;
+  g.fillStyle='rgba(30,20,30,.32)';g.beginPath();g.ellipse(bx,by,56,16,0,0,7);g.fill();
+  // 줄기와 가지
+  const br=(x,y,a,l,w,d)=>{const x2=x+Math.cos(a)*l,y2=y+Math.sin(a)*l;g.strokeStyle=d>1?'#3b2a26':'#2e211e';g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.quadraticCurveTo((x+x2)/2+(r()-.5)*10,(y+y2)/2,x2,y2);g.stroke();
+    if(d<3){br(x2,y2,a-.45-r()*.3,l*.7,w*.62,d+1);br(x2,y2,a+.4+r()*.3,l*.68,w*.6,d+1)}};
+  g.strokeStyle='#2e211e';g.lineWidth=9;g.beginPath();g.moveTo(bx-3,by);g.quadraticCurveTo(bx+6,by-40,bx,by-70);g.stroke();
+  g.strokeStyle='rgba(140,110,100,.5)';g.lineWidth=2;g.beginPath();g.moveTo(bx-5,by-4);g.quadraticCurveTo(bx+2,by-40,bx-3,by-66);g.stroke();
+  br(bx,by-68,-Math.PI/2-.5,34,6,1);br(bx,by-68,-Math.PI/2+.5,32,6,1);br(bx,by-74,-Math.PI/2,26,5,2);
+  // 꽃 덩이: 잎 덩이(lobe) 몇 개 안에 작은 꽃점 수천 개. 왼쪽 위가 밝고 아래가 그늘, 밝은 점을 나중에 찍는다
+  const lobes=[];for(let i=0;i<6;i++){const a=-Math.PI/2+(i/5-.5)*2.4+(r()-.5)*.3;lobes.push([bx+Math.cos(a)*30*(.6+r()*.5),by-104+Math.sin(a)*16+r()*8,20+r()*12,13+r()*8])}
+  lobes.push([bx,by-112,30,20]);
+  const dots=[];for(let i=0;i<1500;i++){const L=lobes[r()*lobes.length|0],a=r()*7,d=Math.sqrt(r()),dx=Math.cos(a)*d,dy=Math.sin(a)*d,x=L[0]+dx*L[2],y=L[1]+dy*L[3];
+    if(r()<.08&&d>.7)continue;const lt=(-dx*.45-dy*.8)*.5+.5+(by-110-y)*.006+(r()-.5)*.35;dots.push([x,y,lt])}
+  dots.sort((a,b)=>a[2]-b[2]);const PC=['#7e4560','#a45d7d','#c97f9e','#e2a3bb','#f2c3d3','#fbe2ea','#fff4f7'];
+  for(const[x,y,lt]of dots){g.fillStyle=PC[Math.max(0,Math.min(6,lt*6.2|0))];g.beginPath();g.arc(x,y,1.4+r()*1.5,0,7);g.fill()}
+  g.strokeStyle='rgba(52,36,34,.8)';g.lineWidth=1.3;for(let i=0;i<6;i++){const L=lobes[r()*lobes.length|0];g.beginPath();g.moveTo(L[0]-L[2]*.3,L[1]+L[3]*.6);g.lineTo(L[0]+L[2]*.05,L[1]+L[3]*.25);g.stroke()}
+  // 나무 밑 떨어진 꽃잎
+  for(let i=0;i<46;i++){const a=r()*7,d=Math.sqrt(r());g.fillStyle=r()<.5?'rgba(244,180,200,.85)':'rgba(255,225,235,.85)';g.fillRect(bx+Math.cos(a)*d*60,by+Math.sin(a)*d*15,2,1.4)}
+  return c}
+let CHERRY=null;
+// 봄 바깥 맵(본산·성읍·명소·개봉)의 활엽수 일부와 매화를 벚나무로 (g_season.js seaSpr 첫머리)
+function vistaTree(ob,i,j){if(VISTA.on&&(ob==='tree'||ob==='maple'))VISTA.lfN=(VISTA.lfN||0)+1;if(!VISTA.on||(ob!=='tree'&&ob!=='plum')||REGION().in||REGION().hall)return null;
+  if(typeof season==='function'&&season()!=='봄')return null;const R=REGION();if(!(R.hq||R.city||R.lm||REG==='gaebong'))return null;
+  if(hash(i*17+3,j*29+7)>(ob==='plum'?.5:.28))return null;
+  VISTA.chN=(VISTA.chN||0)+1;const pc=paintCherry();if(pc)return{spr:pc[0],L:[[pc[0],1]]};if(!CHERRY)CHERRY=[mkCherry(301),mkCherry(317),mkCherry(331)];const s=CHERRY[(i*7+j*3)%3];return{spr:s,L:[[s,1]]}}
+// ---------- 꽃잎·낮 색보정 ----------
+// 색보정(낮 빛·위쪽 안개; 가장자리 어둡게는 g_draw vignette가 이미 한다)은 화면 크기·낮 세기(5단계)별로 한 장 그려 두고 drawImage 한 번. soft-light 합성은 휴대폰에서 무거워 쓰지 않는다
+const GRC={};
+function gradeCv(a){const q=Math.round(a*4),key=W+'x'+H+'|'+q;if(GRC[key])return GRC[key];for(const k in GRC)if(!k.startsWith(W+'x'+H))delete GRC[k];
+  const c=document.createElement('canvas'),s=.5;c.width=Math.ceil(W*s);c.height=Math.ceil(H*s);const g=c.getContext('2d');g.scale(s,s);const A=q/4;
+  if(A>0){g.fillStyle=`rgba(255,214,150,${.07*A})`;g.fillRect(0,0,W,H);const tg=g.createLinearGradient(0,0,0,H*.35);tg.addColorStop(0,`rgba(235,240,245,${.2*A})`);tg.addColorStop(1,'rgba(235,240,245,0)');g.fillStyle=tg;g.fillRect(0,0,W,H*.35)}
+  return GRC[key]=c}
+hook('afterDark',()=>{if(!VISTA.on||!P||REGION().in||REGION().hall||REGION().cave)return;
+  const dk=darkLvl();if(dk<.35)ctx.drawImage(gradeCv(1-dk/.35),0,0,W,H);
+  // 꽃잎은 화면에 벚나무가 보일 때만, 그 수만큼(나무 하나에 3장, 34장까지). 비·눈·바람 없는 날만 (동훈님 2026-12-22 "지역과 날씨에 맞게")
+  const chN=VISTA.chN||0;VISTA.chLast=chN;VISTA.chN=0;VISTA.lfLast=VISTA.lfN||0;VISTA.lfN=0;const want=G.weather==='비'||G.weather==='눈'?0:Math.min(34,chN*3);
+  if(VISTA.petals.length>want)VISTA.petals.length=want;
+  if(want>0){const ps=VISTA.petals;while(ps.length<want)ps.push({x:Math.random()*W,y:Math.random()*H,v:14+Math.random()*16,s:2.2+Math.random()*2.4,a:Math.random()*7,w:1+Math.random()*2});
+    const dt=Math.min(.05,time-(VISTA.t||time));VISTA.t=time;
+    for(const q of ps){q.y+=q.v*dt;q.x+=(Math.sin(time*q.w+q.a)*18+10)*dt;q.a+=dt*q.w;if(q.y>H+8||q.x>W+8){q.y=-8;q.x=Math.random()*W*1.1-W*.1}
+      ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.a);ctx.scale(1,.55+.45*Math.sin(q.a*1.7));ctx.fillStyle=q.s>3.6?'rgba(255,226,236,.92)':'rgba(242,166,194,.9)';ctx.beginPath();ctx.ellipse(0,0,q.s,q.s*.6,0,0,7);ctx.fill();ctx.restore()}}});
+// ---------- Gemini 그림 소스 (assets/paint, build.py가 #paint에 싣는다) ----------
+// 동훈님 2026-12-22: 코드 그림으로는 참고 그림 수준이 안 나와 Gemini 그림 모델로 원경·바닥 질감·전각·벚나무를 만들어 끼운다
+const PAINT=(()=>{const o={};try{const el=document.getElementById('paint'),d=el?JSON.parse(el.textContent):{};for(const k in d){const im=new Image();im.src=d[k];o[k]=im}}catch(e){}return o})();
+const pOk=k=>PAINT[k]&&PAINT[k].complete&&PAINT[k].naturalWidth>0;
+// 원경 그림: 화면을 덮게 키우고, 카메라를 따라 조금만 움직인다
+let VPC=null;   // 원경을 기기 화소 크기로 한 번 줄여 둔 캔버스. 매 프레임은 배율 없이 정수 자리에 그대로 찍는다(배율 그리기는 휴대폰에서 무겁다)
+function vistaPaint(){const im=PAINT.vista,iw=im.naturalWidth,ih=im.naturalHeight,k=Math.max(W/iw,H/ih)*1.12,kd=Math.min(ctx.canvas.width/Math.max(1,W),1/k),cw=Math.round(iw*k*kd),ch=Math.round(ih*k*kd);   // 원본보다 크게 굽지 않는다(메모리)
+  if(!VPC||VPC.width!==cw||VPC.height!==ch){VPC=document.createElement('canvas');VPC.width=cw;VPC.height=ch;const g=VPC.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,cw,ch);
+    // 아래쪽은 구름바다: 맵 앞 가장자리 너머가 벼랑 아래 구름으로 보이게 (2026-12-22 동훈님 "아래쪽은 원경이 너무 어색") — 크기 바뀔 때 한 번만 굽는다
+    if(pOk('cloudsea')){const L=document.createElement('canvas');L.width=cw;L.height=ch;const q=L.getContext('2d'),t=Math.round(300*k*kd),cs=document.createElement('canvas');cs.width=t;cs.height=Math.round(t*.55);
+      cs.getContext('2d').drawImage(PAINT.cloudsea,0,0,cs.width,cs.height);q.fillStyle=q.createPattern(cs,'repeat');q.fillRect(0,0,cw,ch);
+      const gr=q.createLinearGradient(0,0,0,ch);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.36,'rgba(0,0,0,0)');gr.addColorStop(.56,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,1)');
+      q.globalCompositeOperation='destination-in';q.fillStyle=gr;q.fillRect(0,0,cw,ch);g.drawImage(L,0,0)}}
+  const ox=(W-iw*k)/2-Math.max(-W*.05,Math.min(W*.05,cam.x*.02)),oy=(H-ih*k)/2-Math.max(-H*.04,Math.min(H*.04,cam.y*.015));
+  const dk=ctx.canvas.width/Math.max(1,W);if(Math.abs(kd-dk)<.01){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(VPC,Math.round(ox*kd),Math.round(oy*kd));ctx.restore()}
+  else ctx.drawImage(VPC,ox,oy,iw*k,ih*k)}
+// 바닥 질감: 정사각 질감을 쿼터뷰 마름모 칸 그림으로 미리 잘라 둔다(질감 한 장 = 2×2칸, 칸 자리 홀짝으로 넷 중 하나 → 이음매 없이 이어진다).
+// 매 프레임은 보이는 돌바닥(4)·풀밭(0) 칸마다 drawImage 한 번 (2026-12-22 동훈님 "렉이 게임을 못할 수준": 전에는 매 프레임 오려 내기+무늬 채우기라 휴대폰에서 무거웠다)
+const TEXA={stone:.92,grass:.85},TQ=2;let TEXT={};
+function texTiles(nm){if(TEXT[nm])return TEXT[nm];const im=PAINT[nm],t=im.naturalWidth/2,out=[];
+  for(let v=0;v<2;v++)for(let u=0;u<2;u++){const c=document.createElement('canvas');c.width=TW*TQ+2;c.height=TH*TQ+2;const g=c.getContext('2d');g.scale(TQ,TQ);g.translate(TW/2+.5/TQ,.5/TQ);
+    g.beginPath();g.moveTo(0,-.3);g.lineTo(TW/2+.3,TH/2);g.lineTo(0,TH+.3);g.lineTo(-TW/2-.3,TH/2);g.closePath();g.clip();
+    g.transform(TW/2/t,TH/2/t,-TW/2/t,TH/2/t,0,0);g.globalAlpha=TEXA[nm];g.drawImage(im,-u*t,-v*t);if(u||v){}
+    out.push(c)}
+  return TEXT[nm]=out}
+function vistaGround(o){if(!VISTA.on||!P||REGION().in||REGION().hall||REGION().cave||ground.elev)return;
+  vistaCliff(o);
+  if(ground.chunked){for(const c of ground.cache.values())texOnto(c)}else texOnto(ground)}
+// 바닥 그림(지역 한 장이든 큰 지역 조각이든)에 질감을 한 번만 입힌다. 매 프레임 칸마다 그리던 것(2026-12-22 CI·휴대폰에서 한 화면 그리기가 두 배로 느려짐)을 굽기로
+// c.sm(bakeHQ): 칸 (i,j) 위 꼭짓점 = ((i-j)·TW/2 - X0, (i+j)·TH/2 - Y0)·k. 일꾼이 굽는 중(c.baking)이면 기다렸다가 다 구운 뒤에 입힌다
+function texOnto(c){if(!c||!c.sm)return;if(c.baking){c._tex=0;return}if(c._tex)return;c._tex=1;
+  const T={0:pOk('grass')&&texTiles('grass'),4:pOk('stone')&&texTiles('stone')};if(!T[0]&&!T[4])return;
+  const{k,X0,Y0,x0,y0,C,CH}=c.sm,g=c.getContext('2d'),w=(TW+2/TQ)*k,h=(TH+2/TQ)*k;
+  for(let j=y0;j<Math.min(NH,y0+CH);j++){const row=map[j];if(!row)continue;for(let i=x0;i<Math.min(N,x0+C);i++){const tt=T[row[i].g];if(!tt)continue;
+    g.drawImage(tt[(j&1)*2+(i&1)],((i-j)*TW/2-TW/2-.5/TQ-X0)*k,((i+j)*TH/2-.5/TQ-Y0)*k,w,h)}}}
+// 맵 앞 두 가장자리(i=N-1 오른쪽 아래, j=NH-1 왼쪽 아래)에 벼랑을 단다: 질감 한 장 = CLFN칸, 칸마다 비튼 조각 하나 (미리 잘라 둠)
+const CLFN=8,CLFD=TH*5;let CLIFF=null;
+function cliffSlices(){if(CLIFF)return CLIFF;const im=PAINT.cliff,a=CLFN*TW/2/im.naturalWidth,av=CLFD/im.naturalHeight,out=[[],[]];
+  for(let side=0;side<2;side++)for(let k=0;k<CLFN;k++){const c=document.createElement('canvas');c.width=TW/2*TQ+2;c.height=(TH/2+CLFD)*TQ+2;const g=c.getContext('2d');g.scale(TQ,TQ);
+    const s=side?-.5:.5,e=-k*TW/2,f0=side?TW/4:0;g.transform(a,s*a,0,av,e,s*e+f0);g.drawImage(im,0,0);
+    if(side){g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='rgba(30,34,48,.28)';g.fillRect(0,0,c.width,c.height)}   // 오른쪽 면은 그늘
+    out[side].push(c)}
+  return CLIFF=out}
+function vistaCliff(o){if(!pOk('cliff'))return;const C2=cliffSlices(),w=TW/2+2/TQ,h=TH/2+CLFD+2/TQ;
+  for(let i=0;i<N;i++){const j=NH-1,x=o.x+(i-j)*TW/2,y=o.y+(i+j)*TH/2;if(x<-TW||x>W+TW||y>H||y+CLFD<-TH)continue;ctx.drawImage(C2[0][i%CLFN],x-TW/2,y+TH/2,w,h)}
+  for(let j=0;j<NH;j++){const i=N-1,x=o.x+(i-j)*TW/2,y=o.y+(i+j)*TH/2;if(x<-TW||x>W+TW||y>H||y+CLFD<-TH)continue;ctx.drawImage(C2[1][(CLFN-j%CLFN)%CLFN],x,y+TH/2,w,h)}}
+// 벚나무 그림을 나무 칸 그림 틀(아래 12px가 뿌리 자리)에 맞춘 캔버스로
+let PCHERRY=null;
+function paintCherry(){if(PCHERRY||!pOk('cherry'))return PCHERRY;const im=PAINT.cherry,w=168,h=Math.round(im.naturalHeight*w/im.naturalWidth),c=document.createElement('canvas');c.width=w;c.height=h+14;const g=c.getContext('2d');
+  g.fillStyle='rgba(30,20,30,.28)';g.beginPath();g.ellipse(w*.58,h+2,w*.36,10,0,0,7);g.fill();g.drawImage(im,0,0,w,h);return PCHERRY=[c]}
+// 건물 그림: 종류·형태 → 그림 이름. 여러 층(fl)·폐허·특수 형태는 코드 그림 그대로
+function paintBuildName(b){if(b.fl||REGION().dead)return null;const f=b.form||'';
+  if(f==='gatehouse'||f==='paifang')return'gate';
+  if(f==='hut'||f==='shack')return'hut';
+  if(b.kind==='pavilion')return'pavilion';
+  if(f&&f!=='giwa')return null;
+  if(b.kind==='temple'||b.kind==='hall'||f==='giwa')return Math.max(b.w,b.h)/Math.min(b.w,b.h)<=2?'hall':null;
+  if(b.kind==='house'||b.kind==='smith'||!b.kind)return'house';
+  return null}
+// 바닥 마름모(왼쪽·오른쪽 꼭짓점, 아래 꼭짓점)에 맞춰 너비를 정하고 아래를 맞춘다. 문루는 긴 변이 x축이면 좌우를 뒤집는다
+function paintBuild(nm,b,alpha){const im=PAINT[nm],L=scr(b.x,b.y+b.h),R=scr(b.x+b.w,b.y),B=scr(b.x+b.w,b.y+b.h),w=(R[0]-L[0])*(nm==='gate'?1.05:1.12),h=im.naturalHeight*w/im.naturalWidth,cx=(L[0]+R[0])/2;
+  // 지금 변환(배율·흔들림)으로 화면 자리를 구한 뒤, 기기 화소 크기로 줄여 둔 그림을 배율 없이 찍는다
+  const m=ctx.getTransform(),c=pScaled(nm,w*m.a),dx=m.a*(cx-w/2)+m.e,dy=m.d*(B[1]-h+h*.04)+m.f;
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=alpha;if(nm==='gate'&&b.w>b.h){ctx.translate(Math.round(dx+c.width),0);ctx.scale(-1,1);ctx.drawImage(c,0,Math.round(dy))}else ctx.drawImage(c,Math.round(dx),Math.round(dy));ctx.restore()}
+// 그림을 기기 화소 너비로 한 번 줄여 둔다. 열쇠는 그림 이름+너비 (줌 중에는 너비가 바뀌어 새로 만든다, 40장까지)
+const PSC={};
+function pScaled(nm,wd){const cw=Math.max(8,Math.round(wd)),key=nm+cw;let c=PSC[key];if(c)return c;
+  const im=PAINT[nm];c=document.createElement('canvas');c.width=cw;c.height=Math.round(im.naturalHeight*cw/im.naturalWidth);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);
+  const ks=Object.keys(PSC);if(ks.length>8)delete PSC[ks[0]];return PSC[key]=c}
+// r_build.js drawBuild 첫머리가 부른다. 그렸으면 true
+function paintBuildTry(b,alpha){const nm=VISTA.on&&paintBuildName(b);if(nm&&pOk(nm)){paintBuild(nm,b,alpha);return true}return false}
+// 나무·바위·대숲·석탑: 그림이 오면 SPRITES 배열을 제자리에서 바꾼다 (칸 그림 틀: 아래 pad px가 뿌리 자리, 그림자 타원)
+function paintSpr(nm,w,pad,flip){const im=PAINT[nm],h=Math.round(im.naturalHeight*w/im.naturalWidth),c=document.createElement('canvas');c.width=w;c.height=h+pad;const g=c.getContext('2d');
+  g.fillStyle='rgba(20,18,24,.28)';g.beginPath();g.ellipse(w/2,h-2,w*.34,Math.min(12,w*.12),0,0,7);g.fill();
+  if(flip){g.translate(w,0);g.scale(-1,1)}g.drawImage(im,0,0,w,h);return c}
+/** @type {any[]} */
+const PSPR=[['tree',()=>TREES,118,12],['tree',()=>MAPLES,112,12],['pine',()=>PINES,112,12],['rock',()=>ROCKS,54,10],['bamboo',()=>BAMBOO,96,12],['stupa',()=>STUPAS,46,12]];
+function paintSprites(){if(!VISTA.on)return;for(const[nm,arr,w,pad]of PSPR){if(!pOk(nm))continue;const A=arr(),v=[paintSpr(nm,w,pad,0),paintSpr(nm,Math.round(w*.92),pad,1),paintSpr(nm,Math.round(w*1.06),pad,0)];for(let i=0;i<A.length;i++)A[i]=v[i%3]}}
+Promise.all(Object.values(PAINT).map(im=>im.decode?im.decode().catch(()=>0):0)).then(paintSprites);
+// 석등: 등불 자리(lamps)는 그림 석등으로
+// r_fx.js drawLamp 첫머리가 부른다. 그렸으면 true
+function paintLampTry(l){if(!(VISTA.on&&pOk('lamp')&&!REGION().in&&!REGION().hall))return false;const p=toScreen(l.x,l.y),im=PAINT.lamp,w=26,h=im.naturalHeight*w/im.naturalWidth;
+  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(p.x,p.y,12,5,0,0,7);ctx.fill();ctx.drawImage(im,p.x-w/2,p.y-h+3,w,h);return true}
+// 봉우리 바위(spire): 그림 한 장을 지형 팔레트(SPIRE 밝은 면 색)로 물들이고 높이를 팔레트 h 범위에서 셋 (2026-12-22 동훈님 "이 바위는 왜 예전 그대로지?")
+const PSPIRE={};
+function paintSpireTry(k){if(!VISTA.on||!pOk('spire'))return null;if(PSPIRE[k])return PSPIRE[k];const p=SPIRE[k]||SPIRE.g,im=PAINT.spire,hi=p.hi,base=[222,218,210];
+  return PSPIRE[k]=[0,1,2].map(s=>{const h=Math.round(p.h[0]+(p.h[1]-p.h[0])*[.2,.6,1][s]),w=Math.round(h*im.naturalWidth/im.naturalHeight),c=document.createElement('canvas');c.width=Math.max(w,60);c.height=h+14;const g=c.getContext('2d'),x=(c.width-w)/2;
+    g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(c.width/2,h,Math.min(42,w*.45),11,0,0,7);g.fill();
+    const t=document.createElement('canvas');t.width=w;t.height=h;const tg=t.getContext('2d');if(s===1){tg.translate(w,0);tg.scale(-1,1)}tg.drawImage(im,0,0,w,h);tg.setTransform(1,0,0,1,0,0);
+    tg.globalCompositeOperation='multiply';tg.fillStyle=`rgb(${hi.map((v,i)=>Math.min(255,v/base[i]*255)|0).join(',')})`;tg.fillRect(0,0,w,h);tg.globalCompositeOperation='destination-in';if(s===1){tg.translate(w,0);tg.scale(-1,1)}tg.drawImage(im,0,0,w,h);
+    g.drawImage(t,x,0);return c})}
+// 화면에 떠도는 계절 입자(g_draw embers: 봄 꽃잎·가을 잎): 고화질에서는 그 계절 나무가 화면에 있을 때만, 나무 수만큼. 비·눈 날엔 없음 (동훈님 2026-12-22)
+function vistaEmber(sea,i){if(!VISTA.on)return true;if(G.weather==='비'||G.weather==='눈')return false;
+  const n=sea==='봄'?(VISTA.chLast||0)*2:sea==='가을'?(VISTA.lfLast||0):99;return i<n}

@@ -18,13 +18,21 @@ def webp(png_bytes):
     assert ImageChops.difference(src, back).getbbox() is None, '무손실이 아니다'
     return out
 
+# 2026-12-22: legacy(옛 주인공 시트)는 대기·달리기 장을 그림풍(Gemini)으로 다시 칠해 무손실이 1.1MB라 손실 q85(알파는 무손실)로. 옷 색 바꾸기는 푸른 기 기준이라 손실이어도 된다.
+LOSSY = {'legacy': 85, 'npc': 80}
+SKIP = {'wuxia'}   # 빌드에 안 싣는 소켓 원본 (build.py SKIP_SHEETS)
+
+def lossy(png_bytes, q):
+    im = Image.open(io.BytesIO(png_bytes)).convert('RGBA'); b = io.BytesIO()
+    im.save(b, 'WEBP', quality=q, alpha_quality=100, method=6); return b.getvalue()
+
 def main(only=None):
     saved = 0
     for name in sorted(os.listdir(os.path.join(ROOT, 'assets'))):
         if only and name not in only: continue
         p = os.path.join(ROOT, 'assets', name, name + '.png')
-        if not os.path.isfile(p): continue
-        raw = open(p, 'rb').read(); w = webp(raw); q = p[:-4] + '.webp'
+        if not os.path.isfile(p) or name in SKIP: continue
+        raw = open(p, 'rb').read(); w = lossy(raw, LOSSY[name]) if name in LOSSY else webp(raw); q = p[:-4] + '.webp'
         if w and len(w) < len(raw):
             open(q, 'wb').write(w); saved += len(raw) - len(w); print(f'{name}: {len(raw)//1024} → {len(w)//1024} KB')
         elif os.path.exists(q): os.remove(q)

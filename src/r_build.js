@@ -116,7 +116,8 @@ const BC_SETTLE=150,BC_PER=1;let BC_K=0,BC_KT=0,BC_BUDGET=0;
 function bcFrame(){const k=S*(/** @type {HTMLCanvasElement} */(C).width/Math.max(1,W*S)),t=performance.now();if(Math.abs(k-BC_K)>1e-6){BC_K=k;BC_KT=t}BC_BUDGET=t-BC_KT>BC_SETTLE?BC_PER:0}
 function buildBox(b,RH){const o=.9,pts=[];for(const gx of[b.x-o,b.x+b.w+o])for(const gy of[b.y-o,b.y+b.h+o])for(const hh of[0,RH+14])pts.push(scr(gx,gy,hh));
   const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);return[Math.min(...xs)-14,Math.min(...ys)-10,Math.max(...xs)+14,Math.max(...ys)+18]}
-function drawBuild(b,alpha){const dpr=C.width/Math.max(1,W*S),k=S*dpr,ru=!!REGION().dead||b.form==='ruin',key=`${ru?1:0}${darkLvl()>.25?1:0}|${b.w}x${b.h}|${b.kind}|${b.mg?1:0}|${b.rc||''}|${b.wc||''}|${b.fl||''}|${ru?0:b._dk||0}|${b.form||''}|${b._rb?1:0}`;
+function drawBuild(b,alpha){if(paintBuildTry(b,alpha))return;   // 고화질 그림 건물 (g_vista.js)
+  const dpr=C.width/Math.max(1,W*S),k=S*dpr,ru=!!REGION().dead||b.form==='ruin',key=`${ru?1:0}${darkLvl()>.25?1:0}|${b.w}x${b.h}|${b.kind}|${b.mg?1:0}|${b.rc||''}|${b.wc||''}|${b.fl||''}|${ru?0:b._dk||0}|${b.form||''}|${b._rb?1:0}`;
   let c=BCACHE.find(o=>o.b===b);
   if(!c||c.key!==key||c.k!==k&&BC_BUDGET>0&&BC_BUDGET--){GHB=gH(b.x+.5,b.y+.5);try{const pav=b.kind==='pavilion',H0=(pav?(ru?22:34):(ru?26:38))+(pav?0:4),RH=b.form&&BFORM[b.form]?bformRH(b):b.fl>1&&!ru?towerDims(b).RH:H0+10+8*Math.min(b.w,b.h),bx=buildBox(b,RH),a=toScreen(b.x,b.y);
     const x0=Math.floor(bx[0]*k)/k,y0=Math.floor(bx[1]*k)/k,cw=Math.ceil((bx[2]-x0)*k),chh=Math.ceil((bx[3]-y0)*k);
