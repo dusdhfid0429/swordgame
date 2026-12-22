@@ -131,8 +131,27 @@ function vistaGround(o){if(!VISTA.on||!P||REGION().in||REGION().hall||REGION().c
 let PCHERRY=null;
 function paintCherry(){if(PCHERRY||!pOk('cherry'))return PCHERRY;const im=PAINT.cherry,w=168,h=Math.round(im.naturalHeight*w/im.naturalWidth),c=document.createElement('canvas');c.width=w;c.height=h+14;const g=c.getContext('2d');
   g.fillStyle='rgba(30,20,30,.28)';g.beginPath();g.ellipse(w*.58,h+2,w*.36,10,0,0,7);g.fill();g.drawImage(im,0,0,w,h);return PCHERRY=[c]}
-// 기와 전각 그림: 마당 전각(temple·기와, 문루·패방 빼고) 바닥 마름모에 맞춰 그린다
-const PHALL_OK=b=>b.kind==='temple'&&(!b.form||b.form==='giwa')&&!b.fl&&Math.max(b.w,b.h)/Math.min(b.w,b.h)<=2;
-function paintHall(b,alpha){const im=PAINT.hall,L=scr(b.x,b.y+b.h),R=scr(b.x+b.w,b.y),B=scr(b.x+b.w,b.y+b.h),w=(R[0]-L[0])*1.12,h=im.naturalHeight*w/im.naturalWidth;
-  ctx.globalAlpha=alpha;ctx.drawImage(im,(L[0]+R[0])/2-w/2,B[1]-h+h*.04,w,h);ctx.globalAlpha=1}
-if(typeof drawBuild==='function'){const _db=drawBuild;drawBuild=function(b,alpha){if(VISTA.on&&pOk('hall')&&!REGION().dead&&PHALL_OK(b))return paintHall(b,alpha);return _db(b,alpha)}}
+// 건물 그림: 종류·형태 → 그림 이름. 여러 층(fl)·폐허·특수 형태는 코드 그림 그대로
+function paintBuildName(b){if(b.fl||REGION().dead)return null;const f=b.form||'';
+  if(f==='gatehouse'||f==='paifang')return'gate';
+  if(f==='hut'||f==='shack')return'hut';
+  if(b.kind==='pavilion')return'pavilion';
+  if(f&&f!=='giwa')return null;
+  if(b.kind==='temple'||b.kind==='hall'||f==='giwa')return Math.max(b.w,b.h)/Math.min(b.w,b.h)<=2?'hall':null;
+  if(b.kind==='house'||b.kind==='smith'||!b.kind)return'house';
+  return null}
+// 바닥 마름모(왼쪽·오른쪽 꼭짓점, 아래 꼭짓점)에 맞춰 너비를 정하고 아래를 맞춘다. 문루는 긴 변이 x축이면 좌우를 뒤집는다
+function paintBuild(nm,b,alpha){const im=PAINT[nm],L=scr(b.x,b.y+b.h),R=scr(b.x+b.w,b.y),B=scr(b.x+b.w,b.y+b.h),w=(R[0]-L[0])*(nm==='gate'?1.05:1.12),h=im.naturalHeight*w/im.naturalWidth,cx=(L[0]+R[0])/2;
+  ctx.save();ctx.globalAlpha=alpha;if(nm==='gate'&&b.w>b.h){ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0)}
+  ctx.drawImage(im,cx-w/2,B[1]-h+h*.04,w,h);ctx.restore()}
+if(typeof drawBuild==='function'){const _db=drawBuild;drawBuild=function(b,alpha){const nm=VISTA.on&&paintBuildName(b);if(nm&&pOk(nm))return paintBuild(nm,b,alpha);return _db(b,alpha)}}
+// 나무·바위·대숲·석탑: 그림이 오면 SPRITES 배열을 제자리에서 바꾼다 (칸 그림 틀: 아래 pad px가 뿌리 자리, 그림자 타원)
+function paintSpr(nm,w,pad,flip){const im=PAINT[nm],h=Math.round(im.naturalHeight*w/im.naturalWidth),c=document.createElement('canvas');c.width=w;c.height=h+pad;const g=c.getContext('2d');
+  g.fillStyle='rgba(20,18,24,.28)';g.beginPath();g.ellipse(w/2,h-2,w*.34,Math.min(12,w*.12),0,0,7);g.fill();
+  if(flip){g.translate(w,0);g.scale(-1,1)}g.drawImage(im,0,0,w,h);return c}
+const PSPR=[['tree',()=>TREES,118,12],['tree',()=>MAPLES,112,12],['pine',()=>PINES,112,12],['rock',()=>ROCKS,54,10],['bamboo',()=>BAMBOO,96,12],['stupa',()=>STUPAS,46,12]];
+function paintSprites(){if(!VISTA.on)return;for(const[nm,arr,w,pad]of PSPR){if(!pOk(nm))continue;const A=arr(),v=[paintSpr(nm,w,pad,0),paintSpr(nm,Math.round(w*.92),pad,1),paintSpr(nm,Math.round(w*1.06),pad,0)];for(let i=0;i<A.length;i++)A[i]=v[i%3]}}
+Promise.all(Object.values(PAINT).map(im=>im.decode?im.decode().catch(()=>0):0)).then(paintSprites);
+// 석등: 등불 자리(lamps)는 그림 석등으로
+if(typeof drawLamp==='function'){const _dl=drawLamp;drawLamp=function(l){if(!(VISTA.on&&pOk('lamp')&&!REGION().in&&!REGION().hall))return _dl(l);const p=toScreen(l.x,l.y),im=PAINT.lamp,w=26,h=im.naturalHeight*w/im.naturalWidth;
+  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(p.x,p.y,12,5,0,0,7);ctx.fill();ctx.drawImage(im,p.x-w/2,p.y-h+3,w,h)}}
