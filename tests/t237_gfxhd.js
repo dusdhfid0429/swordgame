@@ -22,6 +22,11 @@ const path=require('path');
   ok('문루=gate, 여러 층·통나무 집은 코드 그림',r.gate==='gate'&&r.fl===null&&r.ruin===null);
   ok('소나무 칸 그림이 그림 캔버스로 바뀐다',r.pineSwapped);
   ok('석등은 그림 석등',r.lamp===true);
+  // NPC 그림 (g_npcpaint.js): 생김새 고르기, 그림으로 그린 NPC 수
+  const n=await p.evaluate(async()=>{let c=0;const f=npcPaintTry;npcPaintTry=function(...a){const r=f.apply(this,a);if(r)c++;return r};await new Promise(r=>setTimeout(r,600));npcPaintTry=f;
+    return{c,ok:sheetOk('npc'),monk:npcArch({...PAL['garb_shaolin_1_검_0_0']}),short:npcArch({...PAL.bandit}),elder:npcArch({...PAL.elder,hair:'#d8d4cc'}),woman:npcArch({...PAL.matron}),bow:npcPaintTry(mobs[0]||{d:{}},PAL.archer,1,1,false,false)}});
+  ok(`NPC 그림 시트로 그린다 (${n.c}번) · 승려 ${n.monk} · 산적 ${n.short} · 노고수 ${n.elder} · 여협 ${n.woman}`,n.ok&&n.c>0&&n.monk==='monk'&&n.short==='short'&&n.elder==='elder'&&n.woman==='woman');
+  ok('활 든 NPC는 코드 그림',n.bow===false);
   await p.screenshot({path:path.join(__dirname,'shots/t237_gfxhd.png')});
   const q=await boot('&gfx=old');
   const o=await q.evaluate(async()=>{const R=REGIONS.hq_shaolin,g=R.gates[0];enterRegion('hq_shaolin',g.x,g.y+3);await new Promise(r=>setTimeout(r,300));

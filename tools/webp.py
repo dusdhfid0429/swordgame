@@ -19,7 +19,7 @@ def webp(png_bytes):
     return out
 
 # 2026-12-22: legacy(옛 주인공 시트)는 대기·달리기 장을 그림풍(Gemini)으로 다시 칠해 무손실이 1.1MB라 손실 q85(알파는 무손실)로. 옷 색 바꾸기는 푸른 기 기준이라 손실이어도 된다.
-LOSSY = {'legacy': 85}
+LOSSY = {'legacy': 85, 'npc': 80}
 SKIP = {'wuxia'}   # 빌드에 안 싣는 소켓 원본 (build.py SKIP_SHEETS)
 
 def lossy(png_bytes, q):

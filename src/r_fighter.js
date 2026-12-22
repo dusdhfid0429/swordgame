@@ -37,6 +37,8 @@ function drawFighter(e,isP){
     else if(lk){ctx.save();ctx.translate(-f[3]*k,-f[2]*k+3-f[4]*k);ctx.scale(k,k);drawWeapon(dc,lk==='b'?WL.b[fi]:WL.s[fi],lk,flash);ctx.restore()}
     if(P.palm>0){const a=P.palm/.35,g=ctx.createRadialGradient(26,-44,1,26,-44,20);g.addColorStop(0,`rgba(190,220,255,${a})`);g.addColorStop(1,'rgba(80,130,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(26,-44,20,0,7);ctx.fill()}
     ctx.restore();WPN_K=.47;return}
+  if(!isP&&npcPaintTry(e,pal,sc,side,flash,mv)){}   // 2026-12-22 고화질: NPC·몹 그림 시트 (g_npcpaint.js)
+  else{
   ctx.scale(sc*side,sc);
   const s1=mv?Math.sin(ph):0,c1=mv?Math.cos(ph):0,bob=mv?Math.abs(c1)*2.2:Math.sin(time*2.2+(e.bob||0))*.5;
   ctx.translate(0,-bob-jump/sc);
@@ -143,6 +145,7 @@ function drawFighter(e,isP){
     if(!(isP&&P.palm>0))weapon(pal.weapon);
     ctx.restore()});
   if(isP&&P.palm>0){const k=P.palm/.35;const g=ctx.createRadialGradient(16,-40,1,16,-40,18);g.addColorStop(0,`rgba(190,220,255,${k})`);g.addColorStop(1,'rgba(80,130,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(16,-40,18,0,7);ctx.fill()}
+  }
   ctx.restore();
   if(!isP&&e.stun>0&&!e.npc){for(let n=0;n<3;n++){const a=time*6+n*2.1;ctx.fillStyle='#ffe27a';ctx.beginPath();ctx.arc(p.x+Math.cos(a)*10,p.y-(sc>1.2?88:68)+Math.sin(a)*3,2,0,7);ctx.fill()}}
   if(!isP&&!e.npc&&!e.dead){const w=30*sc,y=p.y-(sc>1.2?94:74);
