@@ -198,6 +198,40 @@ function paintBase(nm,b,alpha){const m=PBASE[nm],L=scr(b.x,b.y+b.h),R=scr(b.x+b.
 const PPROP={hide:[0,0,80,166,-0.2,7.3,33.2],cabinet:[82,0,108,154,-2.0,11.8,45.0],stall:[192,0,144,151,-1.8,12.3,60.0],rack:[338,0,72,145,0.0,8.6,30],tent:[412,0,138,145,-0.2,14.5,57.7],altar:[0,168,107,133,-1.8,11.8,44.6],furnace:[109,168,69,132,-0.2,3.6,28.7],cage:[180,168,112,127,-0.2,10.9,46.8],dummy:[294,168,60,113,-0.2,4.1,25.0],forge:[356,168,123,109,-0.2,12.7,51.4],bed:[481,168,131,107,0.0,13.6,54.6],counter:[0,303,111,104,-0.9,11.8,46.4],censer:[113,303,81,95,-0.2,3.6,33.9],chest:[196,303,96,94,-0.9,10.5,40.0],onggi:[294,303,128,94,-0.7,13.2,53.2],well:[424,303,78,91,-0.2,6.8,32.3],kettle:[504,303,108,91,-0.2,10.9,45.0],herbbed:[0,409,123,88,-0.2,12.7,51.4],pot:[125,409,69,86,0.2,7.7,28.6],table:[196,409,99,86,-0.2,10.5,41.4],board:[297,409,49,84,-0.2,5.9,20.5],logs:[348,409,96,80,1.4,7.7,40.0],desk:[446,409,93,80,-0.2,9.5,38.6],gpot:[541,409,80,76,-0.2,0,33.2],anvil:[0,499,76,68,0.0,7.7,31.8],seat:[78,499,65,65,-0.9,6.8,27.2],jar:[145,499,51,62,-0.2,0,21.4],junk:[198,499,75,53,-3.4,6.8,31.4]};
 function paintPropTry(k,i,j,mg){const m=PPROP[k];if(!m||mg||!VISTA.on||!pOk('props')||REGION().dead)return false;const c=scr(i+.5,j+.5),w=m[6],h=m[3]*w/m[2];
   ctx.fillStyle='rgba(20,18,24,.26)';ctx.beginPath();ctx.ellipse(c[0]+m[4],c[1]+m[5]-w*.16,w*.52,w*.24,0,0,7);ctx.fill();ctx.drawImage(PAINT.props,m[0],m[1],m[2],m[3],c[0]+m[4]-w/2,c[1]+m[5]-h,w,h);return true}
+// 담·목책·깃발·횃불·화로 (2026-12-22): assets/paint/walls.webp 512² 한 장. 앞에서 본 띠 [y, 높이, 칸 하나가 쓰는 너비]를 담 앞면에 비틀어 붙인다. 띠는 가로로 이어지고 칸 번호로 자리를 정해 이웃 칸과 이어진다
+const PWALL={wall:[1,79,64],pal:[97,84,512*3/22],mud:[200,70,512/6]},PWTILE=[290,50];
+const wallsOk=()=>VISTA.on&&pOk('walls')&&!REGION().dead;
+// 바닥 선 A→B(격자 좌표) 위에 높이 H로 띠 nm을 세운다. t0·t1 = 줄을 따라 잰 자리(칸), sh = 그늘(꽉 찬 띠만)
+function wallStrip(nm,a,b,t0,t1,H,sh){const m=PWALL[nm],A=scr(a[0],a[1]),B=scr(b[0],b[1]),sw=(t1-t0)*m[2],u=((t0*m[2])%512+512)%512;if(sw<=0)return;
+  ctx.save();ctx.transform((B[0]-A[0])/sw,(B[1]-A[1])/sw,0,H/m[1],A[0],A[1]-H);
+  const n=Math.min(sw,512-u);ctx.drawImage(PAINT.walls,u,m[0],n,m[1],0,0,n+.4,m[1]);if(n<sw)ctx.drawImage(PAINT.walls,0,m[0],sw-n,m[1],n,0,sw-n,m[1]);
+  if(sh){ctx.fillStyle='rgba(20,16,30,'+sh+')';ctx.fillRect(0,0,sw,m[1])}ctx.restore()}
+// 담 위 기와: 격자 네모 (x0,y0)-(x1,y1)를 높이 H에. alongX = 담이 x축으로 뻗는다(기왓골은 담을 가로지른다)
+function wallCap(x0,y0,x1,y1,H,alongX){const o=scr(x0,y0,H),u=alongX?scr(x1,y0,H):scr(x0,y1,H),v=alongX?scr(x0,y1,H):scr(x1,y0,H),w=((alongX?x1-x0:y1-y0)*75),h=PWTILE[1];
+  ctx.save();ctx.transform((u[0]-o[0])/w,(u[1]-o[1])/w,(v[0]-o[0])/h,(v[1]-o[1])/h,o[0],o[1]);ctx.drawImage(PAINT.walls,0,PWTILE[0],w,h,0,0,w+.4,h+.4);ctx.restore()}
+// r_build.js drawWall 첫머리 (한 칸을 꽉 채우는 담)
+function paintWallTry(i,j,mg){if(mg||!wallsOk())return false;const W2=(x,y)=>!!objs[y]&&objs[y][x]==='wall',H=33;
+  wallCap(i,j,i+1,j+1,H,W2(i-1,j)||W2(i+1,j)||!(W2(i,j-1)||W2(i,j+1)));
+  if(!W2(i,j+1))wallStrip('wall',[i,j+1],[i+1,j+1],i,i+1,H,0);if(!W2(i+1,j))wallStrip('wall',[i+1,j+1],[i+1,j],-j-1,-j,H,.16);return true}
+// r_bform.js drawProp 첫머리: 목책(pal)·흙담(mudw)·기와 담(jwall)·횃불(torch)·화로(brazier). 불꽃은 코드가 움직인다
+function paintFenceTry(k,i,j){if(!(k==='pal'||k==='mudw'||k==='jwall'||k==='brazier')||!wallsOk())return false;
+  if(k==='brazier'){const p=scr(i+.5,j+.5);ctx.fillStyle='rgba(20,18,24,.28)';ctx.beginPath();ctx.ellipse(p[0],p[1],13,5.5,0,0,7);ctx.fill();ctx.drawImage(PAINT.walls,209,397,93,110,p[0]-14,p[1]-31,28,33);brazierFire([p[0],p[1]-3]);return true}
+  for(const[a,b]of propLine(i,j,k)){const ax=a[1]===b[1],A=ax?a:b,B=ax?b:a,t0=ax?A[0]:-A[1],t1=ax?B[0]:-B[1];   // 화면 왼쪽에서 오른쪽으로
+    if(k==='pal'){wallStrip('pal',A,B,t0,t1,42,0);continue}
+    if(k==='mudw'){for(const o of[-.045,.045])wallStrip('mud',ax?[A[0],A[1]+o]:[A[0]+o,A[1]],ax?[B[0],B[1]+o]:[B[0]+o,B[1]],t0,t1,24,0);continue}
+    const th=.16,H=30,x0=ax?A[0]:A[0]-th,x1=ax?B[0]:A[0]+th,y0=ax?A[1]-th:B[1],y1=ax?A[1]+th:A[1];
+    if(ax){wallStrip('wall',[x0,y1],[x1,y1],x0,x1,H,0);wallStrip('wall',[x1,y1],[x1,y0],.3,.3+2*th,H,.16)}else{wallStrip('wall',[x1,y1],[x1,y0],-y1,-y0,H,.16);wallStrip('wall',[x0,y1],[x1,y1],.3,.3+2*th,H,0)}
+    wallCap(x0-.06,y0-(ax?.06:0),x1+(ax?0:.06),y1+(ax?.06:0),H,ax)}
+  return true}
+// r_bform.js bfTorch: 횃불 기둥 그림. 그렸으면 true
+function paintTorchTry(p){if(!wallsOk())return false;ctx.drawImage(PAINT.walls,63,365,47,138,p[0]-5.6,p[1]-32,11.2,33);return true}
+// g_garb.js drawFlag: 흰 천을 문파 색으로 물들인 깃발. 색마다 한 번 굽는다
+const PFLAG={};
+function paintFlagTry(L,wv){if(!wallsOk())return false;let c=PFLAG[L.accent];
+  if(!c){c=PFLAG[L.accent]=document.createElement('canvas');c.width=122;c.height=138;const g=c.getContext('2d');g.drawImage(PAINT.walls,374,363,122,138,0,0,122,138);
+    g.globalCompositeOperation='multiply';g.fillStyle=L.accent;g.fillRect(0,9,122,129);g.globalCompositeOperation='soft-light';g.fillStyle='rgba(255,255,255,.35)';g.fillRect(0,9,122,129);
+    g.globalCompositeOperation='destination-in';g.drawImage(PAINT.walls,374,363,122,138,0,0,122,138)}
+  ctx.save();ctx.transform(1,wv*.03,wv*.035,1,-3,-76);ctx.drawImage(c,0,0,38,43);ctx.restore();return true}
 // 바닥 마름모(왼쪽·오른쪽 꼭짓점, 아래 꼭짓점)에 맞춰 너비를 정하고 아래를 맞춘다. 문루는 긴 변이 x축이면 좌우를 뒤집는다
 function paintBuild(nm,b,alpha){const im=PAINT[nm],L=scr(b.x,b.y+b.h),R=scr(b.x+b.w,b.y),B=scr(b.x+b.w,b.y+b.h),w=(R[0]-L[0])*(nm==='gate'?1.05:1.12),h=im.naturalHeight*w/im.naturalWidth,cx=(L[0]+R[0])/2;
   // 지금 변환(배율·흔들림)으로 화면 자리를 구한 뒤, 기기 화소 크기로 줄여 둔 그림을 배율 없이 찍는다
@@ -218,7 +252,7 @@ function paintSpr(nm,w,pad,flip){const im=PAINT[nm],h=Math.round(im.naturalHeigh
 const PSPR=[['tree',()=>TREES,118,12],['tree',()=>MAPLES,112,12],['pine',()=>PINES,112,12],['rock',()=>ROCKS,54,10],['bamboo',()=>BAMBOO,96,12],['stupa',()=>STUPAS,46,12]];
 function paintSprites(){if(!VISTA.on)return;for(const[nm,arr,w,pad]of PSPR){if(!pOk(nm))continue;const A=arr(),v=[paintSpr(nm,w,pad,0),paintSpr(nm,Math.round(w*.92),pad,1),paintSpr(nm,Math.round(w*1.06),pad,0)];for(let i=0;i<A.length;i++)A[i]=v[i%3]}}
 // 바깥 맵 어디서나 쓰는 그림은 시작할 때, 건물 그림은 그 건물이 있는 맵에 들어올 때 연다
-if(VISTA.on){for(const k of['vista','stone','grass','cliff','cloudsea','cherry','spire','lamp','props'])pOpen(k);
+if(VISTA.on){for(const k of['vista','stone','grass','cliff','cloudsea','cherry','spire','lamp','props','walls'])pOpen(k);
   Promise.all([...new Set(PSPR.map(e=>e[0]))].map(k=>{const im=pOpen(k);return im&&im.decode?im.decode().catch(()=>0):0})).then(paintSprites)}
 hook('regionLoaded',()=>{if(VISTA.on)for(const b of builds){const nm=paintBuildName(b);if(nm)pOpen(nm)}});
 // 석등: 등불 자리(lamps)는 그림 석등으로

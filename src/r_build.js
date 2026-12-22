@@ -138,7 +138,7 @@ function drawStall(i,j){if(paintPropTry('stall',i,j))return;
   ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=1;for(let k=1;k<4;k++){const t=k/4;ctx.beginPath();ctx.moveTo(...lerp2(scr(x-.1,y-.1,32),scr(X1+.1,y-.1,32),t));ctx.lineTo(...lerp2(scr(x-.15,Y1+.15,27),scr(X1+.15,Y1+.15,27),t));ctx.stroke()}
 }
 // 전각 안 소품 (g_hall.js): 담(wall) 한 칸짜리 벽, 기둥(pillar), 병풍(screen)
-function drawWall(i,j,mg){const x=i,y=j,X1=i+1,Y1=j+1,WH=30,top=mg?'#2a2222':'#b4ad9e',f=mg?'#3a2e2c':'#e4d9c0',sd=mg?'#2a2020':'#c3b69b';
+function drawWall(i,j,mg){if(paintWallTry(i,j,mg))return;const x=i,y=j,X1=i+1,Y1=j+1,WH=30,top=mg?'#2a2222':'#b4ad9e',f=mg?'#3a2e2c':'#e4d9c0',sd=mg?'#2a2020':'#c3b69b';
   const left=objs[j][i-1]==='wall',right=objs[j][i+1]==='wall',upW=objs[j-1]&&objs[j-1][i]==='wall',dn=objs[j+1]&&objs[j+1][i]==='wall';
   // 앞면(남쪽)과 오른면(동쪽)만 보인다. 이웃 담과 이어지는 면은 붙여 그린다
   quad([scr(x,Y1),scr(X1,Y1),scr(X1,Y1,WH),scr(x,Y1,WH)],f);quad([scr(X1,Y1),scr(X1,y),scr(X1,y,WH),scr(X1,Y1,WH)],sd);

@@ -146,12 +146,12 @@ if(LIN||LMIX){
     LC.delete(K);c.t=now;LC.set(K,c);
     ctx.drawImage(c.cv,a.x+c.ox,a.y+c.oy,c.w,c.h)};
   const _wall=drawWall,_pil=drawPillar,_scr=drawScreen,_rail=drawRail,_stall=drawStall,_prop=drawProp,_furn=drawFurn;
-  drawWall=(i,j,mg)=>linCached(`w${i},${j},${mg?1:0}`,i+.5,j+.5,()=>_wall(i,j,mg));
+  drawWall=(i,j,mg)=>linCached(`w${i},${j},${mg?1:0}${pOk('walls')?'p':''}`,i+.5,j+.5,()=>_wall(i,j,mg));
   drawPillar=(i,j,mg)=>linCached(`p${i},${j},${mg?1:0}`,i+.5,j+.5,()=>_pil(i,j,mg));
   drawScreen=(i,j,mg)=>linCached(`s${i},${j},${mg?1:0}`,i+.5,j+.5,()=>_scr(i,j,mg));
   drawRail=rl=>linCached(`r${rl.x},${rl.y}`,rl.x,rl.y+.5,()=>_rail(rl));
   drawStall=(i,j)=>linCached(`st${i},${j}`,i+.5,j+.5,()=>_stall(i,j));
-  drawProp=(kd,i,j)=>LIVE[kd]?_prop(kd,i,j):linCached(`pr${kd}${i},${j}`,i+.5,j+.5,()=>_prop(kd,i,j),[-70,-130,70,30]);
+  drawProp=(kd,i,j)=>LIVE[kd]?_prop(kd,i,j):linCached(`pr${kd}${i},${j}${pOk('walls')?'p':''}`,i+.5,j+.5,()=>_prop(kd,i,j),[-70,-130,70,30]);
   drawFurn=(kd,i,j,mg)=>kd==='forge'?_furn(kd,i,j,mg):linCached(`f${kd}${i},${j},${mg?1:0}`,i+.5,j+.5,()=>_furn(kd,i,j,mg));
 
   // 화면 해상도 잔결: 줄여 구운 바닥이 늘어나 뭉개지는 것을 덮는다

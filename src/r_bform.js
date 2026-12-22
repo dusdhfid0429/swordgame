@@ -70,9 +70,12 @@ const BF_SHACK={WH:20,rh0:7,rh1:5,wall:'plank',wc:[['#6a5a44','#5e5040','#76644a
 const BF_LOG={WH:24,rh0:12,rh1:8,wall:'log',wc:['#7a5634','#634427'],tex:'shingle',rc:{front:'#54473a',back:'#463b30',gable:'#6a4a2c',ridge:'#21170e'},door:1,win:1,base:3,gtex:bfGPlank('rgba(30,18,8,.55)')};
 const BF_LOGHALL={WH:32,rh0:16,rh1:9,wall:'log',wc:['#7e5a36','#664629'],tex:'shingle',rc:{front:'#4a3e32',back:'#3e342a',gable:'#6e4c2c',ridge:'#1c140c'},door:'big',win:1,base:6,o:.36,gtex:bfGPlank('rgba(30,18,8,.55)')};
 // 큰 횃불·뿔 장식 (통나무 홀)
-function bfTorch(p,lit=1){seg([p,up(p,26)],2.4,'#3a2414');const f=up(p,26);ctx.fillStyle='#2a1a0e';ctx.fillRect(f[0]-3,f[1]-3,6,4);if(!lit)return;
+function bfTorch(p,lit=1){const f=up(p,26);if(paintTorchTry(p))f[1]-=3;else{seg([p,up(p,26)],2.4,'#3a2414');ctx.fillStyle='#2a1a0e';ctx.fillRect(f[0]-3,f[1]-3,6,4)}if(!lit)return;
   const g=ctx.createRadialGradient(f[0],f[1]-6,1,f[0],f[1]-6,16);g.addColorStop(0,'rgba(255,200,90,.55)');g.addColorStop(1,'rgba(255,120,40,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(f[0],f[1]-6,16,0,7);ctx.fill();
   ctx.fillStyle='#ff9a3a';ctx.beginPath();ctx.moveTo(f[0]-3.5,f[1]-3);ctx.quadraticCurveTo(f[0]-2,f[1]-12,f[0],f[1]-15);ctx.quadraticCurveTo(f[0]+2,f[1]-10,f[0]+3.5,f[1]-3);ctx.fill();ctx.fillStyle='#ffe08a';ctx.beginPath();ctx.ellipse(f[0],f[1]-6,1.6,3.5,0,0,7);ctx.fill()}
+// 화로 불빛과 불꽃 (화로 윗면이 p에서 25 위)
+function brazierFire(p){const g=ctx.createRadialGradient(p[0],p[1]-32,2,p[0],p[1]-32,34);g.addColorStop(0,'rgba(255,170,60,.38)');g.addColorStop(1,'rgba(255,90,20,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p[0],p[1]-32,34,0,7);ctx.fill();
+    for(let q=0;q<3;q++){const ph=time*7+q*2,hh=14+Math.sin(ph)*4,ox=(q-1)*4;ctx.fillStyle=q===1?'#ffd050':'#ff6a20';ctx.beginPath();ctx.moveTo(p[0]+ox-4,p[1]-25);ctx.quadraticCurveTo(p[0]+ox,p[1]-25-hh,p[0]+ox+Math.sin(ph)*2,p[1]-27-hh);ctx.quadraticCurveTo(p[0]+ox+2,p[1]-25-hh*.5,p[0]+ox+4,p[1]-25);ctx.fill()}}
 function bfAntler(p){ctx.strokeStyle='#e8dcc0';ctx.lineWidth=2.2;ctx.lineCap='round';for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(p[0]+s*2,p[1]);ctx.quadraticCurveTo(p[0]+s*12,p[1]-4,p[0]+s*16,p[1]-16);ctx.stroke();
     for(const t of[.45,.75]){const q=[p[0]+s*(2+12*t),p[1]-4-8*t];bfL(q,[q[0]+s*2,q[1]-7])}}
   ctx.fillStyle='#efe4cc';ctx.beginPath();ctx.ellipse(p[0],p[1]+3,4.5,5.5,0,0,7);ctx.fill();ctx.fillStyle='#1a120c';ctx.fillRect(p[0]-3,p[1]+1,2,2);ctx.fillRect(p[0]+1,p[1]+1,2,2);ctx.lineCap='butt'}
@@ -222,7 +225,7 @@ function bfRuinPatch(b,g){const{x,y,w,h}=b,X1=x+w,Y1=y+h,r=bfR(b),{R1,R2,Eb,El,H
 const PROP={jangseung:1,sotdae:1,onggi:1,pal:1,mudw:1,fire:1,pot:1,junk:1,logs:1,hide:1,rag:1,cage:1,torch:1,jwall:1,grock:1,dummy:1,herbbed:1,stone:1,well:1,rack:1,censer:1,furnace:1,boat:1,lantern:1,skull:1,icep:1,brazier:1,gpot:1};
 function propLine(i,j,k){const L=objs[j][i-1]===k,R=objs[j][i+1]===k,U=objs[j-1]&&objs[j-1][i]===k,D=objs[j+1]&&objs[j+1][i]===k,segs=[];
   if(L||R)segs.push([[L?i:i+.5,j+.5],[R?i+1:i+.5,j+.5]]);if(U||D)segs.push([[i+.5,U?j:j+.5],[i+.5,D?j+1:j+.5]]);if(!segs.length)segs.push([[i+.15,j+.5],[i+.85,j+.5]]);return segs}
-function drawProp(k,i,j){if(paintPropTry(k,i,j))return;const r=rng(i*37+j*101+k.length),c=scr(i+.5,j+.5);
+function drawProp(k,i,j){if(paintPropTry(k,i,j)||paintFenceTry(k,i,j))return;const r=rng(i*37+j*101+k.length),c=scr(i+.5,j+.5);
   switch(k){
   case'pal':{const st=[];for(const[a,b]of propLine(i,j,'pal')){const n=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/.24));for(let s=0;s<n;s++){const t=(s+.5)/n;st.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}}
     st.sort((p,q)=>p[0]+p[1]-q[0]-q[1]);const segs=propLine(i,j,'pal');
@@ -304,8 +307,7 @@ function drawProp(k,i,j){if(paintPropTry(k,i,j))return;const r=rng(i*37+j*101+k.
       ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillRect(p[0]+ox-w*.5,p[1]-hh*.8,1.4,hh*.6)}break}
   case'brazier':{fshadow(i,j,10,5);const p=scr(i+.5,j+.5);quad([[p[0]-5,p[1]],[p[0]+5,p[1]],[p[0]+4,p[1]-22],[p[0]-4,p[1]-22]],'#6a3a26','rgba(30,12,6,.7)');
     ctx.fillStyle='#3a2418';ctx.beginPath();ctx.ellipse(p[0],p[1]-24,11,5,0,0,Math.PI);ctx.fill();ctx.fillStyle='#c84a1e';ctx.beginPath();ctx.ellipse(p[0],p[1]-25,10,4,0,0,7);ctx.fill();
-    const g=ctx.createRadialGradient(p[0],p[1]-32,2,p[0],p[1]-32,34);g.addColorStop(0,'rgba(255,170,60,.38)');g.addColorStop(1,'rgba(255,90,20,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p[0],p[1]-32,34,0,7);ctx.fill();
-    for(let q=0;q<3;q++){const ph=time*7+q*2,hh=14+Math.sin(ph)*4,ox=(q-1)*4;ctx.fillStyle=q===1?'#ffd050':'#ff6a20';ctx.beginPath();ctx.moveTo(p[0]+ox-4,p[1]-25);ctx.quadraticCurveTo(p[0]+ox,p[1]-25-hh,p[0]+ox+Math.sin(ph)*2,p[1]-27-hh);ctx.quadraticCurveTo(p[0]+ox+2,p[1]-25-hh*.5,p[0]+ox+4,p[1]-25);ctx.fill()}break}
+    brazierFire(p);break}
   case'gpot':{fshadow(i,j,13,6);const p=scr(i+.5,j+.5);ctx.fillStyle='#2a2a24';ctx.beginPath();ctx.ellipse(p[0],p[1]-10,13,10,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle=OUT;ctx.lineWidth=1;ctx.stroke();
     ctx.fillStyle='#3a3a30';ctx.beginPath();ctx.ellipse(p[0],p[1]-17,12,4.5,0,0,7);ctx.fill();ctx.fillStyle='#5ab83a';ctx.beginPath();ctx.ellipse(p[0],p[1]-17,10,3.5,0,0,7);ctx.fill();
     for(let q=0;q<3;q++){const t=(time*.7+q/3)%1;ctx.fillStyle=`rgba(140,230,90,${.5*(1-t)})`;ctx.beginPath();ctx.arc(p[0]+(q-1)*5+Math.sin(t*5+q)*2,p[1]-20-t*26,2.5+t*4,0,7);ctx.fill()}

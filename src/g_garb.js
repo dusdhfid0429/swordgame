@@ -117,6 +117,7 @@ function drawFlag(i,j,sid){
   const p=toScreen(i+.5,j+.5),L=lookOf(sid);if(!L)return;const wv=Math.sin(time*2.4+i+j);
   ctx.save();ctx.translate(p.x,p.y);ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(0,0,8,3.5,0,0,7);ctx.fill();
   ctx.fillStyle='#3a2a1c';ctx.fillRect(-1.6,-78,3.2,78);ctx.fillStyle=L.trim;ctx.beginPath();ctx.arc(0,-79,2.6,0,7);ctx.fill();
+  if(paintFlagTry(L,wv)){drawEmblem(ctx,sid,16+wv*.8,-53+wv*.6,19);ctx.restore();return}
   const x0=1.5,y0=-74,fw=26,fh=36,pts=[[x0,y0],[x0+fw,y0+wv*2],[x0+fw+wv,y0+fh+wv*2],[x0+fw*.5,y0+fh+6+wv],[x0,y0+fh]];
   poly(pts,L.accent);ctx.strokeStyle=L.trim;ctx.lineWidth=1.6;ctx.stroke();
   drawEmblem(ctx,sid,x0+fw/2+wv*.5,y0+fh/2+wv,20);ctx.restore()}
