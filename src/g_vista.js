@@ -95,21 +95,23 @@ function mkCherry(seed){const c=document.createElement('canvas');c.width=170;c.h
   return c}
 let CHERRY=null;
 // 봄 바깥 맵(본산·성읍·명소·개봉)의 활엽수 일부와 매화를 벚나무로 (g_season.js seaSpr 첫머리)
-function vistaTree(ob,i,j){if(!VISTA.on||(ob!=='tree'&&ob!=='plum')||REGION().in||REGION().hall)return null;
+function vistaTree(ob,i,j){if(VISTA.on&&(ob==='tree'||ob==='maple'))VISTA.lfN=(VISTA.lfN||0)+1;if(!VISTA.on||(ob!=='tree'&&ob!=='plum')||REGION().in||REGION().hall)return null;
   if(typeof season==='function'&&season()!=='봄')return null;const R=REGION();if(!(R.hq||R.city||R.lm||REG==='gaebong'))return null;
   if(hash(i*17+3,j*29+7)>(ob==='plum'?.5:.28))return null;
-  const pc=paintCherry();if(pc)return{spr:pc[0],L:[[pc[0],1]]};if(!CHERRY)CHERRY=[mkCherry(301),mkCherry(317),mkCherry(331)];const s=CHERRY[(i*7+j*3)%3];return{spr:s,L:[[s,1]]}}
+  VISTA.chN=(VISTA.chN||0)+1;const pc=paintCherry();if(pc)return{spr:pc[0],L:[[pc[0],1]]};if(!CHERRY)CHERRY=[mkCherry(301),mkCherry(317),mkCherry(331)];const s=CHERRY[(i*7+j*3)%3];return{spr:s,L:[[s,1]]}}
 // ---------- 꽃잎·낮 색보정 ----------
-// 색보정(낮 빛·위쪽 안개·가장자리 어둡게)은 화면 크기·낮 세기(5단계)별로 한 장 그려 두고 drawImage 한 번. soft-light 합성은 휴대폰에서 무거워 쓰지 않는다
+// 색보정(낮 빛·위쪽 안개; 가장자리 어둡게는 g_draw vignette가 이미 한다)은 화면 크기·낮 세기(5단계)별로 한 장 그려 두고 drawImage 한 번. soft-light 합성은 휴대폰에서 무거워 쓰지 않는다
 const GRC={};
 function gradeCv(a){const q=Math.round(a*4),key=W+'x'+H+'|'+q;if(GRC[key])return GRC[key];for(const k in GRC)if(!k.startsWith(W+'x'+H))delete GRC[k];
   const c=document.createElement('canvas'),s=.5;c.width=Math.ceil(W*s);c.height=Math.ceil(H*s);const g=c.getContext('2d');g.scale(s,s);const A=q/4;
   if(A>0){g.fillStyle=`rgba(255,214,150,${.07*A})`;g.fillRect(0,0,W,H);const tg=g.createLinearGradient(0,0,0,H*.35);tg.addColorStop(0,`rgba(235,240,245,${.2*A})`);tg.addColorStop(1,'rgba(235,240,245,0)');g.fillStyle=tg;g.fillRect(0,0,W,H*.35)}
-  const vg=g.createRadialGradient(W/2,H*.52,Math.min(W,H)*.42,W/2,H*.52,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(10,8,14,0)');vg.addColorStop(1,'rgba(10,8,14,.38)');g.fillStyle=vg;g.fillRect(0,0,W,H);
   return GRC[key]=c}
 hook('afterDark',()=>{if(!VISTA.on||!P||REGION().in||REGION().hall||REGION().cave)return;
-  const dk=darkLvl();ctx.drawImage(gradeCv(dk<.35?1-dk/.35:0),0,0,W,H);
-  if(typeof season==='function'&&season()==='봄'){const ps=VISTA.petals;while(ps.length<34)ps.push({x:Math.random()*W,y:Math.random()*H,v:14+Math.random()*16,s:2.2+Math.random()*2.4,a:Math.random()*7,w:1+Math.random()*2});
+  const dk=darkLvl();if(dk<.35)ctx.drawImage(gradeCv(1-dk/.35),0,0,W,H);
+  // 꽃잎은 화면에 벚나무가 보일 때만, 그 수만큼(나무 하나에 3장, 34장까지). 비·눈·바람 없는 날만 (동훈님 2026-12-22 "지역과 날씨에 맞게")
+  const chN=VISTA.chN||0;VISTA.chLast=chN;VISTA.chN=0;VISTA.lfLast=VISTA.lfN||0;VISTA.lfN=0;const want=G.weather==='비'||G.weather==='눈'?0:Math.min(34,chN*3);
+  if(VISTA.petals.length>want)VISTA.petals.length=want;
+  if(want>0){const ps=VISTA.petals;while(ps.length<want)ps.push({x:Math.random()*W,y:Math.random()*H,v:14+Math.random()*16,s:2.2+Math.random()*2.4,a:Math.random()*7,w:1+Math.random()*2});
     const dt=Math.min(.05,time-(VISTA.t||time));VISTA.t=time;
     for(const q of ps){q.y+=q.v*dt;q.x+=(Math.sin(time*q.w+q.a)*18+10)*dt;q.a+=dt*q.w;if(q.y>H+8||q.x>W+8){q.y=-8;q.x=Math.random()*W*1.1-W*.1}
       ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.a);ctx.scale(1,.55+.45*Math.sin(q.a*1.7));ctx.fillStyle=q.s>3.6?'rgba(255,226,236,.92)':'rgba(242,166,194,.9)';ctx.beginPath();ctx.ellipse(0,0,q.s,q.s*.6,0,0,7);ctx.fill();ctx.restore()}}});
@@ -181,3 +183,6 @@ function paintSpireTry(k){if(!VISTA.on||!pOk('spire'))return null;if(PSPIRE[k])r
     const t=document.createElement('canvas');t.width=w;t.height=h;const tg=t.getContext('2d');if(s===1){tg.translate(w,0);tg.scale(-1,1)}tg.drawImage(im,0,0,w,h);tg.setTransform(1,0,0,1,0,0);
     tg.globalCompositeOperation='multiply';tg.fillStyle=`rgb(${hi.map((v,i)=>Math.min(255,v/base[i]*255)|0).join(',')})`;tg.fillRect(0,0,w,h);tg.globalCompositeOperation='destination-in';if(s===1){tg.translate(w,0);tg.scale(-1,1)}tg.drawImage(im,0,0,w,h);
     g.drawImage(t,x,0);return c})}
+// 화면에 떠도는 계절 입자(g_draw embers: 봄 꽃잎·가을 잎): 고화질에서는 그 계절 나무가 화면에 있을 때만, 나무 수만큼. 비·눈 날엔 없음 (동훈님 2026-12-22)
+function vistaEmber(sea,i){if(!VISTA.on)return true;if(G.weather==='비'||G.weather==='눈')return false;
+  const n=sea==='봄'?(VISTA.chLast||0)*2:sea==='가을'?(VISTA.lfLast||0):99;return i<n}
