@@ -14309,9 +14309,9 @@ function paintBuild(nm,b,alpha){const im=PAINT[nm],L=scr(b.x,b.y+b.h),R=scr(b.x+
   ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=alpha;if(nm==='gate'&&b.w>b.h){ctx.translate(Math.round(dx+c.width),0);ctx.scale(-1,1);ctx.drawImage(c,0,Math.round(dy))}else ctx.drawImage(c,Math.round(dx),Math.round(dy));ctx.restore()}
 
 const PSC={};
-function pScaled(nm,wd){const cw=Math.max(8,Math.round(wd)),key=nm+cw;let c=PSC[key];if(c)return c;
+function pScaled(nm,wd){const cw=Math.max(8,Math.round(wd)),key=nm+cw;let c=PSC[key];if(c){delete PSC[key];PSC[key]=c;return c}
   const im=PAINT[nm];c=document.createElement('canvas');c.width=cw;c.height=Math.round(im.naturalHeight*cw/im.naturalWidth);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);
-  const ks=Object.keys(PSC);if(ks.length>8)delete PSC[ks[0]];return PSC[key]=c}
+  const ks=Object.keys(PSC);if(ks.length>14)delete PSC[ks[0]];return PSC[key]=c}
 
 function paintBuildTry(b,alpha){const nm=VISTA.on&&paintBuildName(b);if(nm&&pOk(nm)){if(PBASE[nm])paintBase(nm,b,alpha);else paintBuild(nm,b,alpha);return true}return false}
 

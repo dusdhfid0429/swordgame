@@ -237,11 +237,11 @@ function paintBuild(nm,b,alpha){const im=PAINT[nm],L=scr(b.x,b.y+b.h),R=scr(b.x+
   // 지금 변환(배율·흔들림)으로 화면 자리를 구한 뒤, 기기 화소 크기로 줄여 둔 그림을 배율 없이 찍는다
   const m=ctx.getTransform(),c=pScaled(nm,w*m.a),dx=m.a*(cx-w/2)+m.e,dy=m.d*(B[1]-h+h*.04)+m.f;
   ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=alpha;if(nm==='gate'&&b.w>b.h){ctx.translate(Math.round(dx+c.width),0);ctx.scale(-1,1);ctx.drawImage(c,0,Math.round(dy))}else ctx.drawImage(c,Math.round(dx),Math.round(dy));ctx.restore()}
-// 그림을 기기 화소 너비로 한 번 줄여 둔다. 열쇠는 그림 이름+너비 (줌 중에는 너비가 바뀌어 새로 만든다, 40장까지)
+// 그림을 기기 화소 너비로 한 번 줄여 둔다. 열쇠는 그림 이름+너비 (줌 중에는 너비가 바뀌어 새로 만든다, 가장 오래 안 쓴 것부터 버려 15장까지)
 const PSC={};
-function pScaled(nm,wd){const cw=Math.max(8,Math.round(wd)),key=nm+cw;let c=PSC[key];if(c)return c;
+function pScaled(nm,wd){const cw=Math.max(8,Math.round(wd)),key=nm+cw;let c=PSC[key];if(c){delete PSC[key];PSC[key]=c;return c}
   const im=PAINT[nm];c=document.createElement('canvas');c.width=cw;c.height=Math.round(im.naturalHeight*cw/im.naturalWidth);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);
-  const ks=Object.keys(PSC);if(ks.length>8)delete PSC[ks[0]];return PSC[key]=c}
+  const ks=Object.keys(PSC);if(ks.length>14)delete PSC[ks[0]];return PSC[key]=c}
 // r_build.js drawBuild 첫머리가 부른다. 그렸으면 true
 function paintBuildTry(b,alpha){const nm=VISTA.on&&paintBuildName(b);if(nm&&pOk(nm)){if(PBASE[nm])paintBase(nm,b,alpha);else paintBuild(nm,b,alpha);return true}return false}
 // 나무·바위·대숲·석탑: 그림이 오면 SPRITES 배열을 제자리에서 바꾼다 (칸 그림 틀: 아래 pad px가 뿌리 자리, 그림자 타원)

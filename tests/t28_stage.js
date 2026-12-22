@@ -32,7 +32,7 @@ const shot=n=>__dirname+'/shots/'+n+'.png';
     const r=g&&[0,1,-1].some(d=>seen.has([Math.floor(g.x)+d,Math.floor(g.y)]+'')||seen.has([Math.floor(g.x)+d,Math.floor(g.y)+1]+''));loadRegion('gaebong');return r});
   ok('숭산 소림사 뒤로 나한당 가는 길',ss);
   // 화산파: 화산 맵 중턱 포털 → 산문 → 외원 → 본산 → 후산(제자만)
-  await p.evaluate(()=>{P.silver=999;const g=REGIONS[REGIONS.hq_hwasan_gate.lmVia].gates.find(q=>q.to==='hq_hwasan_gate');travel(g)});await p.waitForTimeout(1200);
+  await p.evaluate(()=>{P.silver=999;const g=REGIONS[REGIONS.hq_hwasan_gate.lmVia].gates.find(q=>q.to==='hq_hwasan_gate');travel(g)});await p.waitForFunction(()=>REG==='hq_hwasan_gate'&&!P.traveling&&!LOAD_ON,null,{timeout:45000}).catch(()=>{});await p.waitForTimeout(300);   // 느린 CI에서 이동·로딩이 1.2초를 넘긴다
   const z=await p.evaluate(()=>({reg:REG,zone:regionAt(Math.floor(P.x),Math.floor(P.y))}));
   ok(`성에서 들어가면 ${z.zone}`,z.reg==='hq_hwasan_gate');
   await p.evaluate(()=>{P.x=20.5;P.y=24.5;const t=iso(P.x,P.y);cam.x=t.x;cam.y=t.y});await p.waitForTimeout(800);await p.screenshot({path:shot('stage_gate')});
