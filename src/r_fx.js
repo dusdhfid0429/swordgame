@@ -60,7 +60,8 @@ function sparks(f,x,y,col,k,g=260){const t=f.max-f.life;ctx.lineCap='round';
   for(const q of f.sp){const px=x+q.vx*t,py=y+q.vy*t+g*t*t,vy=q.vy+2*g*t;ctx.strokeStyle=rgba(q.w?HI:col,k*1.1);ctx.lineWidth=q.w?1.2:2;
     ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px-q.vx*.035,py-vy*.035);ctx.stroke()}}
 const mkSparks=(n,v,up=.6)=>Array.from({length:n},()=>{const a=rnd()*Math.PI*2,s=v*(.35+rnd()*.8);return{vx:Math.cos(a)*s,vy:Math.sin(a)*s*.6-v*up,w:rnd()<.4}});
-function shock(x,y,rx,ry,col,k,w){ctx.save();ctx.translate(x,y);ctx.scale(1,ry/rx);
+function shock(x,y,rx,ry,col,k,w){if(brushOk()){brushSpr('ring',x,y,rx*2.1,rx*2.1,rx*.05,col,.85*k,ry/rx);return}
+  ctx.save();ctx.translate(x,y);ctx.scale(1,ry/rx);
   const g=ctx.createRadialGradient(0,0,rx*.55,0,0,rx);g.addColorStop(0,rgba(col,0));g.addColorStop(.82,rgba(col,.35*k));g.addColorStop(.95,rgba(HI,.8*k));g.addColorStop(1,rgba(col,0));
   ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,rx,0,7);ctx.fill();ctx.restore()}
 // crescent sword-qi ribbon swept along an iso ellipse; thick bright leading edge, streaky tail
@@ -73,6 +74,9 @@ function ribbon(f,p,k,o={}){
   for(let i=0;i<=n;i++){const u=tail+(head-tail)*i/n,q=i/n,w=thick*Math.pow(q,.9)*Math.min(1,(1-q)*14+.25)/rx;outer.push(P2(u,1+w*.25));inner.push(P2(u,1-w));mid.push(P2(u,1-w*.35))}
   const fade=Math.min(1,k*2.2)*(o.al??1);
   if(o.ghost){const e=outer.slice(n*.2|0);ctx.strokeStyle=rgba(f.col,.5*fade);ctx.lineWidth=o.ghost;path(e);ctx.stroke();ctx.strokeStyle=rgba(HI,.6*fade);ctx.lineWidth=o.ghost*.35;path(e);ctx.stroke();return outer}
+  if(brushOk()){   // 붓 반달 (r_brush.js): 머리 각도까지 돌리고, 막 휘두르기 시작한 때와 꼬리가 따라붙는 때는 옅게
+    brushArc(p.x,cy-lift*.5,rx*1.04,ry*1.04,a0+dir*sp*head,dir,thick,sp>3.6,f.col,fade*Math.min(1,head*1.4)*Math.min(1,(head-tail)*2.2)*(o.soft?.8:1));
+    const tip=outer[n];if(k>.5&&!o.noTip)glowDot(tip[0],tip[1],12,f.col,(k-.5)*1.4);return outer}
   ctx.fillStyle=rgba(f.col,.22*fade);path([...outer,...inner.reverse()]);ctx.fill();inner.reverse();
   ctx.fillStyle=rgba(f.col,.38*fade);path([...outer.slice(n/3|0),...mid.slice(n/3|0).reverse()]);ctx.fill();
   if(!f.st)f.st=Array.from({length:9},()=>({rr:rnd(),s:rnd()*.7,w:.6+rnd()*1.6,c:rnd()<.35}));
@@ -85,11 +89,13 @@ function ribbon(f,p,k,o={}){
 const THR={thrust:1,punch:1,gust:1.1};   // v212: 끝이 병기 사거리에 닿는다 (fArc가 r을 병기 길이로 맞춘다)
 function thrustGeo(f){const rx=f.r*55,ry=f.r*32,c=Math.cos(f.ang),s=Math.sin(f.ang);return{ux:c,uy:s,L:rx*ry/Math.hypot(ry*c,rx*s)*(THR[f.mo]||THR.thrust)}}
 function drawThrust(f,p,k){const{ux,uy,L}=thrustGeo(f),pr=1-k,nx=-uy,ny=ux,ox=p.x+ux*6,oy=p.y-26+uy*6,fade=Math.min(1,k*2.2),an=Math.atan2(uy,ux);
-  const ring=(x,y,R,al,w)=>{ctx.save();ctx.translate(x,y);ctx.rotate(an);ctx.beginPath();ctx.ellipse(0,0,R*.38,R,0,0,7);ctx.strokeStyle=rgba(f.col,al);ctx.lineWidth=w;ctx.stroke();ctx.strokeStyle=rgba(HI,al*.8);ctx.lineWidth=w*.35;ctx.stroke();ctx.restore()};
+  const ring=(x,y,R,al,w)=>{if(brushOk()){ctx.save();ctx.translate(x,y);ctx.rotate(an);ctx.scale(.42,1);brushSpr('ring',0,0,R*2.3,R*2.3,R*.09,f.col,al*1.2);ctx.restore();return}ctx.save();ctx.translate(x,y);ctx.rotate(an);ctx.beginPath();ctx.ellipse(0,0,R*.38,R,0,0,7);ctx.strokeStyle=rgba(f.col,al);ctx.lineWidth=w;ctx.stroke();ctx.strokeStyle=rgba(HI,al*.8);ctx.lineWidth=w*.35;ctx.stroke();ctx.restore()};
   if(f.mo==='gust'){   // 권풍: 주먹 바람이 고리 셋으로 겹쳐 밀려 나간다
     for(let i=0;i<3;i++){const u=Math.min(1,pr*1.5-i*.2);if(u<=0)continue;const R=(7+f.w*1.6)*(.7+u*1.3);ring(ox+ux*L*u,oy+uy*L*u,R,.7*(1-u)*fade,2.4)}return}
   const head=Math.min(1,pr/(f.mo==='punch'?.16:.22)),tail=Math.max(0,(pr-.3)/.7);if(head-tail<.02)return;
   const hx=ox+ux*L*head,hy=oy+uy*L*head,tx=ox+ux*L*tail,ty=oy+uy*L*tail;
+  if(f.mo==='punch'&&brushOk()){const R=6+f.w*2;brushLine('streak',tx,ty,hx,hy,R*2.2,f.col,.7*fade);brushSpr('swirl',hx,hy,R*3.4,R*3.4,(f.flip?-1:1)*pr*7,f.col,fade);
+    if(head>=1){const u=Math.min(1,(pr-.16)/.6);ring(hx,hy,R*(1+u*1.8),.75*(1-u)*fade,3)}return}
   if(f.mo==='punch'){const R=6+f.w*2;   // 주먹: 손끝에서 넓어지는 기의 덩어리, 닿는 끝에 공기가 터지는 고리
     ctx.fillStyle=rgba(f.col,.22*fade);path([[tx+nx*R*.35,ty+ny*R*.35],[hx+nx*R,hy+ny*R],[hx-nx*R,hy-ny*R],[tx-nx*R*.35,ty-ny*R*.35]]);ctx.fill();
     glowDot(hx,hy,R*2,f.col,fade);ctx.fillStyle=rgba(HI,.8*fade);ctx.beginPath();ctx.arc(hx,hy,R*.4,0,7);ctx.fill();
@@ -98,6 +104,7 @@ function drawThrust(f,p,k){const{ux,uy,L}=thrustGeo(f),pr=1-k,nx=-uy,ny=ux,ox=p.
     for(const q of f.st){const sx=hx-ux*L*q.s+nx*R*q.o,sy=hy-uy*L*q.s+ny*R*q.o;ctx.strokeStyle=rgba(f.col,.5*fade);ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+ux*L*q.s*.6,sy+uy*L*q.s*.6);ctx.stroke()}
     return}
   const W=2.5+f.w*1.1,bx=tx+(hx-tx)*.8,by=ty+(hy-ty)*.8,px=hx+ux*W*2.6,py=hy+uy*W*2.6;   // 찌르기: 꼬리에서 굵어져 창끝처럼 뾰족해지는 한 줄기
+  if(brushOk()){brushLine('spear',tx,ty,px+ux*W,py+uy*W,W*7,f.col,fade);if(k>.4)glowDot(px,py,8+W*1.3,f.col,(k-.4)*1.4);return}
   for(const[m,al]of[[1.9,.2],[1,.5]]){ctx.fillStyle=rgba(f.col,al*fade);path([[tx,ty],[bx+nx*W*m,by+ny*W*m],[px+ux*W*(m-1),py+uy*W*(m-1)],[bx-nx*W*m,by-ny*W*m]]);ctx.fill()}
   ctx.strokeStyle=rgba(HI,.95*fade);ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(tx+(hx-tx)*.3,ty+(hy-ty)*.3);ctx.lineTo(px,py);ctx.stroke();
   if(!f.st)f.st=Array.from({length:5},()=>({o:(rnd()-.5)*3.2,s:.15+rnd()*.35}));
@@ -135,7 +142,7 @@ function drawCleave(f,p,k){const pr=1-k,s=f.s||1,L=36*s,cx=p.x,cy=p.y-30,an=f.an
   ctx.fillStyle=rgba(f.col,.7*fa);path([...pts.map((q,i)=>[(q[0]*2+bot[i][0])/3,(q[1]*2+bot[i][1])/3]),...bot.map((q,i)=>[(q[0]+pts[i][0])/2,(q[1]+pts[i][1])/2]).reverse()]);ctx.fill();
   ctx.strokeStyle=rgba(HI,.95*fa);ctx.lineWidth=3*s;path(pts.map((q,i)=>[(q[0]*3+bot[i][0]*2)/5,(q[1]*3+bot[i][1]*2)/5]));ctx.stroke();
   if(h<1)return;const u=Math.min(1,(pr-.14)/.6),[rx,ry]=isoR(.55*s*(.5+u*1.1));   // 내리친 자리에서 납작하게 퍼지는 충격
-  ctx.strokeStyle=rgba(f.col,.65*(1-u)*fa);ctx.lineWidth=3.5*(1-u)+1;ctx.beginPath();ctx.ellipse(cx,p.y,rx,ry,0,0,7);ctx.stroke();
+  if(brushOk())shock(cx,p.y,rx,ry,f.col,(1-u)*fa);else{ctx.strokeStyle=rgba(f.col,.65*(1-u)*fa);ctx.lineWidth=3.5*(1-u)+1;ctx.beginPath();ctx.ellipse(cx,p.y,rx,ry,0,0,7);ctx.stroke()}
   glowDot(cx,cy,20*s*(1-u*.5),f.col,(1-u)*.8*fa);
   if(!f.st)f.st=Array.from({length:5},()=>({a:-Math.PI/2+(rnd()-.5)*2.2,v:28+rnd()*30,r:1.5+rnd()*1.8}));   // 튀는 파편: 위로 튀었다 떨어진다
   for(const q of f.st){const t=u*.9,x=cx+Math.cos(q.a)*q.v*t,y=p.y-8+Math.sin(q.a)*q.v*t+60*t*t;ctx.fillStyle=rgba(f.col,.8*(1-u));ctx.beginPath();ctx.arc(x,y,q.r,0,7);ctx.fill()}}
@@ -152,6 +159,7 @@ function drawGlow(f){
       ctx.save();ctx.translate(p.x,p.y);strokeBolts(bs,f.col,k,.5);ctx.restore()}}
   else if(f.t==='line'){const b=toScreen(f.ex,f.ey),ay=p.y-26,by=b.y-26,pr=Math.min(1,(1-k)*4),bx=p.x+(b.x-p.x)*pr,ey=ay+(by-ay)*pr,dx=bx-p.x,dy=ey-ay,l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l;
     const pts=[];for(let n=0;n<=24;n++){const t=n/24,o=f.wavy?Math.sin(t*12-time*30)*8*(1-t*.4):0;pts.push([p.x+dx*t+nx*o,ay+dy*t+ny*o])}
+    if(brushOk()&&!f.wavy){brushLine('streak',p.x,ay,bx,ey,f.w*5+6,f.col,k);glowDot(bx,ey,f.w*3+8,f.col,k*.8);ctx.globalAlpha=1;return}
     for(const[w,c,al]of[[f.w*3,f.col,.18],[f.w*1.4,f.col,.6],[f.w*.45,HI,.95]]){ctx.strokeStyle=rgba(c,al*k);ctx.lineWidth=w;path(pts);ctx.stroke()}
     if(!f.st)f.st=Array.from({length:6},()=>({o:(rnd()-.5)*f.w*2.4,s:rnd()*.5,w:.6+rnd()}));
     for(const s of f.st){ctx.strokeStyle=rgba(f.col,.7*k);ctx.lineWidth=s.w;ctx.beginPath();ctx.moveTo(p.x+dx*s.s+nx*s.o,ay+dy*s.s+ny*s.o);ctx.lineTo(bx+nx*s.o*.3,ey+ny*s.o*.3);ctx.stroke()}
@@ -160,11 +168,13 @@ function drawGlow(f){
     if(!f.sp){f.sp=mkSparks(14,170*s);f.rays=mkRays(9,30,80,1.6)}
     glowDot(p.x,p.y,80*s,f.col,.9*k,.5);
     if(f.el){const bs=flick(f,()=>boltPts(p.x+(rnd()-.5)*40*s,p.y-top,p.x,p.y,70*s,.22,0,[]));if(hot>0||Math.sin(time*60)>0)strokeBolts(bs,f.col,Math.max(hot,.35*k),s)}
+    else if(brushOk()){brushLine('spear',p.x,p.y-top,p.x,p.y+6*s,46*s*(.45+.55*hot),f.col,k)}
     else{const w=14*s*(.4+.6*hot),g=ctx.createLinearGradient(0,p.y-top,0,p.y);g.addColorStop(0,rgba(f.col,0));g.addColorStop(1,rgba(f.col,.75*k));ctx.fillStyle=g;
       ctx.beginPath();ctx.moveTo(p.x-w*.15,p.y-top);ctx.lineTo(p.x-w,p.y);ctx.lineTo(p.x+w,p.y);ctx.lineTo(p.x+w*.15,p.y-top);ctx.fill();
       ctx.strokeStyle=rgba(HI,.9*k);ctx.lineWidth=2.5*s*(.5+hot);ctx.beginPath();ctx.moveTo(p.x,p.y-top);ctx.lineTo(p.x,p.y);ctx.stroke()}
     flare(p.x,p.y,f.rays,f.col,k,s);sparks(f,p.x,p.y-4,f.col,k)}
   else if(f.t==='star'){const s=f.s*(1+(1-k)*.6),cy=p.y-28;if(!f.rays){f.rays=mkRays(8,10,26,6.28);f.cr=rnd()*.8}
+    if(brushOk()){glowDot(p.x,cy,22*s,f.col,k*.6);const z=60*s*(.55+.45*k);brushSpr('burst',p.x,cy,z,z,f.cr,f.col,k*1.1);ctx.globalAlpha=1;return}
     glowDot(p.x,cy,26*s,f.col,k);
     for(const r of f.rays){const a=r.a+f.cr,L=r.l*s;ctx.strokeStyle=rgba(f.col,.8*k);ctx.lineWidth=r.w;ctx.beginPath();ctx.moveTo(p.x+Math.cos(a)*5*s,cy+Math.sin(a)*5*s);ctx.lineTo(p.x+Math.cos(a)*L,cy+Math.sin(a)*L);ctx.stroke()}
     for(let n=0;n<4;n++){const a=n*Math.PI/2+f.cr,L=(n%2?22:34)*s*k;ctx.fillStyle=rgba(HI,k);ctx.beginPath();ctx.moveTo(p.x+Math.cos(a)*L,cy+Math.sin(a)*L);
@@ -185,6 +195,7 @@ const DARKEN={bolt:150,zap:90,vortex:80,spin:70,arc:50,thrust:50,crackle:40};
 function drawGlow2(f){
   const p=toScreen(f.x,f.y),k=f.life/f.max;ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=(f.dim||1)*(f.pw||1);
   if(f.t==='vortex'){const[rx,ry]=isoR(f.r*(.3+.7*k));glowDot(p.x,p.y-10,rx*.5,f.col,k,.5);
+    if(brushOk()){brushSpr('swirl',p.x,p.y-10,rx*2.2,rx*2.2,time*9,f.col,k,ry/rx);brushSpr('ring',p.x,p.y-10,rx*1.5,rx*1.5,time*12,f.col,k*.6,ry/rx);ctx.globalAlpha=1;return}
     for(let arm=0;arm<3;arm++){const pts=[];for(let n=0;n<=30;n++){const t=n/30,a=-time*9+arm*2.09+t*5;pts.push([p.x+Math.cos(a)*rx*t,p.y-10+Math.sin(a)*ry*t])}
       for(const[w,c,al]of[[f.w*3,f.col,.25],[f.w,f.col,.8],[1.2,HI,.9]]){ctx.strokeStyle=rgba(c,al*k);ctx.lineWidth=w;path(pts);ctx.stroke()}}}
   else if(f.t==='zap'){const b=toScreen(f.ex,f.ey),bs=flick(f,()=>boltPts(p.x,p.y-28,b.x,b.y-28,Math.hypot(b.x-p.x,b.y-p.y)*.25,.25,0,[]));
@@ -227,6 +238,7 @@ function drawProj(q){
     ctx.fillStyle=rgba(q.c,.45);ctx.beginPath();ctx.arc(-r*.3,0,r,-1.35,1.35);ctx.arc(-r*.75,0,r*1.02,1.15,-1.15,true);ctx.closePath();ctx.fill();
     ctx.strokeStyle=rgba(HI,.5);ctx.lineWidth=1;for(const y of[-.5,0,.5]){ctx.beginPath();ctx.moveTo(-r*.6,y*r);ctx.lineTo(-r*4.2,y*r*.7);ctx.stroke()}
     ctx.strokeStyle=rgba(HI,.95);ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(-r*.3,0,r,-1.25,1.25);ctx.stroke()}
+  else if(q.kind==='crescent'&&brushOk()){const r=Math.min(12*s,16);brushLine('streak',-r*2.6,0,r*.2,0,r*1.3,q.c,.45);ctx.scale(.7,1);brushSpr('crescent',-r*.2,0,r*2.4,r*2.4,Math.PI,q.c,1)}
   else if(q.kind==='crescent'){const r=Math.min(12*s,16);ctx.scale(.55,1);
     ctx.fillStyle=rgba(q.c,.5);ctx.beginPath();ctx.arc(-r*.4,0,r,-1.3,1.3);ctx.arc(-r*1.1,0,r*1.05,1.05,-1.05,true);ctx.closePath();ctx.fill();
     for(let i=0;i<4;i++){const a=-.9+i*.6;ctx.strokeStyle=rgba(i%2?HI:q.c,.45);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-r*.4+Math.cos(a)*r*.85,Math.sin(a)*r*.85);ctx.lineTo(-r*2.6,Math.sin(a)*r*.6);ctx.stroke()}
@@ -235,10 +247,12 @@ function drawProj(q){
     ctx.strokeStyle='#d9c9a3';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(-22*s,0);ctx.lineTo(10*s,0);ctx.stroke();
     ctx.fillStyle='#eef2f4';ctx.beginPath();ctx.moveTo(15*s,0);ctx.lineTo(8*s,3*s);ctx.lineTo(8*s,-3*s);ctx.fill();
     ctx.strokeStyle=rgba(q.c,.9);ctx.lineWidth=1.4;for(const k of[-1,1]){ctx.beginPath();ctx.moveTo(-22*s,0);ctx.lineTo(-27*s,k*4*s);ctx.stroke()}}
+  else if(q.kind==='spear'&&brushOk())brushLine('spear',-30*s,0,20*s,0,17*s,q.c,1);
+  else if(q.kind==='ring'&&brushOk())brushSpr('ring',0,0,24*s,24*s,time*20,q.c,1,.5);
   else if(q.kind==='spear'){ctx.fillStyle=rgba(q.c,.8);ctx.beginPath();ctx.moveTo(18*s,0);ctx.lineTo(-4*s,5*s);ctx.lineTo(-26*s,0);ctx.lineTo(-4*s,-5*s);ctx.closePath();ctx.fill();
     ctx.fillStyle=rgba(HI,.95);ctx.beginPath();ctx.moveTo(16*s,0);ctx.lineTo(-2*s,2*s);ctx.lineTo(-18*s,0);ctx.lineTo(-2*s,-2*s);ctx.closePath();ctx.fill()}
   else if(q.kind==='ring'){for(const[w,c]of[[6*s,q.c],[1.6*s,HI]]){ctx.lineWidth=w;ctx.strokeStyle=rgba(c,.9);ctx.beginPath();ctx.ellipse(0,0,10*s,4.5*s,time*20,0,5);ctx.stroke()}}
-  else{glowDot(0,0,10*s,q.c,1);if(q.X.art.elc){const bs=flick(q,()=>{const o=[];for(let i=0;i<3;i++){const a=rnd()*6.28;boltPts(0,0,Math.cos(a)*14*s,Math.sin(a)*14*s,6,0,2,o)}return o},.05);strokeBolts(bs,q.c,1,.35)}}
+  else{if(brushOk()&&!q.X.art.elc){brushSpr('swirl',0,0,28*s,28*s,time*14+(q.ph||0),q.c,1)}else glowDot(0,0,10*s,q.c,1);if(q.X.art.elc){const bs=flick(q,()=>{const o=[];for(let i=0;i<3;i++){const a=rnd()*6.28;boltPts(0,0,Math.cos(a)*14*s,Math.sin(a)*14*s,6,0,2,o)}return o},.05);strokeBolts(bs,q.c,1,.35)}}
   ctx.restore();
 }
 function lightAt(x,y,r,a){if(a<=0)return;const g=lx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(1,'rgba(0,0,0,0)');lx.fillStyle=g;lx.fillRect(x-r,y-r,r*2,r*2)}

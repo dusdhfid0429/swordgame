@@ -252,6 +252,7 @@ function paintSpr(nm,w,pad,flip){const im=PAINT[nm],h=Math.round(im.naturalHeigh
 const PSPR=[['tree',()=>TREES,118,12],['tree',()=>MAPLES,112,12],['pine',()=>PINES,112,12],['rock',()=>ROCKS,54,10],['bamboo',()=>BAMBOO,96,12],['stupa',()=>STUPAS,46,12]];
 function paintSprites(){if(!VISTA.on)return;for(const[nm,arr,w,pad]of PSPR){if(!pOk(nm))continue;const A=arr(),v=[paintSpr(nm,w,pad,0),paintSpr(nm,Math.round(w*.92),pad,1),paintSpr(nm,Math.round(w*1.06),pad,0)];for(let i=0;i<A.length;i++)A[i]=v[i%3]}}
 // 바깥 맵 어디서나 쓰는 그림은 시작할 때, 건물 그림은 그 건물이 있는 맵에 들어올 때 연다
+if(BRUSH.on)pOpen('brush');   // 이펙트 붓 질감 (r_brush.js)
 if(VISTA.on){for(const k of['vista','stone','grass','cliff','cloudsea','cherry','spire','lamp','props','walls'])pOpen(k);
   Promise.all([...new Set(PSPR.map(e=>e[0]))].map(k=>{const im=pOpen(k);return im&&im.decode?im.decode().catch(()=>0):0})).then(paintSprites)}
 hook('regionLoaded',()=>{if(VISTA.on)for(const b of builds){const nm=paintBuildName(b);if(nm)pOpen(nm)}});
