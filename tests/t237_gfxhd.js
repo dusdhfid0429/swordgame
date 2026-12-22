@@ -8,7 +8,7 @@ const path=require('path');
     await p.click('[data-s="new"]');await p.click('[data-s="side:정"]');await p.click('[data-s="start"]');await p.waitForFunction(()=>playing);return p};
   const p=await boot('');
   const r=await p.evaluate(async()=>{const names=['vista','stone','grass','hall','house','pavilion','gate','hut','cherry','pine','tree','rock','bamboo','stupa','lamp'];
-    await Promise.all(Object.values(PAINT).map(im=>im.decode().catch(()=>0)));
+    await Promise.all([...Object.keys(PAINTSRC),...Object.keys(PAINT)].map(k=>pOpen(k).decode().catch(()=>0)));
     const R=REGIONS.hq_shaolin,g=R.gates[0];enterRegion('hq_shaolin',g.x,g.y+3);tod=.45;await new Promise(r=>setTimeout(r,800));
     const calls={b:0,l:0},pb=paintBuild,_lamp=PAINT.lamp;paintBuild=function(...a){calls.b++;return pb.apply(this,a)};
     const bg=vistaBg(),hall=builds.find(b=>b.kind==='temple'&&!b.fl);await new Promise(r=>setTimeout(r,500));paintBuild=pb;

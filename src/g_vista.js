@@ -117,8 +117,12 @@ hook('afterDark',()=>{if(!VISTA.on||!P||REGION().in||REGION().hall||REGION().cav
       ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.a);ctx.scale(1,.55+.45*Math.sin(q.a*1.7));ctx.fillStyle=q.s>3.6?'rgba(255,226,236,.92)':'rgba(242,166,194,.9)';ctx.beginPath();ctx.ellipse(0,0,q.s,q.s*.6,0,0,7);ctx.fill();ctx.restore()}}});
 // ---------- Gemini 그림 소스 (assets/paint, build.py가 #paint에 싣는다) ----------
 // 동훈님 2026-12-22: 코드 그림으로는 참고 그림 수준이 안 나와 Gemini 그림 모델로 원경·바닥 질감·전각·벚나무를 만들어 끼운다
-const PAINT=(()=>{const o={};try{const el=document.getElementById('paint'),d=el?JSON.parse(el.textContent):{};for(const k in d){const im=new Image();im.src=d[k];o[k]=im}}catch(e){}return o})();
-const pOk=k=>PAINT[k]&&PAINT[k].complete&&PAINT[k].naturalWidth>0;
+// 메모리(2026-12-22, t145): 그림은 처음 쓸 때 연다. pOk가 아직 안 연 그림을 만나면 열기 시작하고 그동안은 코드 그림을 그린다. 맵에 들어올 때 그 맵의 건물 그림을 미리 연다(paintWarm)
+/** @type {Record<string,HTMLImageElement>} */
+const PAINT={};
+const PAINTSRC=(()=>{const el=document.getElementById('paint');let o={};try{o=el?JSON.parse(el.textContent):{}}catch(e){}if(el)el.remove();return o})();   // 큰 base64 글을 문서에 남기지 않는다
+function pOpen(k){let im=PAINT[k];if(!im&&PAINTSRC[k]){im=PAINT[k]=new Image();im.src=PAINTSRC[k];delete PAINTSRC[k]}return im}
+const pOk=k=>{const im=PAINT[k]||pOpen(k);return!!im&&im.complete&&im.naturalWidth>0};
 // 원경 그림: 화면을 덮게 키우고, 카메라를 따라 조금만 움직인다
 let VPC=null;   // 원경을 기기 화소 크기로 한 번 줄여 둔 캔버스. 매 프레임은 배율 없이 정수 자리에 그대로 찍는다(배율 그리기는 휴대폰에서 무겁다)
 function vistaPaint(){const im=PAINT.vista,iw=im.naturalWidth,ih=im.naturalHeight,k=Math.max(W/iw,H/ih)*1.12,kd=Math.min(ctx.canvas.width/Math.max(1,W),1/k),cw=Math.round(iw*k*kd),ch=Math.round(ih*k*kd);   // 원본보다 크게 굽지 않는다(메모리)
@@ -213,7 +217,10 @@ function paintSpr(nm,w,pad,flip){const im=PAINT[nm],h=Math.round(im.naturalHeigh
 /** @type {any[]} */
 const PSPR=[['tree',()=>TREES,118,12],['tree',()=>MAPLES,112,12],['pine',()=>PINES,112,12],['rock',()=>ROCKS,54,10],['bamboo',()=>BAMBOO,96,12],['stupa',()=>STUPAS,46,12]];
 function paintSprites(){if(!VISTA.on)return;for(const[nm,arr,w,pad]of PSPR){if(!pOk(nm))continue;const A=arr(),v=[paintSpr(nm,w,pad,0),paintSpr(nm,Math.round(w*.92),pad,1),paintSpr(nm,Math.round(w*1.06),pad,0)];for(let i=0;i<A.length;i++)A[i]=v[i%3]}}
-Promise.all(Object.values(PAINT).map(im=>im.decode?im.decode().catch(()=>0):0)).then(paintSprites);
+// 바깥 맵 어디서나 쓰는 그림은 시작할 때, 건물 그림은 그 건물이 있는 맵에 들어올 때 연다
+if(VISTA.on){for(const k of['vista','stone','grass','cliff','cloudsea','cherry','spire','lamp','props'])pOpen(k);
+  Promise.all([...new Set(PSPR.map(e=>e[0]))].map(k=>{const im=pOpen(k);return im&&im.decode?im.decode().catch(()=>0):0})).then(paintSprites)}
+hook('regionLoaded',()=>{if(VISTA.on)for(const b of builds){const nm=paintBuildName(b);if(nm)pOpen(nm)}});
 // 석등: 등불 자리(lamps)는 그림 석등으로
 // r_fx.js drawLamp 첫머리가 부른다. 그렸으면 true
 function paintLampTry(l){if(!(VISTA.on&&pOk('lamp')&&!REGION().in&&!REGION().hall))return false;const p=toScreen(l.x,l.y),im=PAINT.lamp,w=26,h=im.naturalHeight*w/im.naturalWidth;
