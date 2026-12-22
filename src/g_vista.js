@@ -121,7 +121,7 @@ const PAINT=(()=>{const o={};try{const el=document.getElementById('paint'),d=el?
 const pOk=k=>PAINT[k]&&PAINT[k].complete&&PAINT[k].naturalWidth>0;
 // 원경 그림: 화면을 덮게 키우고, 카메라를 따라 조금만 움직인다
 let VPC=null;   // 원경을 기기 화소 크기로 한 번 줄여 둔 캔버스. 매 프레임은 배율 없이 정수 자리에 그대로 찍는다(배율 그리기는 휴대폰에서 무겁다)
-function vistaPaint(){const im=PAINT.vista,iw=im.naturalWidth,ih=im.naturalHeight,k=Math.max(W/iw,H/ih)*1.12,kd=ctx.canvas.width/Math.max(1,W),cw=Math.round(iw*k*kd),ch=Math.round(ih*k*kd);
+function vistaPaint(){const im=PAINT.vista,iw=im.naturalWidth,ih=im.naturalHeight,k=Math.max(W/iw,H/ih)*1.12,kd=Math.min(ctx.canvas.width/Math.max(1,W),1/k),cw=Math.round(iw*k*kd),ch=Math.round(ih*k*kd);   // 원본보다 크게 굽지 않는다(메모리)
   if(!VPC||VPC.width!==cw||VPC.height!==ch){VPC=document.createElement('canvas');VPC.width=cw;VPC.height=ch;const g=VPC.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,cw,ch);
     // 아래쪽은 구름바다: 맵 앞 가장자리 너머가 벼랑 아래 구름으로 보이게 (2026-12-22 동훈님 "아래쪽은 원경이 너무 어색") — 크기 바뀔 때 한 번만 굽는다
     if(pOk('cloudsea')){const L=document.createElement('canvas');L.width=cw;L.height=ch;const q=L.getContext('2d'),t=Math.round(300*k*kd),cs=document.createElement('canvas');cs.width=t;cs.height=Math.round(t*.55);
@@ -129,7 +129,8 @@ function vistaPaint(){const im=PAINT.vista,iw=im.naturalWidth,ih=im.naturalHeigh
       const gr=q.createLinearGradient(0,0,0,ch);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.36,'rgba(0,0,0,0)');gr.addColorStop(.56,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,1)');
       q.globalCompositeOperation='destination-in';q.fillStyle=gr;q.fillRect(0,0,cw,ch);g.drawImage(L,0,0)}}
   const ox=(W-iw*k)/2-Math.max(-W*.05,Math.min(W*.05,cam.x*.02)),oy=(H-ih*k)/2-Math.max(-H*.04,Math.min(H*.04,cam.y*.015));
-  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(VPC,Math.round(ox*kd),Math.round(oy*kd));ctx.restore()}
+  const dk=ctx.canvas.width/Math.max(1,W);if(Math.abs(kd-dk)<.01){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(VPC,Math.round(ox*kd),Math.round(oy*kd));ctx.restore()}
+  else ctx.drawImage(VPC,ox,oy,iw*k,ih*k)}
 // 바닥 질감: 정사각 질감을 쿼터뷰 마름모 칸 그림으로 미리 잘라 둔다(질감 한 장 = 2×2칸, 칸 자리 홀짝으로 넷 중 하나 → 이음매 없이 이어진다).
 // 매 프레임은 보이는 돌바닥(4)·풀밭(0) 칸마다 drawImage 한 번 (2026-12-22 동훈님 "렉이 게임을 못할 수준": 전에는 매 프레임 오려 내기+무늬 채우기라 휴대폰에서 무거웠다)
 const TEXA={stone:.92,grass:.85},TQ=2;let TEXT={};
@@ -178,7 +179,7 @@ function paintBuild(nm,b,alpha){const im=PAINT[nm],L=scr(b.x,b.y+b.h),R=scr(b.x+
 const PSC={};
 function pScaled(nm,wd){const cw=Math.max(8,Math.round(wd)),key=nm+cw;let c=PSC[key];if(c)return c;
   const im=PAINT[nm];c=document.createElement('canvas');c.width=cw;c.height=Math.round(im.naturalHeight*cw/im.naturalWidth);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);
-  const ks=Object.keys(PSC);if(ks.length>20)delete PSC[ks[0]];return PSC[key]=c}
+  const ks=Object.keys(PSC);if(ks.length>8)delete PSC[ks[0]];return PSC[key]=c}
 // r_build.js drawBuild 첫머리가 부른다. 그렸으면 true
 function paintBuildTry(b,alpha){const nm=VISTA.on&&paintBuildName(b);if(nm&&pOk(nm)){paintBuild(nm,b,alpha);return true}return false}
 // 나무·바위·대숲·석탑: 그림이 오면 SPRITES 배열을 제자리에서 바꾼다 (칸 그림 틀: 아래 pad px가 뿌리 자리, 그림자 타원)

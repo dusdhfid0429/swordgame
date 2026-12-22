@@ -11,10 +11,10 @@ function npcArch(pal){if(pal._arch!==undefined)return pal._arch;
   else if(pal.beard&&L(hair)>150)a='elder';
   else if(pal.hairband&&!pal.beard)a='woman';
   return pal._arch=a}
-const NPC_RC=new Map();   // '옷색|장' → 칠한 장 캔버스 (최근 쓴 것 300장)
+const NPC_RC=new Map();   // '옷색|장' → 칠한 장 캔버스 (최근 쓴 것 120장)
 function npcFrameImg(robe,fi){const key=robe+'|'+fi;let c=NPC_RC.get(key);if(c){NPC_RC.delete(key);NPC_RC.set(key,c);return c}
   const s=SHEETS.npc,f=s.frames[fi],t=document.createElement('canvas');t.width=f.r[2];t.height=f.r[3];t.getContext('2d').drawImage(s.img,f.r[0],f.r[1],f.r[2],f.r[3],0,0,f.r[2],f.r[3]);
-  c=typeof recolorAtlas==='function'?recolorAtlas(t,robe):t;NPC_RC.set(key,c);if(NPC_RC.size>300)NPC_RC.delete(NPC_RC.keys().next().value);return c}
+  c=typeof recolorAtlas==='function'?recolorAtlas(t,robe):t;NPC_RC.set(key,c);if(NPC_RC.size>120)NPC_RC.delete(NPC_RC.keys().next().value);return c}
 // 무기를 손 h(화면 좌표)에서 방향 d로. weapon()은 손잡이가 (0,14), 날이 +y
 function npcWpn(kind,h,d,pole){ctx.save();ctx.translate(h[0],h[1]);ctx.rotate(Math.atan2(d[1],d[0])-Math.PI/2);ctx.scale(NPW,NPW);if(pole)polearm(kind==='spear'?'spear':'staff');else{ctx.translate(0,-14);weapon(kind)}ctx.restore()}
 // drawFighter 안, 발을 (0,0)에 옮기고 그림자까지 그린 뒤 부른다. 그렸으면 true (ctx.restore는 부르는 쪽)

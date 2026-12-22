@@ -14110,7 +14110,7 @@ const PAINT=(()=>{const o={};try{const el=document.getElementById('paint'),d=el?
 const pOk=k=>PAINT[k]&&PAINT[k].complete&&PAINT[k].naturalWidth>0;
 
 let VPC=null;   // 원경을 기기 화소 크기로 한 번 줄여 둔 캔버스. 매 프레임은 배율 없이 정수 자리에 그대로 찍는다(배율 그리기는 휴대폰에서 무겁다)
-function vistaPaint(){const im=PAINT.vista,iw=im.naturalWidth,ih=im.naturalHeight,k=Math.max(W/iw,H/ih)*1.12,kd=ctx.canvas.width/Math.max(1,W),cw=Math.round(iw*k*kd),ch=Math.round(ih*k*kd);
+function vistaPaint(){const im=PAINT.vista,iw=im.naturalWidth,ih=im.naturalHeight,k=Math.max(W/iw,H/ih)*1.12,kd=Math.min(ctx.canvas.width/Math.max(1,W),1/k),cw=Math.round(iw*k*kd),ch=Math.round(ih*k*kd);   // 원본보다 크게 굽지 않는다(메모리)
   if(!VPC||VPC.width!==cw||VPC.height!==ch){VPC=document.createElement('canvas');VPC.width=cw;VPC.height=ch;const g=VPC.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,cw,ch);
 
     if(pOk('cloudsea')){const L=document.createElement('canvas');L.width=cw;L.height=ch;const q=L.getContext('2d'),t=Math.round(300*k*kd),cs=document.createElement('canvas');cs.width=t;cs.height=Math.round(t*.55);
@@ -14118,7 +14118,8 @@ function vistaPaint(){const im=PAINT.vista,iw=im.naturalWidth,ih=im.naturalHeigh
       const gr=q.createLinearGradient(0,0,0,ch);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.36,'rgba(0,0,0,0)');gr.addColorStop(.56,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,1)');
       q.globalCompositeOperation='destination-in';q.fillStyle=gr;q.fillRect(0,0,cw,ch);g.drawImage(L,0,0)}}
   const ox=(W-iw*k)/2-Math.max(-W*.05,Math.min(W*.05,cam.x*.02)),oy=(H-ih*k)/2-Math.max(-H*.04,Math.min(H*.04,cam.y*.015));
-  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(VPC,Math.round(ox*kd),Math.round(oy*kd));ctx.restore()}
+  const dk=ctx.canvas.width/Math.max(1,W);if(Math.abs(kd-dk)<.01){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(VPC,Math.round(ox*kd),Math.round(oy*kd));ctx.restore()}
+  else ctx.drawImage(VPC,ox,oy,iw*k,ih*k)}
 
 
 const TEXA={stone:.92,grass:.85},TQ=2;let TEXT={};
@@ -14167,7 +14168,7 @@ function paintBuild(nm,b,alpha){const im=PAINT[nm],L=scr(b.x,b.y+b.h),R=scr(b.x+
 const PSC={};
 function pScaled(nm,wd){const cw=Math.max(8,Math.round(wd)),key=nm+cw;let c=PSC[key];if(c)return c;
   const im=PAINT[nm];c=document.createElement('canvas');c.width=cw;c.height=Math.round(im.naturalHeight*cw/im.naturalWidth);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);
-  const ks=Object.keys(PSC);if(ks.length>20)delete PSC[ks[0]];return PSC[key]=c}
+  const ks=Object.keys(PSC);if(ks.length>8)delete PSC[ks[0]];return PSC[key]=c}
 
 function paintBuildTry(b,alpha){const nm=VISTA.on&&paintBuildName(b);if(nm&&pOk(nm)){paintBuild(nm,b,alpha);return true}return false}
 
@@ -14207,10 +14208,10 @@ function npcArch(pal){if(pal._arch!==undefined)return pal._arch;
   else if(pal.beard&&L(hair)>150)a='elder';
   else if(pal.hairband&&!pal.beard)a='woman';
   return pal._arch=a}
-const NPC_RC=new Map();   // '옷색|장' → 칠한 장 캔버스 (최근 쓴 것 300장)
+const NPC_RC=new Map();   // '옷색|장' → 칠한 장 캔버스 (최근 쓴 것 120장)
 function npcFrameImg(robe,fi){const key=robe+'|'+fi;let c=NPC_RC.get(key);if(c){NPC_RC.delete(key);NPC_RC.set(key,c);return c}
   const s=SHEETS.npc,f=s.frames[fi],t=document.createElement('canvas');t.width=f.r[2];t.height=f.r[3];t.getContext('2d').drawImage(s.img,f.r[0],f.r[1],f.r[2],f.r[3],0,0,f.r[2],f.r[3]);
-  c=typeof recolorAtlas==='function'?recolorAtlas(t,robe):t;NPC_RC.set(key,c);if(NPC_RC.size>300)NPC_RC.delete(NPC_RC.keys().next().value);return c}
+  c=typeof recolorAtlas==='function'?recolorAtlas(t,robe):t;NPC_RC.set(key,c);if(NPC_RC.size>120)NPC_RC.delete(NPC_RC.keys().next().value);return c}
 
 function npcWpn(kind,h,d,pole){ctx.save();ctx.translate(h[0],h[1]);ctx.rotate(Math.atan2(d[1],d[0])-Math.PI/2);ctx.scale(NPW,NPW);if(pole)polearm(kind==='spear'?'spear':'staff');else{ctx.translate(0,-14);weapon(kind)}ctx.restore()}
 
