@@ -173,3 +173,11 @@ Promise.all(Object.values(PAINT).map(im=>im.decode?im.decode().catch(()=>0):0)).
 // r_fx.js drawLamp 첫머리가 부른다. 그렸으면 true
 function paintLampTry(l){if(!(VISTA.on&&pOk('lamp')&&!REGION().in&&!REGION().hall))return false;const p=toScreen(l.x,l.y),im=PAINT.lamp,w=26,h=im.naturalHeight*w/im.naturalWidth;
   ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(p.x,p.y,12,5,0,0,7);ctx.fill();ctx.drawImage(im,p.x-w/2,p.y-h+3,w,h);return true}
+// 봉우리 바위(spire): 그림 한 장을 지형 팔레트(SPIRE 밝은 면 색)로 물들이고 높이를 팔레트 h 범위에서 셋 (2026-12-22 동훈님 "이 바위는 왜 예전 그대로지?")
+const PSPIRE={};
+function paintSpireTry(k){if(!VISTA.on||!pOk('spire'))return null;if(PSPIRE[k])return PSPIRE[k];const p=SPIRE[k]||SPIRE.g,im=PAINT.spire,hi=p.hi,base=[222,218,210];
+  return PSPIRE[k]=[0,1,2].map(s=>{const h=Math.round(p.h[0]+(p.h[1]-p.h[0])*[.2,.6,1][s]),w=Math.round(h*im.naturalWidth/im.naturalHeight),c=document.createElement('canvas');c.width=Math.max(w,60);c.height=h+14;const g=c.getContext('2d'),x=(c.width-w)/2;
+    g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(c.width/2,h,Math.min(42,w*.45),11,0,0,7);g.fill();
+    const t=document.createElement('canvas');t.width=w;t.height=h;const tg=t.getContext('2d');if(s===1){tg.translate(w,0);tg.scale(-1,1)}tg.drawImage(im,0,0,w,h);tg.setTransform(1,0,0,1,0,0);
+    tg.globalCompositeOperation='multiply';tg.fillStyle=`rgb(${hi.map((v,i)=>Math.min(255,v/base[i]*255)|0).join(',')})`;tg.fillRect(0,0,w,h);tg.globalCompositeOperation='destination-in';if(s===1){tg.translate(w,0);tg.scale(-1,1)}tg.drawImage(im,0,0,w,h);
+    g.drawImage(t,x,0);return c})}

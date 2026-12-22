@@ -20,7 +20,8 @@ hook('regionGen',id=>{TP=terrOf(id);WATER=[];for(let j=0;j<NH;j++)for(let i=0;i<
 
 // ---- 봉우리 그림 (SPIRE 팔레트마다 셋, 처음 쓸 때 만든다) ----
 const SPIRE_SET={};
-function spireSet(k){return SPIRE_SET[k]||(SPIRE_SET[k]=[0,1,2].map(s=>mkSpire(SPIRE[k]||SPIRE.g,k.charCodeAt(0)*31+s*97+5)))}
+function spireSet(k){const ps=paintSpireTry(k);if(ps)return ps;   // 고화질 그림 봉우리 (g_vista.js)
+  return SPIRE_SET[k]||(SPIRE_SET[k]=[0,1,2].map(s=>mkSpire(SPIRE[k]||SPIRE.g,k.charCodeAt(0)*31+s*97+5)))}
 Object.defineProperty(SPRITES,'spire',{get:()=>spireSet(TP&&TP.spire||'g')});
 function mkSpire(p,seed){
   const r=rng(seed),h=Math.round(p.h[0]+r()*(p.h[1]-p.h[0])),w=100,c=document.createElement('canvas');c.width=w;c.height=h+14;
