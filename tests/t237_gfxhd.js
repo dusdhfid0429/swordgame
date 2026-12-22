@@ -1,0 +1,32 @@
+// 고화질 그림 (v330, 동훈님 2026-12-22): assets/paint 그림이 실리고 열리며, 원경·바닥 질감·건물·나무·석등이 그림으로 그려진다. ?gfx=old면 옛 그림.
+const {chromium}=require(process.env.PWPATH||'playwright');
+const path=require('path');
+(async()=>{
+  const b=await chromium.launch();const errs=[];const ok=(name,v)=>console.log((v?'PASS ':'FAIL ')+name);
+  const boot=async q=>{const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});p.on('pageerror',e=>errs.push('PE '+e.message));
+    await p.goto('file://'+path.resolve(__dirname,'../dist/gangho.html')+'?touch&noacad'+q);await p.waitForFunction(()=>typeof loadRegion==='function');await p.evaluate(()=>localStorage.clear());
+    await p.click('[data-s="new"]');await p.click('[data-s="side:정"]');await p.click('[data-s="start"]');await p.waitForFunction(()=>playing);return p};
+  const p=await boot('');
+  const r=await p.evaluate(async()=>{const names=['vista','stone','grass','hall','house','pavilion','gate','hut','cherry','pine','tree','rock','bamboo','stupa','lamp'];
+    await Promise.all(Object.values(PAINT).map(im=>im.decode().catch(()=>0)));
+    const R=REGIONS.hq_shaolin,g=R.gates[0];enterRegion('hq_shaolin',g.x,g.y+3);tod=.45;await new Promise(r=>setTimeout(r,800));
+    const calls={b:0,l:0},pb=paintBuild,_lamp=PAINT.lamp;paintBuild=function(...a){calls.b++;return pb.apply(this,a)};
+    const bg=vistaBg(),hall=builds.find(b=>b.kind==='temple'&&!b.fl);await new Promise(r=>setTimeout(r,500));paintBuild=pb;
+    return{on:VISTA.on,missing:names.filter(n=>!pOk(n)),bg,calls:calls.b,hallName:hall&&paintBuildName(hall),
+      gate:paintBuildName({kind:null,form:'gatehouse',w:4,h:1}),fl:paintBuildName({kind:'inn',fl:2,w:3,h:3}),ruin:paintBuildName({kind:null,form:'log',w:2,h:2}),
+      pineSwapped:PINES.every(c=>c.width<=130&&c.width>=90),lamp:paintLampTry({x:P.x,y:P.y})}});
+  ok('기본으로 켜져 있다',r.on);
+  ok('그림이 모두 실리고 열린다 '+r.missing.join(','),!r.missing.length);
+  ok('바깥 맵은 원경 그림을 깐다',r.bg===true);
+  ok('소림사 전각은 그림 건물로 그린다 ('+r.calls+'번)',r.hallName==='hall'&&r.calls>0);
+  ok('문루=gate, 여러 층·통나무 집은 코드 그림',r.gate==='gate'&&r.fl===null&&r.ruin===null);
+  ok('소나무 칸 그림이 그림 캔버스로 바뀐다',r.pineSwapped);
+  ok('석등은 그림 석등',r.lamp===true);
+  await p.screenshot({path:path.join(__dirname,'shots/t237_gfxhd.png')});
+  const q=await boot('&gfx=old');
+  const o=await q.evaluate(async()=>{const R=REGIONS.hq_shaolin,g=R.gates[0];enterRegion('hq_shaolin',g.x,g.y+3);await new Promise(r=>setTimeout(r,300));
+    return{on:VISTA.on,bg:vistaBg(),b:paintBuildTry(builds.find(b=>b.kind==='temple')||builds[0],1)}});
+  ok('?gfx=old면 옛 그림',!o.on&&o.bg===false&&o.b===false);
+  ok('오류 없음 '+errs.join(' | ').slice(0,300),!errs.length);
+  console.log(errs.length?'ERRORS':'no console errors');
+  await b.close()})();

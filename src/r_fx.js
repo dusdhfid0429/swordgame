@@ -1,4 +1,4 @@
-function drawLamp(l){
+function drawLamp(l){if(paintLampTry(l))return;   // 고화질 그림 석등 (g_vista.js)
   const p=toScreen(l.x,l.y);
   ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(p.x,p.y,13,6,0,0,7);ctx.fill();
   poly([[p.x-9,p.y],[p.x+9,p.y],[p.x+7,p.y-6],[p.x-7,p.y-6]],lg(p.x-9,p.x+9,'#8c877b','#3a3833'));

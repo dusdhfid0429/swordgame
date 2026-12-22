@@ -1,11 +1,12 @@
 // ================= 고화질 화풍 시안 (동훈님 2026-12-22 "첨부한 이미지 수준으로 너가 올려") =================
-// 밝은 낮 톤 쿼터뷰 무협 참고 그림(기와 전각·벚꽃·돌바닥 광장·폭포·안개 원경)에 다가가는 코드 그림 묶음. ?gfx=hd 로 켠다(시안 단계, 기본은 꺼짐).
+// 밝은 낮 톤 쿼터뷰 무협 참고 그림에 다가가는 묶음. 기본으로 켜져 있고 ?gfx=old(또는 localStorage gfx=old)면 옛 그림.
+// 동훈님 2026-12-22 "게임에 놓고": Gemini 그림(assets/paint)이 있으면 그것을, 없으면 코드 그림(원경·벚나무)을 쓴다.
 // - 원경: 맵 밖 검은 바탕 대신 하늘·겹겹 봉우리·탑·폭포·구름바다를 한 장으로 미리 그려 두고 시차를 두어 깐다 (프레임마다 drawImage 한 번 + 폭포 줄기 몇 획)
 // - 벚나무: 봄에 바깥 맵의 활엽수 일부·매화를 큰 벚나무 그림으로 (자리·막힌 칸은 그대로)
 // - 꽃잎: 봄 바깥 맵에서 화면 위로 꽃잎이 날린다
 // - 낮 색보정: 낮에는 따뜻한 빛·가장자리 어둡게
 // 그림은 모두 코드로 그린다 (상용 게임 그림 금지).
-const VISTA={on:/[?&]gfx=hd/.test(location.search)||(()=>{try{return localStorage.getItem('gfx')==='hd'}catch(e){return false}})(),pan:null,key:'',petals:[]};
+const VISTA={on:!/[?&]gfx=old/.test(location.search)&&(()=>{try{return localStorage.getItem('gfx')!=='old'}catch(e){return true}})(),pan:null,key:'',petals:[]};
 // 원경 팔레트: 지형 테마(TP)로 고른다
 function vistaPal(){const T=TP||{};
   if(T.sand)return{sky:['#c9b99a','#e8dcc4','#f2e8d6'],far:[176,160,138],mid:[124,104,84],mist:[240,230,212],pine:'#5b5a3a'};
@@ -99,12 +100,15 @@ function vistaTree(ob,i,j){if(!VISTA.on||(ob!=='tree'&&ob!=='plum')||REGION().in
   if(hash(i*17+3,j*29+7)>(ob==='plum'?.5:.28))return null;
   const pc=paintCherry();if(pc)return{spr:pc[0],L:[[pc[0],1]]};if(!CHERRY)CHERRY=[mkCherry(301),mkCherry(317),mkCherry(331)];const s=CHERRY[(i*7+j*3)%3];return{spr:s,L:[[s,1]]}}
 // ---------- 꽃잎·낮 색보정 ----------
+// 색보정(낮 빛·위쪽 안개·가장자리 어둡게)은 화면 크기·낮 세기(5단계)별로 한 장 그려 두고 drawImage 한 번. soft-light 합성은 휴대폰에서 무거워 쓰지 않는다
+const GRC={};
+function gradeCv(a){const q=Math.round(a*4),key=W+'x'+H+'|'+q;if(GRC[key])return GRC[key];for(const k in GRC)if(!k.startsWith(W+'x'+H))delete GRC[k];
+  const c=document.createElement('canvas'),s=.5;c.width=Math.ceil(W*s);c.height=Math.ceil(H*s);const g=c.getContext('2d');g.scale(s,s);const A=q/4;
+  if(A>0){g.fillStyle=`rgba(255,214,150,${.07*A})`;g.fillRect(0,0,W,H);const tg=g.createLinearGradient(0,0,0,H*.35);tg.addColorStop(0,`rgba(235,240,245,${.2*A})`);tg.addColorStop(1,'rgba(235,240,245,0)');g.fillStyle=tg;g.fillRect(0,0,W,H*.35)}
+  const vg=g.createRadialGradient(W/2,H*.52,Math.min(W,H)*.42,W/2,H*.52,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(10,8,14,0)');vg.addColorStop(1,'rgba(10,8,14,.38)');g.fillStyle=vg;g.fillRect(0,0,W,H);
+  return GRC[key]=c}
 hook('afterDark',()=>{if(!VISTA.on||!P||REGION().in||REGION().hall||REGION().cave)return;
-  const dk=darkLvl();
-  if(dk<.35){const a=1-dk/.35;
-    ctx.globalCompositeOperation='soft-light';ctx.fillStyle=`rgba(255,226,180,${.32*a})`;ctx.fillRect(0,0,W,H);
-    ctx.globalCompositeOperation='source-over';const tg=ctx.createLinearGradient(0,0,0,H*.35);tg.addColorStop(0,`rgba(235,240,245,${.22*a})`);tg.addColorStop(1,'rgba(235,240,245,0)');ctx.fillStyle=tg;ctx.fillRect(0,0,W,H*.35)}
-  {const vg=ctx.createRadialGradient(W/2,H*.52,Math.min(W,H)*.42,W/2,H*.52,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(10,8,14,0)');vg.addColorStop(1,'rgba(10,8,14,.38)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H)}
+  const dk=darkLvl();ctx.drawImage(gradeCv(dk<.35?1-dk/.35:0),0,0,W,H);
   if(typeof season==='function'&&season()==='봄'){const ps=VISTA.petals;while(ps.length<34)ps.push({x:Math.random()*W,y:Math.random()*H,v:14+Math.random()*16,s:2.2+Math.random()*2.4,a:Math.random()*7,w:1+Math.random()*2});
     const dt=Math.min(.05,time-(VISTA.t||time));VISTA.t=time;
     for(const q of ps){q.y+=q.v*dt;q.x+=(Math.sin(time*q.w+q.a)*18+10)*dt;q.a+=dt*q.w;if(q.y>H+8||q.x>W+8){q.y=-8;q.x=Math.random()*W*1.1-W*.1}
@@ -114,19 +118,25 @@ hook('afterDark',()=>{if(!VISTA.on||!P||REGION().in||REGION().hall||REGION().cav
 const PAINT=(()=>{const o={};try{const el=document.getElementById('paint'),d=el?JSON.parse(el.textContent):{};for(const k in d){const im=new Image();im.src=d[k];o[k]=im}}catch(e){}return o})();
 const pOk=k=>PAINT[k]&&PAINT[k].complete&&PAINT[k].naturalWidth>0;
 // 원경 그림: 화면을 덮게 키우고, 카메라를 따라 조금만 움직인다
-function vistaPaint(){const im=PAINT.vista,iw=im.naturalWidth,ih=im.naturalHeight,k=Math.max(W/iw,H/ih)*1.12;
+let VPC=null;   // 원경을 기기 화소 크기로 한 번 줄여 둔 캔버스. 매 프레임은 배율 없이 정수 자리에 그대로 찍는다(배율 그리기는 휴대폰에서 무겁다)
+function vistaPaint(){const im=PAINT.vista,iw=im.naturalWidth,ih=im.naturalHeight,k=Math.max(W/iw,H/ih)*1.12,kd=C.width/Math.max(1,W),cw=Math.round(iw*k*kd),ch=Math.round(ih*k*kd);
+  if(!VPC||VPC.width!==cw||VPC.height!==ch){VPC=document.createElement('canvas');VPC.width=cw;VPC.height=ch;const g=VPC.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,cw,ch)}
   const ox=(W-iw*k)/2-Math.max(-W*.05,Math.min(W*.05,cam.x*.02)),oy=(H-ih*k)/2-Math.max(-H*.04,Math.min(H*.04,cam.y*.015));
-  ctx.drawImage(im,ox,oy,iw*k,ih*k)}
-// 바닥 질감: 보이는 돌바닥(4)·풀밭(0) 칸을 모아 오리고, 정사각 질감을 쿼터뷰 마름모로 비틀어 깐다. 한 칸 = 질감 TEXK px
-const TEXK={stone:256,grass:320},TEXA={stone:.92,grass:.85};let TEXPAT={};
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(VPC,Math.round(ox*kd),Math.round(oy*kd));ctx.restore()}
+// 바닥 질감: 정사각 질감을 쿼터뷰 마름모 칸 그림으로 미리 잘라 둔다(질감 한 장 = 2×2칸, 칸 자리 홀짝으로 넷 중 하나 → 이음매 없이 이어진다).
+// 매 프레임은 보이는 돌바닥(4)·풀밭(0) 칸마다 drawImage 한 번 (2026-12-22 동훈님 "렉이 게임을 못할 수준": 전에는 매 프레임 오려 내기+무늬 채우기라 휴대폰에서 무거웠다)
+const TEXA={stone:.92,grass:.85},TQ=2;let TEXT={};
+function texTiles(nm){if(TEXT[nm])return TEXT[nm];const im=PAINT[nm],t=im.naturalWidth/2,out=[];
+  for(let v=0;v<2;v++)for(let u=0;u<2;u++){const c=document.createElement('canvas');c.width=TW*TQ+2;c.height=TH*TQ+2;const g=c.getContext('2d');g.scale(TQ,TQ);g.translate(TW/2+.5/TQ,.5/TQ);
+    g.beginPath();g.moveTo(0,-.3);g.lineTo(TW/2+.3,TH/2);g.lineTo(0,TH+.3);g.lineTo(-TW/2-.3,TH/2);g.closePath();g.clip();
+    g.transform(TW/2/t,TH/2/t,-TW/2/t,TH/2/t,0,0);g.globalAlpha=TEXA[nm];g.drawImage(im,-u*t,-v*t);if(u||v){}
+    out.push(c)}
+  return TEXT[nm]=out}
 function vistaGround(o){if(!VISTA.on||!P||REGION().in||REGION().hall||REGION().cave||ground.elev)return;
   const vr=Math.ceil(W/TW+H/TH)+3,j0=Math.max(0,Math.floor(P.y)-vr),j1=Math.min(NH-1,Math.floor(P.y)+vr),i0=Math.max(0,Math.floor(P.x)-vr),i1=Math.min(N-1,Math.floor(P.x)+vr);
-  for(const[nm,gv]of[['grass',0],['stone',4]]){if(!pOk(nm))continue;if(!TEXPAT[nm])TEXPAT[nm]=ctx.createPattern(PAINT[nm],'repeat');
-    ctx.save();ctx.beginPath();let n=0;
-    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){if(map[j][i].g!==gv)continue;const x=o.x+(i-j)*TW/2,y=o.y+(i+j)*TH/2;if(x<-TW||x>W+TW||y<-TH*2||y>H+TH)continue;
-      ctx.moveTo(x,y);ctx.lineTo(x+TW/2+.4,y+TH/2);ctx.lineTo(x,y+TH+.4);ctx.lineTo(x-TW/2-.4,y+TH/2);ctx.closePath();n++}
-    if(!n){ctx.restore();continue}
-    ctx.clip();const t=TEXK[nm];ctx.transform(TW/2/t,TH/2/t,-TW/2/t,TH/2/t,o.x,o.y);ctx.globalAlpha=TEXA[nm];ctx.fillStyle=TEXPAT[nm];ctx.fillRect(i0*t,j0*t,(i1-i0+1)*t,(j1-j0+1)*t);ctx.restore()}}
+  const T={0:pOk('grass')&&texTiles('grass'),4:pOk('stone')&&texTiles('stone')},w=TW+2/TQ,h=TH+2/TQ;
+  for(let j=j0;j<=j1;j++){const row=map[j];for(let i=i0;i<=i1;i++){const tt=T[row[i].g];if(!tt)continue;const x=o.x+(i-j)*TW/2,y=o.y+(i+j)*TH/2;if(x<-TW||x>W+TW||y<-TH*2||y>H+TH)continue;
+    ctx.drawImage(tt[(j&1)*2+(i&1)],x-TW/2-.5/TQ,y-.5/TQ,w,h)}}}
 // 벚나무 그림을 나무 칸 그림 틀(아래 12px가 뿌리 자리)에 맞춘 캔버스로
 let PCHERRY=null;
 function paintCherry(){if(PCHERRY||!pOk('cherry'))return PCHERRY;const im=PAINT.cherry,w=168,h=Math.round(im.naturalHeight*w/im.naturalWidth),c=document.createElement('canvas');c.width=w;c.height=h+14;const g=c.getContext('2d');
@@ -142,9 +152,16 @@ function paintBuildName(b){if(b.fl||REGION().dead)return null;const f=b.form||''
   return null}
 // 바닥 마름모(왼쪽·오른쪽 꼭짓점, 아래 꼭짓점)에 맞춰 너비를 정하고 아래를 맞춘다. 문루는 긴 변이 x축이면 좌우를 뒤집는다
 function paintBuild(nm,b,alpha){const im=PAINT[nm],L=scr(b.x,b.y+b.h),R=scr(b.x+b.w,b.y),B=scr(b.x+b.w,b.y+b.h),w=(R[0]-L[0])*(nm==='gate'?1.05:1.12),h=im.naturalHeight*w/im.naturalWidth,cx=(L[0]+R[0])/2;
-  ctx.save();ctx.globalAlpha=alpha;if(nm==='gate'&&b.w>b.h){ctx.translate(cx,0);ctx.scale(-1,1);ctx.translate(-cx,0)}
-  ctx.drawImage(im,cx-w/2,B[1]-h+h*.04,w,h);ctx.restore()}
-if(typeof drawBuild==='function'){const _db=drawBuild;drawBuild=function(b,alpha){const nm=VISTA.on&&paintBuildName(b);if(nm&&pOk(nm))return paintBuild(nm,b,alpha);return _db(b,alpha)}}
+  // 지금 변환(배율·흔들림)으로 화면 자리를 구한 뒤, 기기 화소 크기로 줄여 둔 그림을 배율 없이 찍는다
+  const m=ctx.getTransform(),c=pScaled(nm,w*m.a),dx=m.a*(cx-w/2)+m.e,dy=m.d*(B[1]-h+h*.04)+m.f;
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=alpha;if(nm==='gate'&&b.w>b.h){ctx.translate(Math.round(dx+c.width),0);ctx.scale(-1,1);ctx.drawImage(c,0,Math.round(dy))}else ctx.drawImage(c,Math.round(dx),Math.round(dy));ctx.restore()}
+// 그림을 기기 화소 너비로 한 번 줄여 둔다. 열쇠는 그림 이름+너비 (줌 중에는 너비가 바뀌어 새로 만든다, 40장까지)
+const PSC={};
+function pScaled(nm,wd){const cw=Math.max(8,Math.round(wd)),key=nm+cw;let c=PSC[key];if(c)return c;
+  const im=PAINT[nm];c=document.createElement('canvas');c.width=cw;c.height=Math.round(im.naturalHeight*cw/im.naturalWidth);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);
+  const ks=Object.keys(PSC);if(ks.length>40)delete PSC[ks[0]];return PSC[key]=c}
+// r_build.js drawBuild 첫머리가 부른다. 그렸으면 true
+function paintBuildTry(b,alpha){const nm=VISTA.on&&paintBuildName(b);if(nm&&pOk(nm)){paintBuild(nm,b,alpha);return true}return false}
 // 나무·바위·대숲·석탑: 그림이 오면 SPRITES 배열을 제자리에서 바꾼다 (칸 그림 틀: 아래 pad px가 뿌리 자리, 그림자 타원)
 function paintSpr(nm,w,pad,flip){const im=PAINT[nm],h=Math.round(im.naturalHeight*w/im.naturalWidth),c=document.createElement('canvas');c.width=w;c.height=h+pad;const g=c.getContext('2d');
   g.fillStyle='rgba(20,18,24,.28)';g.beginPath();g.ellipse(w/2,h-2,w*.34,Math.min(12,w*.12),0,0,7);g.fill();
@@ -153,5 +170,6 @@ const PSPR=[['tree',()=>TREES,118,12],['tree',()=>MAPLES,112,12],['pine',()=>PIN
 function paintSprites(){if(!VISTA.on)return;for(const[nm,arr,w,pad]of PSPR){if(!pOk(nm))continue;const A=arr(),v=[paintSpr(nm,w,pad,0),paintSpr(nm,Math.round(w*.92),pad,1),paintSpr(nm,Math.round(w*1.06),pad,0)];for(let i=0;i<A.length;i++)A[i]=v[i%3]}}
 Promise.all(Object.values(PAINT).map(im=>im.decode?im.decode().catch(()=>0):0)).then(paintSprites);
 // 석등: 등불 자리(lamps)는 그림 석등으로
-if(typeof drawLamp==='function'){const _dl=drawLamp;drawLamp=function(l){if(!(VISTA.on&&pOk('lamp')&&!REGION().in&&!REGION().hall))return _dl(l);const p=toScreen(l.x,l.y),im=PAINT.lamp,w=26,h=im.naturalHeight*w/im.naturalWidth;
-  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(p.x,p.y,12,5,0,0,7);ctx.fill();ctx.drawImage(im,p.x-w/2,p.y-h+3,w,h)}}
+// r_fx.js drawLamp 첫머리가 부른다. 그렸으면 true
+function paintLampTry(l){if(!(VISTA.on&&pOk('lamp')&&!REGION().in&&!REGION().hall))return false;const p=toScreen(l.x,l.y),im=PAINT.lamp,w=26,h=im.naturalHeight*w/im.naturalWidth;
+  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(p.x,p.y,12,5,0,0,7);ctx.fill();ctx.drawImage(im,p.x-w/2,p.y-h+3,w,h);return true}
