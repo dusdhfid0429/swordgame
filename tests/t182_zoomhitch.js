@@ -4,7 +4,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
 (async()=>{const b=await chromium.launch();const errs=[];const ok=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
   const c=await b.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));
-  await p.goto('file://'+require('path').resolve(__dirname,'../dist/gangho.html')+'?noacad&touch');await p.waitForTimeout(1500);
+  await p.goto('file://'+require('path').resolve(__dirname,'../dist/gangho.html')+'?noacad&touch&gfx=old');await p.waitForTimeout(1500);
   await p.evaluate(()=>localStorage.clear());await p.tap('[data-s="new"]');await p.tap('[data-s="start"]');await p.waitForTimeout(500);
   await p.evaluate(()=>{P.vit=2000;P.x=27.5;P.y=13.5;P.path=null;mobs=mobs.filter(m=>m.d.villager);spawnTick=()=>{};
     window.__cv=0;window.__seen=new Set();const v0=drawBuildVec;drawBuildVec=function(){__cv++;return v0.apply(this,arguments)};const d0=drawBuild;drawBuild=function(b){__seen.add(b);return d0.apply(this,arguments)}});await p.waitForTimeout(1500);

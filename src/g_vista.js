@@ -122,7 +122,12 @@ const pOk=k=>PAINT[k]&&PAINT[k].complete&&PAINT[k].naturalWidth>0;
 // 원경 그림: 화면을 덮게 키우고, 카메라를 따라 조금만 움직인다
 let VPC=null;   // 원경을 기기 화소 크기로 한 번 줄여 둔 캔버스. 매 프레임은 배율 없이 정수 자리에 그대로 찍는다(배율 그리기는 휴대폰에서 무겁다)
 function vistaPaint(){const im=PAINT.vista,iw=im.naturalWidth,ih=im.naturalHeight,k=Math.max(W/iw,H/ih)*1.12,kd=C.width/Math.max(1,W),cw=Math.round(iw*k*kd),ch=Math.round(ih*k*kd);
-  if(!VPC||VPC.width!==cw||VPC.height!==ch){VPC=document.createElement('canvas');VPC.width=cw;VPC.height=ch;const g=VPC.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,cw,ch)}
+  if(!VPC||VPC.width!==cw||VPC.height!==ch){VPC=document.createElement('canvas');VPC.width=cw;VPC.height=ch;const g=VPC.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,cw,ch);
+    // 아래쪽은 구름바다: 맵 앞 가장자리 너머가 벼랑 아래 구름으로 보이게 (2026-12-22 동훈님 "아래쪽은 원경이 너무 어색") — 크기 바뀔 때 한 번만 굽는다
+    if(pOk('cloudsea')){const L=document.createElement('canvas');L.width=cw;L.height=ch;const q=L.getContext('2d'),t=Math.round(300*k*kd),cs=document.createElement('canvas');cs.width=t;cs.height=Math.round(t*.55);
+      cs.getContext('2d').drawImage(PAINT.cloudsea,0,0,cs.width,cs.height);q.fillStyle=q.createPattern(cs,'repeat');q.fillRect(0,0,cw,ch);
+      const gr=q.createLinearGradient(0,0,0,ch);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.36,'rgba(0,0,0,0)');gr.addColorStop(.56,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,1)');
+      q.globalCompositeOperation='destination-in';q.fillStyle=gr;q.fillRect(0,0,cw,ch);g.drawImage(L,0,0)}}
   const ox=(W-iw*k)/2-Math.max(-W*.05,Math.min(W*.05,cam.x*.02)),oy=(H-ih*k)/2-Math.max(-H*.04,Math.min(H*.04,cam.y*.015));
   ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(VPC,Math.round(ox*kd),Math.round(oy*kd));ctx.restore()}
 // 바닥 질감: 정사각 질감을 쿼터뷰 마름모 칸 그림으로 미리 잘라 둔다(질감 한 장 = 2×2칸, 칸 자리 홀짝으로 넷 중 하나 → 이음매 없이 이어진다).
@@ -136,9 +141,21 @@ function texTiles(nm){if(TEXT[nm])return TEXT[nm];const im=PAINT[nm],t=im.natura
   return TEXT[nm]=out}
 function vistaGround(o){if(!VISTA.on||!P||REGION().in||REGION().hall||REGION().cave||ground.elev)return;
   const vr=Math.ceil(W/TW+H/TH)+3,j0=Math.max(0,Math.floor(P.y)-vr),j1=Math.min(NH-1,Math.floor(P.y)+vr),i0=Math.max(0,Math.floor(P.x)-vr),i1=Math.min(N-1,Math.floor(P.x)+vr);
+  vistaCliff(o);
   const T={0:pOk('grass')&&texTiles('grass'),4:pOk('stone')&&texTiles('stone')},w=TW+2/TQ,h=TH+2/TQ;
   for(let j=j0;j<=j1;j++){const row=map[j];for(let i=i0;i<=i1;i++){const tt=T[row[i].g];if(!tt)continue;const x=o.x+(i-j)*TW/2,y=o.y+(i+j)*TH/2;if(x<-TW||x>W+TW||y<-TH*2||y>H+TH)continue;
     ctx.drawImage(tt[(j&1)*2+(i&1)],x-TW/2-.5/TQ,y-.5/TQ,w,h)}}}
+// 맵 앞 두 가장자리(i=N-1 오른쪽 아래, j=NH-1 왼쪽 아래)에 벼랑을 단다: 질감 한 장 = CLFN칸, 칸마다 비튼 조각 하나 (미리 잘라 둠)
+const CLFN=8,CLFD=TH*5;let CLIFF=null;
+function cliffSlices(){if(CLIFF)return CLIFF;const im=PAINT.cliff,a=CLFN*TW/2/im.naturalWidth,av=CLFD/im.naturalHeight,out=[[],[]];
+  for(let side=0;side<2;side++)for(let k=0;k<CLFN;k++){const c=document.createElement('canvas');c.width=TW/2*TQ+2;c.height=(TH/2+CLFD)*TQ+2;const g=c.getContext('2d');g.scale(TQ,TQ);
+    const s=side?-.5:.5,e=-k*TW/2,f0=side?TW/4:0;g.transform(a,s*a,0,av,e,s*e+f0);g.drawImage(im,0,0);
+    if(side){g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='rgba(30,34,48,.28)';g.fillRect(0,0,c.width,c.height)}   // 오른쪽 면은 그늘
+    out[side].push(c)}
+  return CLIFF=out}
+function vistaCliff(o){if(!pOk('cliff'))return;const C2=cliffSlices(),w=TW/2+2/TQ,h=TH/2+CLFD+2/TQ;
+  for(let i=0;i<N;i++){const j=NH-1,x=o.x+(i-j)*TW/2,y=o.y+(i+j)*TH/2;if(x<-TW||x>W+TW||y>H||y+CLFD<-TH)continue;ctx.drawImage(C2[0][i%CLFN],x-TW/2,y+TH/2,w,h)}
+  for(let j=0;j<NH;j++){const i=N-1,x=o.x+(i-j)*TW/2,y=o.y+(i+j)*TH/2;if(x<-TW||x>W+TW||y>H||y+CLFD<-TH)continue;ctx.drawImage(C2[1][(CLFN-j%CLFN)%CLFN],x,y+TH/2,w,h)}}
 // 벚나무 그림을 나무 칸 그림 틀(아래 12px가 뿌리 자리)에 맞춘 캔버스로
 let PCHERRY=null;
 function paintCherry(){if(PCHERRY||!pOk('cherry'))return PCHERRY;const im=PAINT.cherry,w=168,h=Math.round(im.naturalHeight*w/im.naturalWidth),c=document.createElement('canvas');c.width=w;c.height=h+14;const g=c.getContext('2d');
@@ -161,7 +178,7 @@ function paintBuild(nm,b,alpha){const im=PAINT[nm],L=scr(b.x,b.y+b.h),R=scr(b.x+
 const PSC={};
 function pScaled(nm,wd){const cw=Math.max(8,Math.round(wd)),key=nm+cw;let c=PSC[key];if(c)return c;
   const im=PAINT[nm];c=document.createElement('canvas');c.width=cw;c.height=Math.round(im.naturalHeight*cw/im.naturalWidth);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);
-  const ks=Object.keys(PSC);if(ks.length>40)delete PSC[ks[0]];return PSC[key]=c}
+  const ks=Object.keys(PSC);if(ks.length>20)delete PSC[ks[0]];return PSC[key]=c}
 // r_build.js drawBuild 첫머리가 부른다. 그렸으면 true
 function paintBuildTry(b,alpha){const nm=VISTA.on&&paintBuildName(b);if(nm&&pOk(nm)){paintBuild(nm,b,alpha);return true}return false}
 // 나무·바위·대숲·석탑: 그림이 오면 SPRITES 배열을 제자리에서 바꾼다 (칸 그림 틀: 아래 pad px가 뿌리 자리, 그림자 타원)
