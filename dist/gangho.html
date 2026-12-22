@@ -14110,7 +14110,7 @@ const PAINT=(()=>{const o={};try{const el=document.getElementById('paint'),d=el?
 const pOk=k=>PAINT[k]&&PAINT[k].complete&&PAINT[k].naturalWidth>0;
 
 let VPC=null;   // 원경을 기기 화소 크기로 한 번 줄여 둔 캔버스. 매 프레임은 배율 없이 정수 자리에 그대로 찍는다(배율 그리기는 휴대폰에서 무겁다)
-function vistaPaint(){const im=PAINT.vista,iw=im.naturalWidth,ih=im.naturalHeight,k=Math.max(W/iw,H/ih)*1.12,kd=C.width/Math.max(1,W),cw=Math.round(iw*k*kd),ch=Math.round(ih*k*kd);
+function vistaPaint(){const im=PAINT.vista,iw=im.naturalWidth,ih=im.naturalHeight,k=Math.max(W/iw,H/ih)*1.12,kd=ctx.canvas.width/Math.max(1,W),cw=Math.round(iw*k*kd),ch=Math.round(ih*k*kd);
   if(!VPC||VPC.width!==cw||VPC.height!==ch){VPC=document.createElement('canvas');VPC.width=cw;VPC.height=ch;const g=VPC.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,cw,ch);
 
     if(pOk('cloudsea')){const L=document.createElement('canvas');L.width=cw;L.height=ch;const q=L.getContext('2d'),t=Math.round(300*k*kd),cs=document.createElement('canvas');cs.width=t;cs.height=Math.round(t*.55);
@@ -14174,6 +14174,7 @@ function paintBuildTry(b,alpha){const nm=VISTA.on&&paintBuildName(b);if(nm&&pOk(
 function paintSpr(nm,w,pad,flip){const im=PAINT[nm],h=Math.round(im.naturalHeight*w/im.naturalWidth),c=document.createElement('canvas');c.width=w;c.height=h+pad;const g=c.getContext('2d');
   g.fillStyle='rgba(20,18,24,.28)';g.beginPath();g.ellipse(w/2,h-2,w*.34,Math.min(12,w*.12),0,0,7);g.fill();
   if(flip){g.translate(w,0);g.scale(-1,1)}g.drawImage(im,0,0,w,h);return c}
+/** @type {any[]} */
 const PSPR=[['tree',()=>TREES,118,12],['tree',()=>MAPLES,112,12],['pine',()=>PINES,112,12],['rock',()=>ROCKS,54,10],['bamboo',()=>BAMBOO,96,12],['stupa',()=>STUPAS,46,12]];
 function paintSprites(){if(!VISTA.on)return;for(const[nm,arr,w,pad]of PSPR){if(!pOk(nm))continue;const A=arr(),v=[paintSpr(nm,w,pad,0),paintSpr(nm,Math.round(w*.92),pad,1),paintSpr(nm,Math.round(w*1.06),pad,0)];for(let i=0;i<A.length;i++)A[i]=v[i%3]}}
 Promise.all(Object.values(PAINT).map(im=>im.decode?im.decode().catch(()=>0):0)).then(paintSprites);
