@@ -593,6 +593,39 @@ body.force-on #t_atk:not(.talk){border-color:#ff6a5a;box-shadow:0 0 0 2px #ff5a4
 .tcskip{position:absolute;right:12px;bottom:10%;font-size:11px;color:#d8ccb0;opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.tcsw.go::after{animation:none}}
 .tcchips{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0}.tcchip{font-size:12px;padding:2px 7px;border:1px solid rgba(var(--rc),.7);color:rgb(var(--rc));border-radius:10px;background:#15110c}
+/* ==== 그림풍 UI (2026-12-22, g_uipaint.js가 body.uip를 켠다): 먹빛 판 + 가는 은동 겹테, 둥근 그림 단추. 자리·크기는 그대로 ==== */
+body.uip{--ink:#0b0c10;--bronze:#6d665a;--bronze-hi:#b3a68c;--stone:#1c1e24;--stone2:#121318}
+.uip .card,.uip.touch #wbody h4.lgh,.uip .eq,.uip .scard{background:linear-gradient(#17191fee,#101216ee);border-color:#4c4a48;box-shadow:inset 0 0 0 1px #0007,inset 0 1px 0 #ffffff0d;border-radius:4px}
+.uip .win{background:linear-gradient(#1d2027,#111318);border-color:#7d7466;box-shadow:0 10px 40px #000,inset 0 0 0 1px #0a0b0e,inset 0 0 0 2px #4c4a48}
+.uip .whead{background:linear-gradient(#262932,#1a1c22);border-bottom-color:#6d665a;box-shadow:0 1px 0 #0009}
+.uip .btn{background:linear-gradient(#343842,#1f2229);border-color:#7d7466;border-radius:4px;box-shadow:inset 0 1px 0 #ffffff1c,0 1px 2px #0008}
+.uip .btn:disabled{box-shadow:none}
+.uip .screen{background:linear-gradient(#0b0d1240,#0b0d1290 40%,#0b0d12e6 75%),var(--uibg) 50% 20%/cover no-repeat,#0b0d12}
+.uip .screen .title{text-shadow:0 2px 0 #000,0 0 22px #000,0 0 40px #9fc4ff55}
+.uip .screen:has(#scrbox>:not(.tmain):first-child){background:linear-gradient(#0b0d12b8,#0b0d12ea 50%),var(--uibg) 50% 20%/cover no-repeat,#0b0d12}
+.uip .opt{background:#14161ce6;border-color:#4c4a48;border-radius:4px}.uip .opt[aria-pressed="true"]{background:linear-gradient(#3a3322,#211d16)}
+.uip .tmain .tart{visibility:hidden}
+.uip .tlinks .btn,.uip .tsmall .btn{background:none;box-shadow:none}
+.uip .status{background:linear-gradient(90deg,#14161ce0,#14161cb0);border-color:#6d665a;border-radius:4px;box-shadow:inset 0 0 0 1px #0008}
+.uip .gauge{border-color:#1a1b20;border-radius:2px;background:#08090c;box-shadow:0 0 0 1px #6d665a88}
+.uip .hp i{background:linear-gradient(#f2645a,#c62f28 45%,#7c1712)}.uip .hp #hpg{background:linear-gradient(#fff4dc,#e8c890)}
+.uip .mp i{background:linear-gradient(#6fa4ff,#2f62c8 45%,#173a86)}
+#pface{display:none}
+.uip.touch .status .who{gap:4px}.uip.touch .status .who #nm{font-size:14px!important}.uip.touch .status .who #rank{font-size:11px}
+.uip.touch .status{grid-template-columns:minmax(0,1fr);padding-left:42px;width:min(196px,51cqw)}
+.uip.touch #pface{display:block;position:absolute;left:-7px;top:-3px;width:46px;height:46px;border-radius:50%;background:var(--uia) var(--up)/500% 400%;box-shadow:0 1px 5px #000c}
+.uip #mini{border-color:#7d7466;box-shadow:0 0 0 1px #0a0b0e,0 0 0 2px #4c4a48}
+.uip .tb.uii,.uip .tb.uib,.uip #t_med{border:0;background:var(--uia) var(--up)/500% 400%;box-shadow:0 2px 7px #000b;color:#f4efe2}
+.uip .tb.uii .ti{visibility:hidden}
+.uip .tb.uii{align-content:end;padding-bottom:2px}.uip .tb.uii>span,.uip .tb.uii>.nm{text-shadow:0 0 3px #000,0 1px 2px #000,0 0 6px #000}
+.uip #t_atk .ti{display:none}.uip #t_atk{padding-bottom:7px}.uip #t_atk.talk{background:var(--uia) 100% 33.333%/500% 400%}
+.uip #t_med.on{box-shadow:0 0 0 2px #7fb2ff,0 0 14px #4a8cff99}
+.uip #t_force{padding:0}.uip #t_force.on,.uip.force-on #t_atk:not(.talk){box-shadow:0 0 0 2px #ff5a4a,0 0 12px #ff3a2a}
+.uip .ts{background:#14161ce6;border-color:#6d665a;border-radius:6px}
+.uip .ts.uii .ti{width:26px;height:26px;margin-top:-1px;border-radius:50%;background:var(--uia) var(--up)/500% 400%}.uip .ts.uii .ti svg{display:none}
+.uip #tbar{background:linear-gradient(#23262e,#111318)!important;border-top-color:#7d7466;box-shadow:0 -4px 14px #0009,inset 0 1px 0 #ffffff1a}
+.uip .tbi.uii i,.uip .tbi.uib i{border:0;background:var(--uia) var(--up)/500% 400%;width:30px;height:30px;color:#d9cfb8}.uip .tbi.uii i{font-size:0}
+.uip .tbi.on i{box-shadow:0 0 0 2px #e6c987,0 0 12px #c9a14aaa}
 </style></head><body>
 <div id="app">
   <div id="stage">
