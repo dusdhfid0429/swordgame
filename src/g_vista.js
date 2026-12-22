@@ -170,7 +170,7 @@ let PCHERRY=null;
 function paintCherry(){if(PCHERRY||!pOk('cherry'))return PCHERRY;const im=PAINT.cherry,w=168,h=Math.round(im.naturalHeight*w/im.naturalWidth),c=document.createElement('canvas');c.width=w;c.height=h+14;const g=c.getContext('2d');
   g.fillStyle='rgba(30,20,30,.28)';g.beginPath();g.ellipse(w*.58,h+2,w*.36,10,0,0,7);g.fill();g.drawImage(im,0,0,w,h);return PCHERRY=[c]}
 // 건물 그림: 종류·형태 → 그림 이름. 여러 층(fl)·폐허·특수 형태는 코드 그림 그대로
-function paintBuildName(b){if(REGION().dead||b._dk||b._rb||b._tilt)return null;   // 무너져 가는 전각(g_decay.js)은 코드 그림이 그을음·기울기를 그린다
+function paintBuildName(b){
   const f=b.form||'',long=Math.max(b.w,b.h)/Math.min(b.w,b.h)>2;
   if(PFORM[f])return PFORM[f];
   if(b.kind==='inn')return b.fl>=3?'inn3':b.fl===2?'inn2':'inn1';
@@ -188,31 +188,32 @@ const PFORM={watch:'watch',log:'loghut',loghall:'loghall',tentB:'tent',pagoda:'p
 const PBASE={tower2:[0.053,0.95,0.47,0.993], tower3:[0.041,0.952,0.5,0.993], inn1:[0.075,0.939,0.56,0.994], inn2:[0.119,0.888,0.59,0.992],
   inn3:[0.055,0.942,0.58,0.995], watch:[0.143,0.87,0.49,0.993], loghut:[0.048,0.962,0.43,0.993], loghall:[0.015,0.988,0.55,0.996],
   tent:[0.008,0.983,0.53,0.994], pagoda:[0.012,0.962,0.52,0.994], cave:[0.002,0.998,0.59,0.993], potala:[0.002,1.003,0.54,0.994],
-  dome:[0.003,0.997,0.5,0.994], ruin:[0.049,0.962,0.42,0.995], palace:[0.002,1.001,0.33,0.992], longhall:[-0.001,0.999,0.33,1]};
+  dome:[0.003,0.997,0.5,0.994], ruin:[0.049,0.962,0.42,0.995], palace:[0.002,1.001,0.33,0.992], longhall:[-0.001,0.999,0.33,1],
+  rub1:[0,1,.51,.995], rub2:[0,1,.51,.995]};
 // 밑변을 바닥 마름모 왼쪽·오른쪽 꼭짓점에 맞춘다. 긴 변 방향이 그림과 다르면 좌우를 뒤집는다
 function paintBase(nm,b,alpha){const m=PBASE[nm],L=scr(b.x,b.y+b.h),R=scr(b.x+b.w,b.y),B=scr(b.x+b.w,b.y+b.h),im=PAINT[nm],w=(R[0]-L[0])*1.04/(m[1]-m[0]),h=im.naturalHeight*w/im.naturalWidth,fl=b.w!==b.h&&(b.w>b.h)!==(m[2]>.5),mid=(m[0]+m[1])/2;
-  const t=ctx.getTransform(),c=pScaled(nm,w*t.a),cx=(L[0]+R[0])/2,dx=t.a*(cx-w*(fl?1-mid:mid))+t.e,dy=t.d*(B[1]+3-h*m[3])+t.f;
-  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=alpha;if(fl){ctx.translate(Math.round(dx+c.width),0);ctx.scale(-1,1);ctx.drawImage(c,0,Math.round(dy))}else ctx.drawImage(c,Math.round(dx),Math.round(dy));ctx.restore();
-  if(b.kind==='inn')drawInnFlag(b,alpha)}
+  const t=ctx.getTransform(),c=paintPic(nm,w*t.a,b),cx=(L[0]+R[0])/2,dx=t.a*(cx-w*(fl?1-mid:mid))+t.e,dy=t.d*(B[1]+3-h*m[3])+t.f;
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);brkTilt(b,t.d*B[1]+t.f);ctx.globalAlpha=alpha;if(fl){ctx.translate(Math.round(dx+c.width),0);ctx.scale(-1,1);ctx.drawImage(c,0,Math.round(dy))}else ctx.drawImage(c,Math.round(dx),Math.round(dy));ctx.restore();
+  if(b.kind==='inn'&&!(b._dk>=2)&&!REGION().dead)drawInnFlag(b,alpha)}
 // 소품·가구 그림 (2026-12-22): assets/paint/props.webp 한 장에서 [x, y, 너비, 높이, 가운데 x, 바닥 y, 그릴 너비]. 불꽃이 움직이는 torch·brazier와 어두운 전각(mg)·폐허는 코드 그림
 const PPROP={hide:[0,0,80,166,-0.2,7.3,33.2],cabinet:[82,0,108,154,-2.0,11.8,45.0],stall:[192,0,144,151,-1.8,12.3,60.0],rack:[338,0,72,145,0.0,8.6,30],tent:[412,0,138,145,-0.2,14.5,57.7],altar:[0,168,107,133,-1.8,11.8,44.6],furnace:[109,168,69,132,-0.2,3.6,28.7],cage:[180,168,112,127,-0.2,10.9,46.8],dummy:[294,168,60,113,-0.2,4.1,25.0],forge:[356,168,123,109,-0.2,12.7,51.4],bed:[481,168,131,107,0.0,13.6,54.6],counter:[0,303,111,104,-0.9,11.8,46.4],censer:[113,303,81,95,-0.2,3.6,33.9],chest:[196,303,96,94,-0.9,10.5,40.0],onggi:[294,303,128,94,-0.7,13.2,53.2],well:[424,303,78,91,-0.2,6.8,32.3],kettle:[504,303,108,91,-0.2,10.9,45.0],herbbed:[0,409,123,88,-0.2,12.7,51.4],pot:[125,409,69,86,0.2,7.7,28.6],table:[196,409,99,86,-0.2,10.5,41.4],board:[297,409,49,84,-0.2,5.9,20.5],logs:[348,409,96,80,1.4,7.7,40.0],desk:[446,409,93,80,-0.2,9.5,38.6],gpot:[541,409,80,76,-0.2,0,33.2],anvil:[0,499,76,68,0.0,7.7,31.8],seat:[78,499,65,65,-0.9,6.8,27.2],jar:[145,499,51,62,-0.2,0,21.4],junk:[198,499,75,53,-3.4,6.8,31.4]};
 function paintPropTry(k,i,j,mg){const m=PPROP[k];if(!m||mg||!VISTA.on||!pOk('props')||REGION().dead)return false;const c=scr(i+.5,j+.5),w=m[6],h=m[3]*w/m[2];
   ctx.fillStyle='rgba(20,18,24,.26)';ctx.beginPath();ctx.ellipse(c[0]+m[4],c[1]+m[5]-w*.16,w*.52,w*.24,0,0,7);ctx.fill();ctx.drawImage(PAINT.props,m[0],m[1],m[2],m[3],c[0]+m[4]-w/2,c[1]+m[5]-h,w,h);return true}
 // 담·목책·깃발·횃불·화로 (2026-12-22): assets/paint/walls.webp 512² 한 장. 앞에서 본 띠 [y, 높이, 칸 하나가 쓰는 너비]를 담 앞면에 비틀어 붙인다. 띠는 가로로 이어지고 칸 번호로 자리를 정해 이웃 칸과 이어진다
-const PWALL={wall:[1,79,64],pal:[97,84,512*3/22],mud:[200,70,512/6]},PWTILE=[290,50];
-const wallsOk=()=>VISTA.on&&pOk('walls')&&!REGION().dead;
+const PWALL={wall:[1,79,64],pal:[97,84,512*3/22],mud:[200,70,512/6],mg:[0,156,96]},PWTILE=[290,50];
+const wallsOk=()=>VISTA.on&&pOk('walls');
 // 바닥 선 A→B(격자 좌표) 위에 높이 H로 띠 nm을 세운다. t0·t1 = 줄을 따라 잰 자리(칸), sh = 그늘(꽉 찬 띠만)
-function wallStrip(nm,a,b,t0,t1,H,sh){const m=PWALL[nm],A=scr(a[0],a[1]),B=scr(b[0],b[1]),sw=(t1-t0)*m[2],u=((t0*m[2])%512+512)%512;if(sw<=0)return;
+function wallStrip(nm,a,b,t0,t1,H,sh){const m=PWALL[nm],A=scr(a[0],a[1]),B=scr(b[0],b[1]),sw=(t1-t0)*m[2],im=nm==='mg'?PAINT.mgwall:PAINT.walls,pw=im.naturalWidth,u=((t0*m[2])%pw+pw)%pw;if(sw<=0)return;
   ctx.save();ctx.transform((B[0]-A[0])/sw,(B[1]-A[1])/sw,0,H/m[1],A[0],A[1]-H);
-  const n=Math.min(sw,512-u);ctx.drawImage(PAINT.walls,u,m[0],n,m[1],0,0,n+.4,m[1]);if(n<sw)ctx.drawImage(PAINT.walls,0,m[0],sw-n,m[1],n,0,sw-n,m[1]);
+  const n=Math.min(sw,pw-u);ctx.drawImage(im,u,m[0],n,m[1],0,0,n+.4,m[1]);if(n<sw)ctx.drawImage(im,0,m[0],sw-n,m[1],n,0,sw-n,m[1]);
   if(sh){ctx.fillStyle='rgba(20,16,30,'+sh+')';ctx.fillRect(0,0,sw,m[1])}ctx.restore()}
 // 담 위 기와: 격자 네모 (x0,y0)-(x1,y1)를 높이 H에. alongX = 담이 x축으로 뻗는다(기왓골은 담을 가로지른다)
-function wallCap(x0,y0,x1,y1,H,alongX){const o=scr(x0,y0,H),u=alongX?scr(x1,y0,H):scr(x0,y1,H),v=alongX?scr(x0,y1,H):scr(x1,y0,H),w=((alongX?x1-x0:y1-y0)*75),h=PWTILE[1];
-  ctx.save();ctx.transform((u[0]-o[0])/w,(u[1]-o[1])/w,(v[0]-o[0])/h,(v[1]-o[1])/h,o[0],o[1]);ctx.drawImage(PAINT.walls,0,PWTILE[0],w,h,0,0,w+.4,h+.4);ctx.restore()}
+function wallCap(x0,y0,x1,y1,H,alongX,dk=0){const o=scr(x0,y0,H),u=alongX?scr(x1,y0,H):scr(x0,y1,H),v=alongX?scr(x0,y1,H):scr(x1,y0,H),w=((alongX?x1-x0:y1-y0)*75),h=PWTILE[1];
+  ctx.save();ctx.transform((u[0]-o[0])/w,(u[1]-o[1])/w,(v[0]-o[0])/h,(v[1]-o[1])/h,o[0],o[1]);ctx.drawImage(PAINT.walls,0,PWTILE[0],w,h,0,0,w+.4,h+.4);if(dk){ctx.fillStyle=`rgba(16,12,16,${dk})`;ctx.fillRect(0,0,w+.4,h+.4)}ctx.restore()}
 // r_build.js drawWall 첫머리 (한 칸을 꽉 채우는 담)
-function paintWallTry(i,j,mg){if(mg||!wallsOk())return false;const W2=(x,y)=>!!objs[y]&&objs[y][x]==='wall',H=33;
-  wallCap(i,j,i+1,j+1,H,W2(i-1,j)||W2(i+1,j)||!(W2(i,j-1)||W2(i,j+1)));
-  if(!W2(i,j+1))wallStrip('wall',[i,j+1],[i+1,j+1],i,i+1,H,0);if(!W2(i+1,j))wallStrip('wall',[i+1,j+1],[i+1,j],-j-1,-j,H,.16);return true}
+function paintWallTry(i,j,mg){if(!wallsOk()||mg&&!pOk('mgwall'))return false;const nm=mg?'mg':'wall',W2=(x,y)=>!!objs[y]&&objs[y][x]==='wall',H=mg?38:33;   // 마교 담(mg): mgwall.webp 검은 기와·핏빛 기둥
+  wallCap(i,j,i+1,j+1,H,W2(i-1,j)||W2(i+1,j)||!(W2(i,j-1)||W2(i,j+1)),mg?.5:0);
+  if(!W2(i,j+1))wallStrip(nm,[i,j+1],[i+1,j+1],i,i+1,H,0);if(!W2(i+1,j))wallStrip(nm,[i+1,j+1],[i+1,j],-j-1,-j,H,.16);return true}
 // r_bform.js drawProp 첫머리: 목책(pal)·흙담(mudw)·기와 담(jwall)·횃불(torch)·화로(brazier). 불꽃은 코드가 움직인다
 function paintFenceTry(k,i,j){if(!(k==='pal'||k==='mudw'||k==='jwall'||k==='brazier')||!wallsOk())return false;
   if(k==='brazier'){const p=scr(i+.5,j+.5);ctx.fillStyle='rgba(20,18,24,.28)';ctx.beginPath();ctx.ellipse(p[0],p[1],13,5.5,0,0,7);ctx.fill();ctx.drawImage(PAINT.walls,209,397,93,110,p[0]-14,p[1]-31,28,33);brazierFire([p[0],p[1]-3]);return true}
@@ -235,15 +236,32 @@ function paintFlagTry(L,wv){if(!wallsOk())return false;let c=PFLAG[L.accent];
 // 바닥 마름모(왼쪽·오른쪽 꼭짓점, 아래 꼭짓점)에 맞춰 너비를 정하고 아래를 맞춘다. 문루는 긴 변이 x축이면 좌우를 뒤집는다
 function paintBuild(nm,b,alpha){const im=PAINT[nm],L=scr(b.x,b.y+b.h),R=scr(b.x+b.w,b.y),B=scr(b.x+b.w,b.y+b.h),w=(R[0]-L[0])*(nm==='gate'?1.05:1.12),h=im.naturalHeight*w/im.naturalWidth,cx=(L[0]+R[0])/2;
   // 지금 변환(배율·흔들림)으로 화면 자리를 구한 뒤, 기기 화소 크기로 줄여 둔 그림을 배율 없이 찍는다
-  const m=ctx.getTransform(),c=pScaled(nm,w*m.a),dx=m.a*(cx-w/2)+m.e,dy=m.d*(B[1]-h+h*.04)+m.f;
-  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=alpha;if(nm==='gate'&&b.w>b.h){ctx.translate(Math.round(dx+c.width),0);ctx.scale(-1,1);ctx.drawImage(c,0,Math.round(dy))}else ctx.drawImage(c,Math.round(dx),Math.round(dy));ctx.restore()}
-// 그림을 기기 화소 너비로 한 번 줄여 둔다. 열쇠는 그림 이름+너비 (줌 중에는 너비가 바뀌어 새로 만든다, 가장 오래 안 쓴 것부터 버려 15장까지)
+  const m=ctx.getTransform(),c=paintPic(nm,w*m.a,b),dx=m.a*(cx-w/2)+m.e,dy=m.d*(B[1]-h+h*.04)+m.f;
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);brkTilt(b,m.d*B[1]+m.f);ctx.globalAlpha=alpha;if(nm==='gate'&&b.w>b.h){ctx.translate(Math.round(dx+c.width),0);ctx.scale(-1,1);ctx.drawImage(c,0,Math.round(dy))}else ctx.drawImage(c,Math.round(dx),Math.round(dy));ctx.restore()}
+// 무너져 가는 전각 (2026-12-22 동훈님 "무너저 가는 건물과 마교 담도"): 온전한 그림을 단계(b._dk 1~4, g_decay.js)만큼 그을리고 지붕에 타서 꺼진 구멍(hole.webp)을 얹는다. 폐허(REGION().dead)는 4단계 그림을 빛바래게. 기울기는 brkTilt
+const paintHurt=b=>REGION().dead?5:Math.min(4,b._dk||0);
+function pScorch(nm,wd,st,sd){const key=nm+Math.max(8,Math.round(wd))+'x'+st+sd;let c=PSC[key];if(c){delete PSC[key];PSC[key]=c;return c}
+  const src=pScaled(nm,wd),w=src.width,h=src.height,q=Math.min(st,4),r=rng(sd*977+w%7+nm.length*31);c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(src,0,0);g.globalCompositeOperation='source-atop';
+  g.fillStyle=`rgba(24,17,13,${.07*q})`;g.fillRect(0,0,w,h);
+  const blot=(x,y,rx,ry,a)=>{g.save();g.translate(x,y);g.scale(1,ry/rx);const e=g.createRadialGradient(0,0,0,0,0,rx);e.addColorStop(0,`rgba(14,10,8,${a})`);e.addColorStop(.55,`rgba(14,10,8,${a*.6})`);e.addColorStop(1,'rgba(14,10,8,0)');g.fillStyle=e;g.fillRect(-rx,-rx,rx*2,rx*2);g.restore()};
+  for(let i=0;i<3+q;i++)blot(w*(.12+.76*r()),h*(.5+.22*r()),w*(.05+.03*r()),h*(.16+.05*q*r()),.5+.08*q);   // 벽: 창 위로 치솟은 그을음
+  for(let i=0;i<(q>=2?3+q*2:2);i++)blot(w*(.15+.7*r()),h*(.12+.34*r()),w*(.07+.03*q*r()),h*(.05+.03*r()),q>=2?.62:.35);   // 지붕: 타서 검어진 기와
+  if(q>=4&&pOk('hole')){const n=w>h*1.25?2:1;for(let i=0;i<n;i++){const hw=w*(n>1?.2:.27),x=w*(n>1?.3+.38*i:.4+.2*r()),y=h*(.27+.1*r());g.save();g.translate(x,y);g.transform(1,(x<w/2?-.18:.18),0,1,0,0);g.drawImage(PAINT.hole,-hw/2,-hw*.36,hw,hw*.72);g.restore()}}
+  if(st===5){g.globalCompositeOperation='saturation';g.fillStyle='rgba(120,120,120,.6)';g.fillRect(0,0,w,h);g.globalCompositeOperation='source-atop';g.fillStyle='rgba(118,112,100,.16)';g.fillRect(0,0,w,h);g.globalCompositeOperation='destination-in';g.drawImage(src,0,0)}
+  const ks=Object.keys(PSC);if(ks.length>22)delete PSC[ks[0]];return PSC[key]=c}
+const paintPic=(nm,wd,b)=>{const st=nm.startsWith('rub')?0:paintHurt(b);return st&&(st<4||pOk('hole'))?pScorch(nm,wd,st,(b.x*7+b.y*13|0)%3):pScaled(nm,wd)};
+// 기우는 전각: 밑동(기기 화소 by)을 축으로 비스듬히 민다 (r_build.js drawBuild와 같은 셈)
+const brkTilt=(b,by)=>{const t=!REGION().dead&&!b._rb&&b._tilt||0;if(t)ctx.transform(1,0,-t,1,t*by,0)};
+// 잔해 더미: 긴 건물은 짧은 변 크기로 나눠 여럿
+function paintRubble(b,alpha){const n=Math.max(1,Math.round(Math.max(b.w,b.h)/Math.min(b.w,b.h))),X=b.w>=b.h;for(let i=0;i<n;i++)paintBase((b.x+b.y+i|0)%2?'rub1':'rub2',{x:X?b.x+b.w/n*i:b.x,y:X?b.y:b.y+b.h/n*i,w:X?b.w/n:b.w,h:X?b.h:b.h/n},alpha)}
+// 그림을 기기 화소 너비로 한 번 줄여 둔다. 열쇠는 그림 이름+너비 (줌 중에는 너비가 바뀌어 새로 만든다, 가장 오래 안 쓴 것부터 버려 23장까지)
 const PSC={};
 function pScaled(nm,wd){const cw=Math.max(8,Math.round(wd)),key=nm+cw;let c=PSC[key];if(c){delete PSC[key];PSC[key]=c;return c}
   const im=PAINT[nm];c=document.createElement('canvas');c.width=cw;c.height=Math.round(im.naturalHeight*cw/im.naturalWidth);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);
-  const ks=Object.keys(PSC);if(ks.length>14)delete PSC[ks[0]];return PSC[key]=c}
+  const ks=Object.keys(PSC);if(ks.length>22)delete PSC[ks[0]];return PSC[key]=c}
 // r_build.js drawBuild 첫머리가 부른다. 그렸으면 true
-function paintBuildTry(b,alpha){const nm=VISTA.on&&paintBuildName(b);if(nm&&pOk(nm)){if(PBASE[nm])paintBase(nm,b,alpha);else paintBuild(nm,b,alpha);return true}return false}
+function paintBuildTry(b,alpha){if(b._rb&&VISTA.on&&b.form!=='ruin'){if(pOk('rub1')&&pOk('rub2')){paintRubble(b,alpha);return true}return false}
+  const nm=VISTA.on&&paintBuildName(b);if(nm&&pOk(nm)){if(PBASE[nm])paintBase(nm,b,alpha);else paintBuild(nm,b,alpha);return true}return false}
 // 나무·바위·대숲·석탑: 그림이 오면 SPRITES 배열을 제자리에서 바꾼다 (칸 그림 틀: 아래 pad px가 뿌리 자리, 그림자 타원)
 function paintSpr(nm,w,pad,flip){const im=PAINT[nm],h=Math.round(im.naturalHeight*w/im.naturalWidth),c=document.createElement('canvas');c.width=w;c.height=h+pad;const g=c.getContext('2d');
   g.fillStyle='rgba(20,18,24,.28)';g.beginPath();g.ellipse(w/2,h-2,w*.34,Math.min(12,w*.12),0,0,7);g.fill();
@@ -255,7 +273,8 @@ function paintSprites(){if(!VISTA.on)return;for(const[nm,arr,w,pad]of PSPR){if(!
 if(BRUSH.on)pOpen('brush');   // 이펙트 붓 질감 (r_brush.js)
 if(VISTA.on){for(const k of['vista','stone','grass','cliff','cloudsea','cherry','spire','lamp','props','walls'])pOpen(k);
   Promise.all([...new Set(PSPR.map(e=>e[0]))].map(k=>{const im=pOpen(k);return im&&im.decode?im.decode().catch(()=>0):0})).then(paintSprites)}
-hook('regionLoaded',()=>{if(VISTA.on)for(const b of builds){const nm=paintBuildName(b);if(nm)pOpen(nm)}});
+hook('regionLoaded',()=>{if(VISTA.on&&(REGION().dead||builds.some(b=>b._dk||b._rb)))for(const k of['hole','rub1','rub2'])pOpen(k);
+  if(VISTA.on)for(const b of builds){const nm=paintBuildName(b);if(nm)pOpen(nm)}});
 // 석등: 등불 자리(lamps)는 그림 석등으로
 // r_fx.js drawLamp 첫머리가 부른다. 그렸으면 true
 function paintLampTry(l){if(!(VISTA.on&&pOk('lamp')&&!REGION().in&&!REGION().hall))return false;const p=toScreen(l.x,l.y),im=PAINT.lamp,w=26,h=im.naturalHeight*w/im.naturalWidth;

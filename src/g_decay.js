@@ -83,13 +83,21 @@ function decayVec(b,st,gg){const{x,y,X1,Y1,WH,H0,RH,R1,R2,Eb,El}=gg,sd=(b.x*7+b.
 function decRoofPt(b,g,bi,i){const S=g.S,u=.15+.7*hash(bi*3+i,11),v=.15+.7*hash(bi*3+i,23),w=b.w-2*S,h=b.h-2*S,gx=b.x+S+u*w,gy=b.y+S+v*h;
   const d=w>=h?1-Math.abs(gy-(b.y+b.h/2))/(h/2+.38):1-Math.abs(gx-(b.x+b.w/2))/(w/2+.38);return scr(gx,gy,g.H0+(g.RH-g.H0)*decCl(d,0,1)*.9)}
 function decFlame(x,y,f,sd){ctx.globalCompositeOperation='source-over';const Z=DEC.fs||1;
+  if(brushOk()){// 붓 불꽃 (r_brush.js, 2026-12-22): 붉은 겉불 위에 노란 속불을 더해 흔든다
+    const hi=HI;HI='255,236,170';for(let k=0;k<3;k++){const ph=time*(6+k*1.9)+sd*3+k*2,h=Z*(30+26*f)*(1-k*.27)*(.88+.16*Math.sin(ph)),w=h*(.66+.08*Math.sin(ph*1.3));ctx.globalCompositeOperation=k?'lighter':'source-over';
+      ctx.save();ctx.translate(x+(k-1)*Z*4*Math.sin(ph*.7),y+3);ctx.transform((sd+k)%2?1:-1,0,.12*Math.sin(ph*1.1),1,0,0);brushSpr('flame',0,-h*.46,w,h,0,k===0?'214,62,16':k===1?'255,120,24':'255,190,80',(k===0?.85:.6)*Math.min(1,.55+f*.6));ctx.restore()}
+    HI=hi;ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,200,90,.9)';for(let i=0;i<3;i++){const q=(time*.9+hash(sd,i))%1;ctx.fillRect(x+Math.sin(sd+i*2+time*2)*7*Z*q,y-12*Z-q*44*Z*f,2,2)}
+    ctx.globalCompositeOperation='source-over';return}
   for(let k=0;k<3;k++){const ph=time*(7+k*1.7)+sd*3+k,h=Z*(13+12*f)*(1-k*.24)*(.8+.25*Math.sin(ph)),w=Z*(4+3.5*f)*(1-k*.27),sx=Z*Math.sin(ph*1.31)*2.8*f;
     if(k===1)ctx.globalCompositeOperation='lighter';
     ctx.fillStyle=k===0?`rgba(210,55,14,${.6+.25*f})`:k===1?'rgba(255,145,30,.75)':'rgba(255,232,150,.85)';
     ctx.beginPath();ctx.moveTo(x-w,y);ctx.quadraticCurveTo(x-w*.9,y-h*.55,x+sx,y-h);ctx.quadraticCurveTo(x+w*.9,y-h*.55,x+w,y);ctx.quadraticCurveTo(x,y+w*.4,x-w,y);ctx.fill()}
   ctx.fillStyle='rgba(255,200,90,.9)';for(let i=0;i<3;i++){const q=(time*.9+hash(sd,i))%1;ctx.fillRect(x+Math.sin(sd+i*2+time*2)*7*Z*q,y-12*Z-q*44*Z*f,2,2)}
   ctx.globalCompositeOperation='source-over'}
-function decSmoke(x,y,a,sd){for(let i=0;i<DEC.smoke;i++){const q=(time*.2+i/DEC.smoke+hash(sd,i)*.1)%1,px=x+q*q*60+Math.sin(time*.8+i+sd)*8*q,py=y-q*170,r=7+q*36;
+// 연기 한 덩이: 가장자리가 풀리는 부드러운 그림 한 장을 키우며 찍는다
+let SMK=null;function smokeSpr(){if(SMK)return SMK;SMK=document.createElement('canvas');SMK.width=SMK.height=96;const g=SMK.getContext('2d'),r=rng(77);for(let i=0;i<16;i++){const an=i*2.4,d=r()*20,x=48+Math.cos(an)*d,y=48+Math.sin(an)*d,R=13+r()*13,e=g.createRadialGradient(x,y,0,x,y,R),v=30+r()*26|0;e.addColorStop(0,`rgba(${v},${v-3},${v-5},.4)`);e.addColorStop(1,`rgba(${v},${v-3},${v-5},0)`);g.fillStyle=e;g.fillRect(0,0,96,96)}return SMK}
+function decSmoke(x,y,a,sd){if(VISTA.on){const im=smokeSpr(),ga=ctx.globalAlpha;for(let i=0;i<DEC.smoke;i++){const q=(time*.2+i/DEC.smoke+hash(sd,i)*.1)%1,px=x+q*q*60+Math.sin(time*.8+i+sd)*8*q,py=y-q*170,r=16+q*56;ctx.globalAlpha=ga*Math.min(1,a*(1-q)*1.5*Math.min(1,q*6));ctx.save();ctx.translate(px,py);ctx.rotate(i*1.7+time*.15);ctx.drawImage(im,-r,-r,r*2,r*2);ctx.restore()}ctx.globalAlpha=ga;return}
+  for(let i=0;i<DEC.smoke;i++){const q=(time*.2+i/DEC.smoke+hash(sd,i)*.1)%1,px=x+q*q*60+Math.sin(time*.8+i+sd)*8*q,py=y-q*170,r=7+q*36;
   ctx.fillStyle=`rgba(34,30,28,${a*(1-q)*.62})`;ctx.beginPath();ctx.arc(px,py,r,0,7);ctx.fill()}}
 function decDrawB(b,bi){GHB=gH(b.x+.5,b.y+.5);try{const g=decGeo(b),by=toScreen(b.x+b.w,b.y+b.h).y,tl=b._tilt||0,sh=p=>[p[0]+tl*(by-p[1]),p[1]],f=b._fire||0;
   if(b._rb){const c=scr(b.x+b.w/2,b.y+b.h/2,20);decSmoke(c[0],c[1],REGION().dead?DEC.rubbleSmoke:.45,bi*7+3);   // 잔해: 타다 남은 연기, 무너지는 중엔 잔불

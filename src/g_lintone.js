@@ -146,7 +146,7 @@ if(LIN||LMIX){
     LC.delete(K);c.t=now;LC.set(K,c);
     ctx.drawImage(c.cv,a.x+c.ox,a.y+c.oy,c.w,c.h)};
   const _wall=drawWall,_pil=drawPillar,_scr=drawScreen,_rail=drawRail,_stall=drawStall,_prop=drawProp,_furn=drawFurn;
-  drawWall=(i,j,mg)=>linCached(`w${i},${j},${mg?1:0}${pOk('walls')?'p':''}`,i+.5,j+.5,()=>_wall(i,j,mg));
+  drawWall=(i,j,mg)=>linCached(`w${i},${j},${mg?1:0}${pOk('walls')&&(!mg||pOk('mgwall'))?'p':''}`,i+.5,j+.5,()=>_wall(i,j,mg));
   drawPillar=(i,j,mg)=>linCached(`p${i},${j},${mg?1:0}`,i+.5,j+.5,()=>_pil(i,j,mg));
   drawScreen=(i,j,mg)=>linCached(`s${i},${j},${mg?1:0}`,i+.5,j+.5,()=>_scr(i,j,mg));
   drawRail=rl=>linCached(`r${rl.x},${rl.y}`,rl.x,rl.y+.5,()=>_rail(rl));
