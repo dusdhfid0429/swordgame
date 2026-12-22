@@ -250,7 +250,7 @@ function paintBar(){const B=document.body.classList,sel=(a,o,cur)=>`<select data
     <div class="rw">${btn('☰ 이펙트','drawer:l',B.contains('dl'),'class="side"')}
       <div class="mid">${btn('▶ 다시','again',null,'class="play"')}${btn('반복','loop',V.loop)}
         <label>속도${sel('spd',[[.25,'0.25×'],[.5,'0.5×'],[1,'1×']],V.speed)}</label>${sel('tier',TIERN.map((n,i)=>[i,'숙련 '+n]),V.tier)}${sel('qs',Array.from({length:QS.n},(_,i)=>[QS.n-i,`내공 ${QS.n-i}성`]),V.qs)}
-        <label>목인장${sel('dum',[[1,'1'],[2,'2'],[3,'3'],[6,'6']],V.dum)}</label><label>확대${sel('zoom',[[1,'1×'],[1.5,'1.5×'],[2,'2×']],V.zoom)}</label>${btn('밤','night',V.night)}${btn('흔들림','shake',V.shake)}</div>
+        <label>목인장${sel('dum',[[1,'1'],[2,'2'],[3,'3'],[6,'6']],V.dum)}</label><label>확대${sel('zoom',[[1,'1×'],[1.5,'1.5×'],[2,'2×']],V.zoom)}</label>${btn('밤','night',V.night)}${btn('흔들림','shake',V.shake)}${btn('붓 질감','brush',BRUSH.on)}</div>
       ${btn('✦ 수정','drawer:r',B.contains('dr'),'class="side" id="fxvbar_r"')}</div>`;
   barH()}
 function onChange(ev){const s=ev.target.closest('select');if(!s)return;const k=s.dataset.a,v=s.value;
@@ -267,6 +267,7 @@ function onClick(ev){const b=ev.target.closest('button[data-a]');if(!b||!P)retur
   if(k==='zoom'){V.zoom=+v;resize();render();return}
   if(k==='loop'){V.loop=!V.loop;if(!V.loop)clearTimeout(V.timer);render();return}
   if(k==='shake'){V.shake=!V.shake;render();return}
+  if(k==='brush'){BRUSH.on=!BRUSH.on;render();if(V.last)play(V.last.fn,V.last.label,V.last.ctx);return}   // 옛 선 그림과 비교 (r_brush.js)
   if(k==='night'){V.night=!V.night;render();return}
   if(k==='cls'){V.cls=v;V.art=null;setWeapon(v);render();return}
   if(k==='again'){if(V.last)play(V.last.fn,V.last.label,V.last.ctx);return}
