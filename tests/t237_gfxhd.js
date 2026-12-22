@@ -13,13 +13,13 @@ const path=require('path');
     const calls={b:0,l:0},pb=paintBuild,_lamp=PAINT.lamp;paintBuild=function(...a){calls.b++;return pb.apply(this,a)};
     const bg=vistaBg(),hall=builds.find(b=>b.kind==='temple'&&!b.fl);await new Promise(r=>setTimeout(r,500));paintBuild=pb;
     return{on:VISTA.on,missing:names.filter(n=>!pOk(n)),bg,calls:calls.b,hallName:hall&&paintBuildName(hall),
-      gate:paintBuildName({kind:null,form:'gatehouse',w:4,h:1}),fl:paintBuildName({kind:'inn',fl:2,w:3,h:3}),ruin:paintBuildName({kind:null,form:'log',w:2,h:2}),
+      gate:paintBuildName({kind:null,form:'gatehouse',w:4,h:1}),fl:paintBuildName({kind:'inn',fl:2,w:3,h:3}),ruin:paintBuildName({kind:null,form:'log',w:2,h:2}),dk:paintBuildName({kind:'inn',fl:2,w:3,h:3,_dk:2}),
       pineSwapped:PINES.every(c=>c.width<=130&&c.width>=90),lamp:paintLampTry({x:P.x,y:P.y})}});
   ok('기본으로 켜져 있다',r.on);
   ok('그림이 모두 실리고 열린다 '+r.missing.join(','),!r.missing.length);
   ok('바깥 맵은 원경 그림을 깐다',r.bg===true);
   ok('소림사 전각은 그림 건물로 그린다 ('+r.calls+'번)',r.hallName==='hall'&&r.calls>0);
-  ok('문루=gate, 여러 층·통나무 집은 코드 그림',r.gate==='gate'&&r.fl===null&&r.ruin===null);
+  ok('문루=gate, 2층 객잔=inn2, 통나무집=loghut 그림 (구조물 그림 2)',r.gate==='gate'&&r.fl==='inn2'&&r.ruin==='loghut'&&r.dk===null);
   ok('소나무 칸 그림이 그림 캔버스로 바뀐다',r.pineSwapped);
   ok('석등은 그림 석등',r.lamp===true);
   // NPC 그림 (g_npcpaint.js): 생김새 고르기, 그림으로 그린 NPC 수

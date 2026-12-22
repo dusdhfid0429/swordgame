@@ -166,7 +166,12 @@ let PCHERRY=null;
 function paintCherry(){if(PCHERRY||!pOk('cherry'))return PCHERRY;const im=PAINT.cherry,w=168,h=Math.round(im.naturalHeight*w/im.naturalWidth),c=document.createElement('canvas');c.width=w;c.height=h+14;const g=c.getContext('2d');
   g.fillStyle='rgba(30,20,30,.28)';g.beginPath();g.ellipse(w*.58,h+2,w*.36,10,0,0,7);g.fill();g.drawImage(im,0,0,w,h);return PCHERRY=[c]}
 // 건물 그림: 종류·형태 → 그림 이름. 여러 층(fl)·폐허·특수 형태는 코드 그림 그대로
-function paintBuildName(b){if(b.fl||REGION().dead)return null;const f=b.form||'';
+function paintBuildName(b){if(REGION().dead||b._dk||b._rb||b._tilt)return null;   // 무너져 가는 전각(g_decay.js)은 코드 그림이 그을음·기울기를 그린다
+  const f=b.form||'',long=Math.max(b.w,b.h)/Math.min(b.w,b.h)>2;
+  if(PFORM[f])return PFORM[f];
+  if(b.kind==='inn')return b.fl>=3?'inn3':b.fl===2?'inn2':'inn1';
+  if((!f||f==='giwa')&&(b.fl>=2||long))return long?'longhall':b.fl>=3?'tower3':'tower2';
+  if(b.fl>1)return null;
   if(f==='gatehouse'||f==='paifang')return'gate';
   if(f==='hut'||f==='shack')return'hut';
   if(b.kind==='pavilion')return'pavilion';
@@ -174,6 +179,21 @@ function paintBuildName(b){if(b.fl||REGION().dead)return null;const f=b.form||''
   if(b.kind==='temple'||b.kind==='hall'||f==='giwa')return Math.max(b.w,b.h)/Math.min(b.w,b.h)<=2?'hall':null;
   if(b.kind==='house'||b.kind==='smith'||!b.kind)return'house';
   return null}
+// 구조물 그림 2 (2026-12-22 동훈님 "맵에 구조물들 먼저 다 하고"): 형태 → 그림, 그림마다 밑변 자리 [왼쪽 꼭짓점 x, 오른쪽 꼭짓점 x, 아래 꼭짓점이 밑변에서 차지하는 자리, 아래 y] (그림 너비·높이 비율)
+const PFORM={watch:'watch',log:'loghut',loghall:'loghall',tentB:'tent',pagoda:'pagoda',cave:'cave',potala:'potala',dome:'dome',ruin:'ruin',palace:'palace'};
+const PBASE={tower2:[0.053,0.95,0.47,0.993], tower3:[0.041,0.952,0.5,0.993], inn1:[0.075,0.939,0.56,0.994], inn2:[0.119,0.888,0.59,0.992],
+  inn3:[0.055,0.942,0.58,0.995], watch:[0.143,0.87,0.49,0.993], loghut:[0.048,0.962,0.43,0.993], loghall:[0.015,0.988,0.55,0.996],
+  tent:[0.008,0.983,0.53,0.994], pagoda:[0.012,0.962,0.52,0.994], cave:[0.002,0.998,0.59,0.993], potala:[0.002,1.003,0.54,0.994],
+  dome:[0.003,0.997,0.5,0.994], ruin:[0.049,0.962,0.42,0.995], palace:[0.002,1.001,0.33,0.992], longhall:[-0.001,0.999,0.33,1]};
+// 밑변을 바닥 마름모 왼쪽·오른쪽 꼭짓점에 맞춘다. 긴 변 방향이 그림과 다르면 좌우를 뒤집는다
+function paintBase(nm,b,alpha){const m=PBASE[nm],L=scr(b.x,b.y+b.h),R=scr(b.x+b.w,b.y),B=scr(b.x+b.w,b.y+b.h),im=PAINT[nm],w=(R[0]-L[0])*1.04/(m[1]-m[0]),h=im.naturalHeight*w/im.naturalWidth,fl=b.w!==b.h&&(b.w>b.h)!==(m[2]>.5),mid=(m[0]+m[1])/2;
+  const t=ctx.getTransform(),c=pScaled(nm,w*t.a),cx=(L[0]+R[0])/2,dx=t.a*(cx-w*(fl?1-mid:mid))+t.e,dy=t.d*(B[1]+3-h*m[3])+t.f;
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=alpha;if(fl){ctx.translate(Math.round(dx+c.width),0);ctx.scale(-1,1);ctx.drawImage(c,0,Math.round(dy))}else ctx.drawImage(c,Math.round(dx),Math.round(dy));ctx.restore();
+  if(b.kind==='inn')drawInnFlag(b,alpha)}
+// 소품·가구 그림 (2026-12-22): assets/paint/props.webp 한 장에서 [x, y, 너비, 높이, 가운데 x, 바닥 y, 그릴 너비]. 불꽃이 움직이는 torch·brazier와 어두운 전각(mg)·폐허는 코드 그림
+const PPROP={hide:[0,0,80,166,-0.2,7.3,33.2],cabinet:[82,0,108,154,-2.0,11.8,45.0],stall:[192,0,144,151,-1.8,12.3,60.0],rack:[338,0,72,145,0.0,8.6,30],tent:[412,0,138,145,-0.2,14.5,57.7],altar:[0,168,107,133,-1.8,11.8,44.6],furnace:[109,168,69,132,-0.2,3.6,28.7],cage:[180,168,112,127,-0.2,10.9,46.8],dummy:[294,168,60,113,-0.2,4.1,25.0],forge:[356,168,123,109,-0.2,12.7,51.4],bed:[481,168,131,107,0.0,13.6,54.6],counter:[0,303,111,104,-0.9,11.8,46.4],censer:[113,303,81,95,-0.2,3.6,33.9],chest:[196,303,96,94,-0.9,10.5,40.0],onggi:[294,303,128,94,-0.7,13.2,53.2],well:[424,303,78,91,-0.2,6.8,32.3],kettle:[504,303,108,91,-0.2,10.9,45.0],herbbed:[0,409,123,88,-0.2,12.7,51.4],pot:[125,409,69,86,0.2,7.7,28.6],table:[196,409,99,86,-0.2,10.5,41.4],board:[297,409,49,84,-0.2,5.9,20.5],logs:[348,409,96,80,1.4,7.7,40.0],desk:[446,409,93,80,-0.2,9.5,38.6],gpot:[541,409,80,76,-0.2,0,33.2],anvil:[0,499,76,68,0.0,7.7,31.8],seat:[78,499,65,65,-0.9,6.8,27.2],jar:[145,499,51,62,-0.2,0,21.4],junk:[198,499,75,53,-3.4,6.8,31.4]};
+function paintPropTry(k,i,j,mg){const m=PPROP[k];if(!m||mg||!VISTA.on||!pOk('props')||REGION().dead)return false;const c=scr(i+.5,j+.5),w=m[6],h=m[3]*w/m[2];
+  ctx.fillStyle='rgba(20,18,24,.26)';ctx.beginPath();ctx.ellipse(c[0]+m[4],c[1]+m[5]-w*.16,w*.52,w*.24,0,0,7);ctx.fill();ctx.drawImage(PAINT.props,m[0],m[1],m[2],m[3],c[0]+m[4]-w/2,c[1]+m[5]-h,w,h);return true}
 // 바닥 마름모(왼쪽·오른쪽 꼭짓점, 아래 꼭짓점)에 맞춰 너비를 정하고 아래를 맞춘다. 문루는 긴 변이 x축이면 좌우를 뒤집는다
 function paintBuild(nm,b,alpha){const im=PAINT[nm],L=scr(b.x,b.y+b.h),R=scr(b.x+b.w,b.y),B=scr(b.x+b.w,b.y+b.h),w=(R[0]-L[0])*(nm==='gate'?1.05:1.12),h=im.naturalHeight*w/im.naturalWidth,cx=(L[0]+R[0])/2;
   // 지금 변환(배율·흔들림)으로 화면 자리를 구한 뒤, 기기 화소 크기로 줄여 둔 그림을 배율 없이 찍는다
@@ -185,7 +205,7 @@ function pScaled(nm,wd){const cw=Math.max(8,Math.round(wd)),key=nm+cw;let c=PSC[
   const im=PAINT[nm];c=document.createElement('canvas');c.width=cw;c.height=Math.round(im.naturalHeight*cw/im.naturalWidth);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);
   const ks=Object.keys(PSC);if(ks.length>8)delete PSC[ks[0]];return PSC[key]=c}
 // r_build.js drawBuild 첫머리가 부른다. 그렸으면 true
-function paintBuildTry(b,alpha){const nm=VISTA.on&&paintBuildName(b);if(nm&&pOk(nm)){paintBuild(nm,b,alpha);return true}return false}
+function paintBuildTry(b,alpha){const nm=VISTA.on&&paintBuildName(b);if(nm&&pOk(nm)){if(PBASE[nm])paintBase(nm,b,alpha);else paintBuild(nm,b,alpha);return true}return false}
 // 나무·바위·대숲·석탑: 그림이 오면 SPRITES 배열을 제자리에서 바꾼다 (칸 그림 틀: 아래 pad px가 뿌리 자리, 그림자 타원)
 function paintSpr(nm,w,pad,flip){const im=PAINT[nm],h=Math.round(im.naturalHeight*w/im.naturalWidth),c=document.createElement('canvas');c.width=w;c.height=h+pad;const g=c.getContext('2d');
   g.fillStyle='rgba(20,18,24,.28)';g.beginPath();g.ellipse(w/2,h-2,w*.34,Math.min(12,w*.12),0,0,7);g.fill();

@@ -76,11 +76,12 @@ function recolorAtlas(img,robe,tr,rects){
     d[i]=o[0];d[i+1]=o[1];d[i+2]=o[2]}
   g.putImageData(id,0,0);return c}
 function heroGarb(){
-  if(!P||!P.sect||!LOOK[P.sect])return null;const rank=Math.min(4,rankIdx(P.sect)),L=lookOf(P.sect),key=P.sect+(rank<1?'_0':'_1');
+  if(!P||!P.sect||!LOOK[P.sect])return null;const sx=P.sex==='f'?'f':'m';if(SHEETS.legacy&&SHEETS.legacy.srcF&&SHEETS.legacy.sex!==sx)return null;   // 2026-12-22 성별 시트가 아직 안 바뀌었으면 칠하지 않는다
+  const rank=Math.min(4,rankIdx(P.sect)),L=lookOf(P.sect),key=P.sect+(rank<1?'_0':'_1')+(P.sex==='f'?'_f':'');   // 2026-12-22: 여자 주인공 시트는 따로 칠한다
   if(!HERO_GARB[key]&&legOk()){const robe=rankRobe(L,rank);HERO_GARB[key]={leg:recolorAtlas(SHEETS.legacy.img,robe)}}   // v226: 옛 그림 셋(HERO·HBODY·HERO2)이 시트 한 장이라 한 번만 칠한다
   const imgs=HERO_GARB[key];if(!imgs)return null;
   // 시트마다 옷 색 그림 (v167: actfx는 장마다 캐릭터 몸 상자 cb 안만 칠해 푸른 이펙트는 그대로)
-  imgs.sh=imgs.sh||{};if(typeof sheetOk==='function')for(const n of['act','actfx'])if(!imgs.sh[n]&&sheetOk(n))imgs.sh[n]=recolorAtlas(SHEETS[n].img,rankRobe(L,rank),false,SHEETS[n].frames.map(f=>f.cb).filter(Boolean));
+  imgs.sh=imgs.sh||{};if(typeof sheetOk==='function')for(const n of['act','actfx'])if(!imgs.sh[n]&&sheetOk(n)&&(!SHEETS[n].srcF||SHEETS[n].sex===sx))imgs.sh[n]=recolorAtlas(SHEETS[n].img,rankRobe(L,rank),false,SHEETS[n].frames.map(f=>f.cb).filter(Boolean));
   imgs.wx=imgs.sh.act;
   // 내 캐릭터는 망토를 두르지 않는다 (사용자 2026-10-13 "플레이어의 직위 망토가 어색해"): 직위는 머리 위 문장 표식(mark)으로 보인다
   return{...imgs,rank,pal:{cape:null,capeLen:0,capeEdge:null,emb:null},mark:rank>=1?{sid:P.sect,pips:rank-1,gold:rank>=4,trim:L.trim,accent:L.accent}:null}}

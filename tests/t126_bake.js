@@ -1,9 +1,10 @@
 // v195 플레이 점검 P2: 지역 이동 때 바닥 굽기를 일꾼에 맡겨 멈추지 않는다 (결과 그림은 동기로 구운 것과 같다), 동원 명단 undefined, 창을 열면 정세 배너를 걷는다
+// 2026-12-22: 고화질은 다 구운 바닥에 첫 프레임에서 질감을 덧굽는다(texOnto). 비교 사이에 프레임이 끼면 한쪽에만 질감이 들어가므로, 굽기만 보게 ?gfx=old로 연다 (질감은 t237)
 const {chromium}=require(process.env.PWPATH||'playwright');
 (async()=>{
   const b=await chromium.launch();const errs=[];const ok=(name,v)=>console.log((v?'PASS ':'FAIL ')+name);
   const p=await b.newPage({viewport:{width:420,height:820}});p.on('pageerror',e=>errs.push('PE '+e.message));
-  await p.goto('file://'+require('path').resolve(__dirname,'../dist/gangho.html')+'?noacad&touch');await p.waitForFunction(()=>typeof loadRegion==='function');await p.evaluate(()=>localStorage.clear());
+  await p.goto('file://'+require('path').resolve(__dirname,'../dist/gangho.html')+'?noacad&touch&gfx=old');await p.waitForFunction(()=>typeof loadRegion==='function');await p.evaluate(()=>localStorage.clear());
   await p.click('[data-s="slot:0"]');await p.click('[data-s="new"]');await p.click('[data-s="start"]');await p.waitForFunction(()=>playing);
   // 1. 본산·개봉·높낮이 맵: 놀이 중엔 바로 돌아오고(미리보기), 일꾼이 다 구우면 동기로 구운 것과 픽셀이 같다
   const r=await p.evaluate(async()=>{const out=[];paused=true;   // 기다리는 동안 출입구를 밟아 지역이 바뀌지 않게

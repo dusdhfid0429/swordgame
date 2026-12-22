@@ -4,9 +4,14 @@
 // 클립: f=장 번호 배열, fps, loop. 같은 캔버스·같은 기준점이라 장마다 자리 보정이 필요 없다 (참고 게임의 SpriteFrame + AnimationClip 구조)
 const SHEETS={};
 {const el=document.getElementById('sheets'),J=el?JSON.parse(el.textContent):{};
-  for(const n in J){const s=J[n],img=new Image();SHEETS[n]={img,frames:s.frames,clips:s.clips};
+  for(const n in J){const s=J[n],img=new Image();SHEETS[n]={img,frames:s.frames,clips:s.clips,imgM:img,srcF:s.imgF||null,sex:'m'};
     img.src=s.img}
   if(el)el.remove()}   // 큰 base64 글을 문서에 남기지 않는다
+// 2026-12-22 (동훈님 "성별 고를 수 있게"): 여자 주인공이면 주인공 시트(act·actfx·legacy)의 그림만 imgF로 바꿔 끼운다. 장 자리(frames)는 남녀가 같다.
+// 여자 그림은 처음 필요할 때 연다(메모리). 옷 색 그림(HERO_GARB)은 성별마다 따로 칠한다(g_garb.js 열쇠 _f)
+function heroSexSync(){const f=typeof P!=='undefined'&&P&&P.sex==='f'?'f':'m';
+  for(const n of['act','actfx','legacy']){const s=SHEETS[n];if(!s||s.sex===f)continue;
+    if(f==='f'){if(!s.srcF)continue;if(!s.imgF){s.imgF=new Image();s.imgF.src=s.srcF}if(!s.imgF.complete||!s.imgF.naturalWidth)continue;s.img=s.imgF}else s.img=s.imgM;s.sex=f}}
 // 맞을 때 번쩍이는 흰 그림: 시트 전체를 흰색으로 한 벌 더 굽던 것(시트·옛 아틀라스 합쳐 약 46MB)을, 실제로 번쩍인 장 하나 크기로만 처음 쓸 때 굽는다 (사용자 2026-10-24 "게임이 자꾸 꺼져")
 // 그림 img의 (x,y,w,h) 조각을 흰 실루엣으로. 아직 안 불렸으면 null
 const WHITE=new WeakMap();

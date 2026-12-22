@@ -6,7 +6,7 @@ const FURN={table:1,jar:1,counter:1,forge:1,anvil:1,shelf:1,cabinet:1,bolts:1,ch
 function fbox(i,j,x0,y0,x1,y1,h,top,front,side){const a=scr(i+x0,j+y1),b=scr(i+x1,j+y1),c=scr(i+x1,j+y0),d=scr(i+x0,j+y0);
   quad([a,b,up(b,h),up(a,h)],front);quad([b,c,up(c,h),up(b,h)],side);quad([up(d,h),up(c,h),up(b,h),up(a,h)],top)}
 function fshadow(i,j,rx=12,ry=6){const p=scr(i+.5,j+.5);ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(p[0],p[1],rx,ry,0,0,7);ctx.fill()}
-function drawFurn(kind,i,j,mg){const r=rng(i*31+j*17+kind.length),p=scr(i+.5,j+.5),dk=mg;
+function drawFurn(kind,i,j,mg){if(paintPropTry(kind,i,j,mg))return;const r=rng(i*31+j*17+kind.length),p=scr(i+.5,j+.5),dk=mg;
   const wood=dk?['#4a3028','#3a2420','#2e1c18']:['#8a6a44','#6e5234','#4e3824'];   // 윗면·앞면·옆면
   switch(kind){
   case'stairU':{const n=6,sh=8,sd=[];for(let k=0;k<n;k++){const yf=j+1-k/n,yb=j+1-(k+1)/n,h1=(k+1)*sh;

@@ -69,6 +69,7 @@ box.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||b.d
   else if(s==='del2'){STORE.del(SAVE_KEY);G=G0();slotAsk=false;refreshSlots()}
   else if(s==='noreset'){slotAsk=false;refreshSlots()}
   else if(s==='reset2'){STORE.del(SAVE_KEY);G=G0();slotAsk=false;showCreate()}
+  else if(s==='sex:m'||s==='sex:f'){CR.sex=s.slice(4);renderCreate()}   // 2026-12-22 동훈님: 주인공 성별 고르기
   else if(s.startsWith('side:')){CR.side=s.slice(5);CR.opts=rollGG(CR.side);CR.gg=CR.opts[0];renderCreate()}
   else if(s.startsWith('gg:')){CR.gg=+s.slice(3);renderCreate()}
   else if(s.startsWith('cls:')){CR.cls=s.slice(4);if(CR.skip)renderSkip();else renderCreate()}
@@ -94,7 +95,7 @@ function rollGG(side){const n=STATUS[G.nextStatus??1].pick+(typeof rbPick==='fun
 function showCreate(){
   scrEl.hidden=false;playing=false;paused=true;const st=G.nextStatus??1;
   // v143 (사용자 버그: 윤회했는데 무관 처음부터): 두 번째 생부터는 무관 건너뛰기가 기본으로 골라져 있고, 무관부터 하려면 따로 고른다
-  CR={name:rname(),side:'정',cls:'검',status:st,wis:Math.min(10,R1(3,7)+STATUS[st].wis+(G.wisCarry||0)+(typeof rbOn==='function'&&rbOn('wis')?1:0)),heir:null,amode:G.lives?'skip':'acad'};CR.opts=rollGG('정');CR.gg=CR.opts[0];renderCreate();
+  CR={name:rname(),side:'정',cls:'검',status:st,wis:Math.min(10,R1(3,7)+STATUS[st].wis+(G.wisCarry||0)+(typeof rbOn==='function'&&rbOn('wis')?1:0)),heir:null,sex:'m',amode:G.lives?'skip':'acad'};CR.opts=rollGG('정');CR.gg=CR.opts[0];renderCreate();
 }
 // 근골 한 줄 성격: 가장 높은 값(같은 값 둘이면 둘 다)의 형용사 + 효과. 고르면 even
 function ggTrait(g){const T=GD.GG_TRAIT,k=['str','end','agi','qi'],v=g.slice(1,5),mx=Math.max(...v),mn=Math.min(...v);if(mx-mn<=1)return T.even;
@@ -108,6 +109,7 @@ function renderCreate(){
     <div class="card crow"><span><b>${st.n}</b>의 자식 <small class="dim">${esc(st.d)}${G.bonusVit?` 전생의 보상 활력 ${G.bonusVit}은(는) 생일마다 ${Math.ceil(G.bonusVit/5)}씩 받는다.`:''}</small></span><span class="tag">오성 ${CR.wis}${G.wisCarry?` (+${G.wisCarry})`:''} · 은자 ${st.silver+(CR.heir?G.heir.silver:0)}</span></div>
     ${heir}
     <div class="row2 cname"><label style="display:flex;gap:8px;align-items:center;font-family:var(--display);font-size:18px">이름 <input class="name" id="nmi" maxlength="8" value="${esc(CR.name)}"${CR.heir?' disabled':''}></label>
+      <div class="center sexpick">${[['m','남'],['f','여']].map(([k,n])=>`<button type="button" class="opt" data-s="sex:${k}" aria-pressed="${CR.sex===k}"><b>${n}</b></button>`).join('')}</div>
       <div class="center">${['정','사'].map(s=>`<button type="button" class="opt" data-s="side:${s}" aria-pressed="${CR.side===s}"${CR.heir?' disabled':''}><b>${SIDES[s].n}</b><span>${ACAD_OFF?`기초 내공 ${SIDES[s].base}`:acadOf(s).n}</span></button>`).join('')}</div></div>
     <p class="note">${SIDES[CR.side].d}</p>
     <div class="card"><h4>타고난 몸 <small class="dim">근골 · ${st.pick}가지 중 하나</small></h4>
@@ -136,7 +138,7 @@ function renderSkip(){
 }
 function beginLife(skip){const reborn=!!P;   // 이전 생이 있던 맵 그대로면 다시 연다 (몹을 비우므로, regStale)
   const nm=(CR.name||'').trim()||rname();const heir=CR.heir;
-  newLife({name:nm.slice(0,8),side:CR.side,gg:CR.gg,wis:CR.wis,status:CR.status,cls:ACAD_OFF||skip?CR.cls:null,bonusVit:G.bonusVit||0,silver:heir?G.heir.silver:0});
+  newLife({name:nm.slice(0,8),sex:CR.sex,side:CR.side,gg:CR.gg,wis:CR.wis,status:CR.status,cls:ACAD_OFF||skip?CR.cls:null,bonusVit:G.bonusVit||0,silver:heir?G.heir.silver:0});
   if(skip&&!ACAD_OFF)acadSkipStart(CR.sim,CR.bob);
   if(heir){P.feats.push(`${G.lives}번째 생의 자식으로 가문을 이었다`)}else{G.house=null;G.storage={mats:{},bag:[]}}
   G.heir=null;G.bonusVit=0;G.bonusParts=null;G.wisCarry=0;G.board=null;

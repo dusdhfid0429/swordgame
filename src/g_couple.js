@@ -103,7 +103,7 @@ hook('sectAct',c=>{if(c.a!=='cpdo')return;c.done=true;c.r=false;const k=c.x;
   if(k==='home'){if(CP){CP.mode='home';CP.gx=null}closePanels();log(josa(`${P.spouse.name}이(가) 집으로 돌아갔다.`),'sys');return}
   closePanels();cpScene(k)});
 // ---- 그리기 ----
-function cpEnt(c){return{npc:1,n:P.spouse.name,x:c.x,y:c.y,d:{pal:'spouse'},fx:c.fx,fy:c.fy,moving:c.moving,hp:1,maxHp:1,bob:3,swing:0,wind:0,stun:0,hit:0,sp:1.15,rec:0}}
+function cpEnt(c){return{npc:1,n:P.spouse.name,x:c.x,y:c.y,d:{pal:P.sex==='f'?'spouseM':'spouse'},fx:c.fx,fy:c.fy,moving:c.moving,hp:1,maxHp:1,bob:3,swing:0,wind:0,stun:0,hit:0,sp:1.15,rec:0}}
 function cpRot(c,r,dy=0){const p=toScreen(c.x,c.y);ctx.translate(p.x,p.y+dy);ctx.rotate(r);ctx.translate(-p.x,-p.y)}
 // 스킨십 장면 동안 카메라를 당겨 두 사람을 크게 (v233 수련 창 줌처럼, g_read.js)
 const cpZoomK=()=>CP&&CP.sc&&CP.sc.k!=='night'&&cpHere(REG)?CPD.zoom:0;

@@ -66,7 +66,11 @@ if os.path.isdir(ASSETS):
             if 'charRect' in f:
                 c = f['charRect']; frames[f['index']]['cb'] = [c['x'], c['y'], c['w'], c['h']]
         assert all(frames), f'assets/{name}: index 가 비었습니다'
-        sheets[name] = {'img': f'data:image/{mime};base64,' + png, 'frames': frames,
+        # 2026-12-22 여자 주인공: 같은 장 자리(rect)에 그린 <이름>_f.webp(.png)가 있으면 imgF로 싣는다 (성별이 '여'일 때만 연다, r_sheet.js heroSexSync)
+        fw = os.path.join(d, name + '_f.webp'); fp = os.path.join(d, name + '_f.png'); imgF = None
+        if os.path.isfile(fw) or os.path.isfile(fp):
+            fm, ff = ('webp', fw) if os.path.isfile(fw) else ('png', fp); imgF = f'data:image/{fm};base64,' + base64.b64encode(open(ff, 'rb').read()).decode('ascii')
+        sheets[name] = {'img': f'data:image/{mime};base64,' + png, 'frames': frames, **({'imgF': imgF} if imgF else {}),
                         'clips': {k: {'f': v['frames'], 'fps': v.get('fps', 10), 'loop': v.get('loop', False)} for k, v in clips.items()}}
 sheets_js = json.dumps(sheets, ensure_ascii=False, separators=(',', ':'))
 # 2026-12-22 고화질 시안: assets/paint/*.webp (Gemini로 만든 원경·바닥 질감·전각·벚나무 그림) → 이름: data URI (g_vista.js PAINT)
