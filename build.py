@@ -69,12 +69,18 @@ if os.path.isdir(ASSETS):
         sheets[name] = {'img': f'data:image/{mime};base64,' + png, 'frames': frames,
                         'clips': {k: {'f': v['frames'], 'fps': v.get('fps', 10), 'loop': v.get('loop', False)} for k, v in clips.items()}}
 sheets_js = json.dumps(sheets, ensure_ascii=False, separators=(',', ':'))
+# 2026-12-22 고화질 시안: assets/paint/*.webp (Gemini로 만든 원경·바닥 질감·전각·벚나무 그림) → 이름: data URI (g_vista.js PAINT)
+PD = os.path.join(ASSETS, 'paint')
+paint = {f[:-5]: 'data:image/webp;base64,' + base64.b64encode(open(os.path.join(PD, f), 'rb').read()).decode('ascii')
+         for f in sorted(os.listdir(PD)) if f.endswith('.webp')} if os.path.isdir(PD) else {}
+paint_js = json.dumps(paint, separators=(',', ':'))
 
 head = rd('g_head.html')
 assert head.rstrip().endswith('<script>')
 head = head.rstrip()[:-len('<script>')]
 html = (head + '<script id="gamedata" type="application/json">' + packed.replace('</', '<\\/') + '</script>\n'
-        + '<script id="sheets" type="application/json">' + sheets_js.replace('</', '<\\/') + '</script>\n<script>\n'
+        + '<script id="sheets" type="application/json">' + sheets_js.replace('</', '<\\/') + '</script>\n'
+        + '<script id="paint" type="application/json">' + paint_js + '</script>\n<script>\n'
         + js + '\n</script>\n</body></html>\n')
 open(os.path.join(ROOT, 'dist', 'gangho.html'), 'w', encoding='utf8').write(html)
 

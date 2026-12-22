@@ -200,6 +200,7 @@ function draw(){
   SM=P?seasonMix():null;SL_BUDGET=1;bcFrame();   // v173: 계절·날씨 (g_season.js)
   const o=toScreen0(0,0);if(ground.chunked)drawChunks(ground,o);else if(ground.elev){const pw=ground.padW;ctx.drawImage(ground,o.x-NH*TW/2,o.y-pw,(N+NH)*TW/2,(N+NH)*TH/2+pw)}   // v179: 높낮이 맵은 위로 키운 바닥 그림 (g_elev.js)
   else{const gx=o.x-NH*TW/2,gw=(N+NH)*TW/2,gh=(N+NH)*TH/2;ctx.drawImage(ground,gx,o.y,gw,gh);seasonGround(ground,gx,o.y,gw,gh)}
+  vistaGround(o);   // 고화질 시안: 그림 바닥 질감 (g_vista.js)
   if(typeof drawGore==='function')drawGore();   // 멸문 폐허의 핏자국 (g_ruin.js)
   const sea=P?season():'봄';
   if(REGION().in){}else if(sea==='겨울'){ctx.globalCompositeOperation='soft-light';ctx.fillStyle=`rgba(240,245,255,${SEA.tint.겨울*(SM?SM.tint:1)})`;ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='source-over'}

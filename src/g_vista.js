@@ -66,6 +66,7 @@ function vistaBake(){const pal=vistaPal(),key=JSON.stringify(pal)+REG;if(VISTA.p
   VISTA.pan=c;VISTA.key=key;return c}
 // 맵 밖 바탕. 그렸으면 true (g_draw.js draw 첫머리)
 function vistaBg(){if(!VISTA.on||!P||REGION().in||REGION().hall||REGION().cave)return false;
+  if(pOk('vista')){vistaPaint();return true}
   const c=vistaBake(),k=Math.max(W/VPW*1.15,H/(VPH*.92)),ox=-((cam.x*.035)%(VPW*k*.05))-(VPW*k-W)/2,oy=-VPH*k*.04-Math.max(-40,Math.min(40,cam.y*.02));
   ctx.drawImage(c,ox,oy,VPW*k,VPH*k);
   const f=VISTA.fall;if(f){ctx.save();ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1.2*k;ctx.beginPath();
@@ -96,7 +97,7 @@ let CHERRY=null;
 function vistaTree(ob,i,j){if(!VISTA.on||(ob!=='tree'&&ob!=='plum')||REGION().in||REGION().hall)return null;
   if(typeof season==='function'&&season()!=='봄')return null;const R=REGION();if(!(R.hq||R.city||R.lm||REG==='gaebong'))return null;
   if(hash(i*17+3,j*29+7)>(ob==='plum'?.5:.28))return null;
-  if(!CHERRY)CHERRY=[mkCherry(301),mkCherry(317),mkCherry(331)];const s=CHERRY[(i*7+j*3)%3];return{spr:s,L:[[s,1]]}}
+  const pc=paintCherry();if(pc)return{spr:pc[0],L:[[pc[0],1]]};if(!CHERRY)CHERRY=[mkCherry(301),mkCherry(317),mkCherry(331)];const s=CHERRY[(i*7+j*3)%3];return{spr:s,L:[[s,1]]}}
 // ---------- 꽃잎·낮 색보정 ----------
 hook('afterDark',()=>{if(!VISTA.on||!P||REGION().in||REGION().hall||REGION().cave)return;
   const dk=darkLvl();
@@ -108,3 +109,30 @@ hook('afterDark',()=>{if(!VISTA.on||!P||REGION().in||REGION().hall||REGION().cav
     const dt=Math.min(.05,time-(VISTA.t||time));VISTA.t=time;
     for(const q of ps){q.y+=q.v*dt;q.x+=(Math.sin(time*q.w+q.a)*18+10)*dt;q.a+=dt*q.w;if(q.y>H+8||q.x>W+8){q.y=-8;q.x=Math.random()*W*1.1-W*.1}
       ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.a);ctx.scale(1,.55+.45*Math.sin(q.a*1.7));ctx.fillStyle=q.s>3.6?'rgba(255,226,236,.92)':'rgba(242,166,194,.9)';ctx.beginPath();ctx.ellipse(0,0,q.s,q.s*.6,0,0,7);ctx.fill();ctx.restore()}}});
+// ---------- Gemini 그림 소스 (assets/paint, build.py가 #paint에 싣는다) ----------
+// 동훈님 2026-12-22: 코드 그림으로는 참고 그림 수준이 안 나와 Gemini 그림 모델로 원경·바닥 질감·전각·벚나무를 만들어 끼운다
+const PAINT=(()=>{const o={};try{const el=document.getElementById('paint'),d=el?JSON.parse(el.textContent):{};for(const k in d){const im=new Image();im.src=d[k];o[k]=im}}catch(e){}return o})();
+const pOk=k=>PAINT[k]&&PAINT[k].complete&&PAINT[k].naturalWidth>0;
+// 원경 그림: 화면을 덮게 키우고, 카메라를 따라 조금만 움직인다
+function vistaPaint(){const im=PAINT.vista,iw=im.naturalWidth,ih=im.naturalHeight,k=Math.max(W/iw,H/ih)*1.12;
+  const ox=(W-iw*k)/2-Math.max(-W*.05,Math.min(W*.05,cam.x*.02)),oy=(H-ih*k)/2-Math.max(-H*.04,Math.min(H*.04,cam.y*.015));
+  ctx.drawImage(im,ox,oy,iw*k,ih*k)}
+// 바닥 질감: 보이는 돌바닥(4)·풀밭(0) 칸을 모아 오리고, 정사각 질감을 쿼터뷰 마름모로 비틀어 깐다. 한 칸 = 질감 TEXK px
+const TEXK={stone:256,grass:320},TEXA={stone:.92,grass:.85};let TEXPAT={};
+function vistaGround(o){if(!VISTA.on||!P||REGION().in||REGION().hall||REGION().cave||ground.elev)return;
+  const vr=Math.ceil(W/TW+H/TH)+3,j0=Math.max(0,Math.floor(P.y)-vr),j1=Math.min(NH-1,Math.floor(P.y)+vr),i0=Math.max(0,Math.floor(P.x)-vr),i1=Math.min(N-1,Math.floor(P.x)+vr);
+  for(const[nm,gv]of[['grass',0],['stone',4]]){if(!pOk(nm))continue;if(!TEXPAT[nm])TEXPAT[nm]=ctx.createPattern(PAINT[nm],'repeat');
+    ctx.save();ctx.beginPath();let n=0;
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){if(map[j][i].g!==gv)continue;const x=o.x+(i-j)*TW/2,y=o.y+(i+j)*TH/2;if(x<-TW||x>W+TW||y<-TH*2||y>H+TH)continue;
+      ctx.moveTo(x,y);ctx.lineTo(x+TW/2+.4,y+TH/2);ctx.lineTo(x,y+TH+.4);ctx.lineTo(x-TW/2-.4,y+TH/2);ctx.closePath();n++}
+    if(!n){ctx.restore();continue}
+    ctx.clip();const t=TEXK[nm];ctx.transform(TW/2/t,TH/2/t,-TW/2/t,TH/2/t,o.x,o.y);ctx.globalAlpha=TEXA[nm];ctx.fillStyle=TEXPAT[nm];ctx.fillRect(i0*t,j0*t,(i1-i0+1)*t,(j1-j0+1)*t);ctx.restore()}}
+// 벚나무 그림을 나무 칸 그림 틀(아래 12px가 뿌리 자리)에 맞춘 캔버스로
+let PCHERRY=null;
+function paintCherry(){if(PCHERRY||!pOk('cherry'))return PCHERRY;const im=PAINT.cherry,w=168,h=Math.round(im.naturalHeight*w/im.naturalWidth),c=document.createElement('canvas');c.width=w;c.height=h+14;const g=c.getContext('2d');
+  g.fillStyle='rgba(30,20,30,.28)';g.beginPath();g.ellipse(w*.58,h+2,w*.36,10,0,0,7);g.fill();g.drawImage(im,0,0,w,h);return PCHERRY=[c]}
+// 기와 전각 그림: 마당 전각(temple·기와, 문루·패방 빼고) 바닥 마름모에 맞춰 그린다
+const PHALL_OK=b=>b.kind==='temple'&&(!b.form||b.form==='giwa')&&!b.fl&&Math.max(b.w,b.h)/Math.min(b.w,b.h)<=2;
+function paintHall(b,alpha){const im=PAINT.hall,L=scr(b.x,b.y+b.h),R=scr(b.x+b.w,b.y),B=scr(b.x+b.w,b.y+b.h),w=(R[0]-L[0])*1.12,h=im.naturalHeight*w/im.naturalWidth;
+  ctx.globalAlpha=alpha;ctx.drawImage(im,(L[0]+R[0])/2-w/2,B[1]-h+h*.04,w,h);ctx.globalAlpha=1}
+if(typeof drawBuild==='function'){const _db=drawBuild;drawBuild=function(b,alpha){if(VISTA.on&&pOk('hall')&&!REGION().dead&&PHALL_OK(b))return paintHall(b,alpha);return _db(b,alpha)}}
