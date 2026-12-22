@@ -23,7 +23,7 @@ const path=require('path');
   ok('소나무 칸 그림이 그림 캔버스로 바뀐다',r.pineSwapped);
   ok('석등은 그림 석등',r.lamp===true);
   // NPC 그림 (g_npcpaint.js): 생김새 고르기, 그림으로 그린 NPC 수
-  const n=await p.evaluate(async()=>{let c=0;const f=npcPaintTry;npcPaintTry=function(...a){const r=f.apply(this,a);if(r)c++;return r};await new Promise(r=>setTimeout(r,600));npcPaintTry=f;
+  const n=await p.evaluate(async()=>{let c=0;const f=npcPaintTry;npcPaintTry=function(...a){const r=f.apply(this,a);if(r)c++;return r};for(let t=0;t<50&&!c;t++)await new Promise(r=>setTimeout(r,100));npcPaintTry=f;   /* CI가 느려 시트가 늦게 열릴 수 있어 그려질 때까지 5초 기다림 */
     return{c,ok:sheetOk('npc'),monk:npcArch({...PAL['garb_shaolin_1_검_0_0']}),short:npcArch({...PAL.bandit}),elder:npcArch({...PAL.elder,hair:'#d8d4cc'}),woman:npcArch({...PAL.matron}),bow:npcPaintTry(mobs[0]||{d:{}},PAL.archer,1,1,false,false)}});
   ok(`NPC 그림 시트로 그린다 (${n.c}번) · 승려 ${n.monk} · 산적 ${n.short} · 노고수 ${n.elder} · 여협 ${n.woman}`,n.ok&&n.c>0&&n.monk==='monk'&&n.short==='short'&&n.elder==='elder'&&n.woman==='woman');
   ok('활 든 NPC는 코드 그림',n.bow===false);

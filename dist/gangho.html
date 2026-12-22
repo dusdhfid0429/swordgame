@@ -14130,11 +14130,15 @@ function texTiles(nm){if(TEXT[nm])return TEXT[nm];const im=PAINT[nm],t=im.natura
     out.push(c)}
   return TEXT[nm]=out}
 function vistaGround(o){if(!VISTA.on||!P||REGION().in||REGION().hall||REGION().cave||ground.elev)return;
-  const vr=Math.ceil(W/TW+H/TH)+3,j0=Math.max(0,Math.floor(P.y)-vr),j1=Math.min(NH-1,Math.floor(P.y)+vr),i0=Math.max(0,Math.floor(P.x)-vr),i1=Math.min(N-1,Math.floor(P.x)+vr);
   vistaCliff(o);
-  const T={0:pOk('grass')&&texTiles('grass'),4:pOk('stone')&&texTiles('stone')},w=TW+2/TQ,h=TH+2/TQ;
-  for(let j=j0;j<=j1;j++){const row=map[j];for(let i=i0;i<=i1;i++){const tt=T[row[i].g];if(!tt)continue;const x=o.x+(i-j)*TW/2,y=o.y+(i+j)*TH/2;if(x<-TW||x>W+TW||y<-TH*2||y>H+TH)continue;
-    ctx.drawImage(tt[(j&1)*2+(i&1)],x-TW/2-.5/TQ,y-.5/TQ,w,h)}}}
+  if(ground.chunked){for(const c of ground.cache.values())texOnto(c)}else texOnto(ground)}
+
+
+function texOnto(c){if(!c||!c.sm)return;if(c.baking){c._tex=0;return}if(c._tex)return;c._tex=1;
+  const T={0:pOk('grass')&&texTiles('grass'),4:pOk('stone')&&texTiles('stone')};if(!T[0]&&!T[4])return;
+  const{k,X0,Y0,x0,y0,C,CH}=c.sm,g=c.getContext('2d'),w=(TW+2/TQ)*k,h=(TH+2/TQ)*k;
+  for(let j=y0;j<Math.min(NH,y0+CH);j++){const row=map[j];if(!row)continue;for(let i=x0;i<Math.min(N,x0+C);i++){const tt=T[row[i].g];if(!tt)continue;
+    g.drawImage(tt[(j&1)*2+(i&1)],((i-j)*TW/2-TW/2-.5/TQ-X0)*k,((i+j)*TH/2-.5/TQ-Y0)*k,w,h)}}}
 
 const CLFN=8,CLFD=TH*5;let CLIFF=null;
 function cliffSlices(){if(CLIFF)return CLIFF;const im=PAINT.cliff,a=CLFN*TW/2/im.naturalWidth,av=CLFD/im.naturalHeight,out=[[],[]];

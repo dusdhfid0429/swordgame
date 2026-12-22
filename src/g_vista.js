@@ -141,11 +141,15 @@ function texTiles(nm){if(TEXT[nm])return TEXT[nm];const im=PAINT[nm],t=im.natura
     out.push(c)}
   return TEXT[nm]=out}
 function vistaGround(o){if(!VISTA.on||!P||REGION().in||REGION().hall||REGION().cave||ground.elev)return;
-  const vr=Math.ceil(W/TW+H/TH)+3,j0=Math.max(0,Math.floor(P.y)-vr),j1=Math.min(NH-1,Math.floor(P.y)+vr),i0=Math.max(0,Math.floor(P.x)-vr),i1=Math.min(N-1,Math.floor(P.x)+vr);
   vistaCliff(o);
-  const T={0:pOk('grass')&&texTiles('grass'),4:pOk('stone')&&texTiles('stone')},w=TW+2/TQ,h=TH+2/TQ;
-  for(let j=j0;j<=j1;j++){const row=map[j];for(let i=i0;i<=i1;i++){const tt=T[row[i].g];if(!tt)continue;const x=o.x+(i-j)*TW/2,y=o.y+(i+j)*TH/2;if(x<-TW||x>W+TW||y<-TH*2||y>H+TH)continue;
-    ctx.drawImage(tt[(j&1)*2+(i&1)],x-TW/2-.5/TQ,y-.5/TQ,w,h)}}}
+  if(ground.chunked){for(const c of ground.cache.values())texOnto(c)}else texOnto(ground)}
+// 바닥 그림(지역 한 장이든 큰 지역 조각이든)에 질감을 한 번만 입힌다. 매 프레임 칸마다 그리던 것(2026-12-22 CI·휴대폰에서 한 화면 그리기가 두 배로 느려짐)을 굽기로
+// c.sm(bakeHQ): 칸 (i,j) 위 꼭짓점 = ((i-j)·TW/2 - X0, (i+j)·TH/2 - Y0)·k. 일꾼이 굽는 중(c.baking)이면 기다렸다가 다 구운 뒤에 입힌다
+function texOnto(c){if(!c||!c.sm)return;if(c.baking){c._tex=0;return}if(c._tex)return;c._tex=1;
+  const T={0:pOk('grass')&&texTiles('grass'),4:pOk('stone')&&texTiles('stone')};if(!T[0]&&!T[4])return;
+  const{k,X0,Y0,x0,y0,C,CH}=c.sm,g=c.getContext('2d'),w=(TW+2/TQ)*k,h=(TH+2/TQ)*k;
+  for(let j=y0;j<Math.min(NH,y0+CH);j++){const row=map[j];if(!row)continue;for(let i=x0;i<Math.min(N,x0+C);i++){const tt=T[row[i].g];if(!tt)continue;
+    g.drawImage(tt[(j&1)*2+(i&1)],((i-j)*TW/2-TW/2-.5/TQ-X0)*k,((i+j)*TH/2-.5/TQ-Y0)*k,w,h)}}}
 // 맵 앞 두 가장자리(i=N-1 오른쪽 아래, j=NH-1 왼쪽 아래)에 벼랑을 단다: 질감 한 장 = CLFN칸, 칸마다 비튼 조각 하나 (미리 잘라 둠)
 const CLFN=8,CLFD=TH*5;let CLIFF=null;
 function cliffSlices(){if(CLIFF)return CLIFF;const im=PAINT.cliff,a=CLFN*TW/2/im.naturalWidth,av=CLFD/im.naturalHeight,out=[[],[]];
