@@ -25,7 +25,7 @@ function drawTent(t){
   ctx.strokeStyle='#3a2a18';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(...top);ctx.lineTo(top[0],top[1]-10);ctx.stroke();
   ctx.fillStyle='#8f2a1e';ctx.beginPath();ctx.moveTo(top[0],top[1]-10);ctx.lineTo(top[0]+12,top[1]-7+Math.sin(time*3)*1.5);ctx.lineTo(top[0],top[1]-4);ctx.fill();
 }
-function drawBoard(i,j){
+function drawBoard(i,j){if(paintPropTry('board',i,j))return;
   const a=scr(i+.25,j+.5),b=scr(i+.75,j+.5);seg([a,up(a,34)],2.6,'#5a3a22');seg([b,up(b,34)],2.6,'#5a3a22');
   quad([up(a,36),up(b,36),up(b,18),up(a,18)],'#7a5a3a');
   const r=rng(i*13+j);for(let k=0;k<4;k++){const t=.15+k*.2,q=up(lerp2(a,b,t),31-(k%2)*6);ctx.fillStyle=k%2?'#efe6cc':'#e6d6b0';ctx.fillRect(q[0]-4,q[1]-1,8,8)}

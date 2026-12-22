@@ -222,7 +222,7 @@ function bfRuinPatch(b,g){const{x,y,w,h}=b,X1=x+w,Y1=y+h,r=bfR(b),{R1,R2,Eb,El,H
 const PROP={jangseung:1,sotdae:1,onggi:1,pal:1,mudw:1,fire:1,pot:1,junk:1,logs:1,hide:1,rag:1,cage:1,torch:1,jwall:1,grock:1,dummy:1,herbbed:1,stone:1,well:1,rack:1,censer:1,furnace:1,boat:1,lantern:1,skull:1,icep:1,brazier:1,gpot:1};
 function propLine(i,j,k){const L=objs[j][i-1]===k,R=objs[j][i+1]===k,U=objs[j-1]&&objs[j-1][i]===k,D=objs[j+1]&&objs[j+1][i]===k,segs=[];
   if(L||R)segs.push([[L?i:i+.5,j+.5],[R?i+1:i+.5,j+.5]]);if(U||D)segs.push([[i+.5,U?j:j+.5],[i+.5,D?j+1:j+.5]]);if(!segs.length)segs.push([[i+.15,j+.5],[i+.85,j+.5]]);return segs}
-function drawProp(k,i,j){const r=rng(i*37+j*101+k.length),c=scr(i+.5,j+.5);
+function drawProp(k,i,j){if(paintPropTry(k,i,j))return;const r=rng(i*37+j*101+k.length),c=scr(i+.5,j+.5);
   switch(k){
   case'pal':{const st=[];for(const[a,b]of propLine(i,j,'pal')){const n=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/.24));for(let s=0;s<n;s++){const t=(s+.5)/n;st.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}}
     st.sort((p,q)=>p[0]+p[1]-q[0]-q[1]);const segs=propLine(i,j,'pal');

@@ -129,7 +129,7 @@ function drawBuild(b,alpha){if(paintBuildTry(b,alpha))return;   // 고화질 그
   ctx.save();ctx.globalAlpha=alpha;const tl=!ru&&!b._rb&&b._tilt||0;if(tl){const by=toScreen(b.x+b.w,b.y+b.h).y;ctx.translate(0,by);ctx.transform(1,0,-tl,1,0,0);ctx.translate(0,-by)}   // v246 기우는 전각: 밑동을 축으로 비스듬히 민다
   ctx.drawImage(c.cv,px,py,c.w,c.h);ctx.restore();
   if(b.kind==='inn'&&!ru&&!(b._dk>=2)&&!b._rb){GHB=gH(b.x+.5,b.y+.5);try{drawInnFlag(b,alpha)}finally{GHB=null}}}
-function drawStall(i,j){
+function drawStall(i,j){if(paintPropTry('stall',i,j))return;
   const c=map[j][i].cloth,x=i+.15,y=j+.15,X1=i+.85,Y1=j+.85;
   quad([scr(x,y,10),scr(X1,y,10),scr(X1,Y1,10),scr(x,Y1,10)],'#9a7048');quad([scr(x,Y1),scr(X1,Y1),scr(X1,Y1,10),scr(x,Y1,10)],'#6e4c2e');quad([scr(X1,Y1),scr(X1,y),scr(X1,y,10),scr(X1,Y1,10)],'#5a3c22');
   const r=rng(i*31+j);for(let k=0;k<7;k++){const q=scr(x+.1+r()*.6,y+.1+r()*.6,12);ctx.fillStyle=['#e0b050','#7fbf5f','#d2603a','#e8e0c8'][k%4];ctx.beginPath();ctx.ellipse(q[0],q[1],3,2,0,0,7);ctx.fill()}
