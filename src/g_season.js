@@ -74,7 +74,7 @@ const SEA_SNOWY={tree:1,maple:1,plum:1,pine:1,bamboo:1,rock:1,spire:1,stupa:1};
 // 칸 하나의 그림: {spr(크기·가림 기준), L(겹쳐 그릴 [그림, 투명도] 목록, 아래부터), snow(덧그릴 눈 그림), sa(눈 투명도)}
 // 사용자 2026-10-23 "페이드인 페이드아웃 느낌으로": 나무마다 SEA.fade 폭만큼 천천히 옛 모습이 사라지고 새 모습이 떠오른다
 // 잎이 지고 돋을 때는 앙상한 가지를 밑에 깔고 잎 그림의 투명도를, 단풍·새잎은 푸른 잎 위에 덧그린 투명도를 바꾼다
-function seaSpr(ob,i,j){const set=SPRITES[ob],k=(i*7+j*3)%set.length,base=set[k];if(!SM)return{spr:base,L:[[base,1]]};
+function seaSpr(ob,i,j){const vt=vistaTree(ob,i,j);if(vt)return vt;const set=SPRITES[ob],k=(i*7+j*3)%set.length,base=set[k];if(!SM)return{spr:base,L:[[base,1]]};
   const h=hash(i*13+5,j*7+3),w=SEA.fade,t=v=>{const x=clamp((v-h*(1-w))/w,0,1);return x*x*(3-2*x)},L=[];let spr=base,leaf=1;
   if(ob==='tree'||ob==='maple'){const b=t(SM.bare);if(b>0){spr=BARE[k%BARE.length];L.push([spr,1]);leaf=1-b}
     if(leaf>.01){L.push([base,leaf]);const f=t(SM.fall),s=ob==='tree'?t(SM.bloom):0;if(f>.01)L.push([fallSpr(base,ob,k),leaf*f]);if(s>.01)L.push([bloomSpr(base,k),leaf*s]);if(leaf>.5)spr=base}}
