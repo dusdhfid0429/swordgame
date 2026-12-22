@@ -1,0 +1,20 @@
+// 2026-12-22 동훈님 "주인공도 새로 만들어줘 성별 고를수 있게하자": 만들기 화면 남/여, 여자면 주인공 시트(act·actfx·legacy) 그림이 여자 그림으로, 저장·불러오기에 남는다
+const {chromium}=require(process.env.PWPATH||'playwright');const path=require('path');
+(async()=>{const b=await chromium.launch();const errs=[];const ok=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
+  const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});p.on('pageerror',e=>errs.push(e.message));
+  await p.goto('file://'+path.resolve(__dirname,'../dist/gangho.html')+'?noacad&touch');await p.waitForFunction(()=>typeof loadRegion==='function');await p.evaluate(()=>localStorage.clear());
+  await p.click('[data-s="new"]');
+  ok('만들기 화면에 남/여 단추',await p.evaluate(()=>!!document.querySelector('[data-s="sex:m"]')&&!!document.querySelector('[data-s="sex:f"]')&&CR.sex==='m'));
+  await p.click('[data-s="sex:f"]');ok('여를 누르면 CR.sex f',await p.evaluate(()=>CR.sex==='f'&&document.querySelector('[data-s="sex:f"]').getAttribute('aria-pressed')==='true'));
+  await p.click('[data-s="start"]');await p.waitForFunction(()=>playing);
+  const has=await p.evaluate(()=>['act','actfx','legacy'].every(n=>SHEETS[n]&&SHEETS[n].srcF));
+  ok('여자 시트가 실려 있다',has);
+  await p.waitForFunction(()=>SHEETS.act.sex==='f'&&SHEETS.legacy.sex==='f',null,{timeout:8000}).catch(()=>{});
+  const r=await p.evaluate(()=>({sex:P.sex,act:SHEETS.act.img===SHEETS.act.imgF,leg:SHEETS.legacy.img===SHEETS.legacy.imgF,ok:sheetOk('act')}));
+  ok(`여자 주인공: P.sex ${r.sex}, act·legacy 그림이 여자 그림 (${r.act}, ${r.leg})`,r.sex==='f'&&r.act&&r.leg&&r.ok);
+  const s=await p.evaluate(()=>{saveGame();const d=JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>/save/i.test(k)&&localStorage.getItem(k).includes('"sex"'))||'{}'));return JSON.stringify(d).includes('"sex":"f"')});
+  ok('저장에 성별이 남는다',s);
+  await p.evaluate(()=>{P.sex='m'});await p.waitForTimeout(300);
+  ok('남자로 바꾸면 남자 그림',await p.evaluate(()=>SHEETS.act.img===SHEETS.act.imgM&&SHEETS.act.sex==='m'));
+  await p.screenshot({path:path.join(__dirname,'shots/t238_herosex.png')});
+  ok('오류 없음 '+errs.join(' | ').slice(0,300),!errs.length);await b.close()})();

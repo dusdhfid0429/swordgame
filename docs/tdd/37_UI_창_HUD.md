@@ -47,7 +47,7 @@ UI 개편 계획 https://claude.ai/artifact/VgYdpss2KuWX2coEr7duXy , [38 터치]
 | 파일 | 줄 | 첫 줄 설명 |
 |---|---|---|
 | `src/g_ui.js` | 452 | log, banner |
-| `src/g_screens.js` | 229 | title, 캐릭터 생성, 윤회 |
+| `src/g_screens.js` | 231 | title, 캐릭터 생성, 윤회 |
 | `src/g_brief.js` | 110 | v230 창 설명 줄이기 (동훈님 2026-11-02 "이런 설명들이 너무 글이 많아"): 개선 계획 3절. |
 | `src/g_gloss.js` | 35 | 용어 눌러서 풀이 (v219, 개선 계획 3절 · 동훈님 2026-11-01) |
 | `src/g_wpop.js` | 68 | v327 위젯 말풍선 (동훈님 2026-12-18 "팝업창 형태의 처리를 무공창 등 선택을 통해 조작이 가능한 곳에 일괄 적용, 우리 게임의 위젯 시스템"): |

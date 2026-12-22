@@ -9,6 +9,7 @@ function drawFighter(e,isP){
   if(isP){heroRing(sh);if(typeof tcDrawFoot==='function')tcDrawFoot(sh)}   // v219: 주인공 발밑 심법 색 고리 (g_read.js)
   // v172: 칠 준비 고리는 g_danger.js drawTop 이 나를 노리는 치명 공격에만 그린다 (사용자 2026-10-24: 몹끼리 싸울 때는 없어야)
   if(isP&&P.inv>0)ctx.globalAlpha=.6;
+  if(isP&&typeof heroSexSync==='function')heroSexSync();   // 2026-12-22 성별에 맞는 주인공 시트
   if(isP&&heroSprite()){let[fi,useB,lk,a2,sh]=heroFrame(),f=sh?SHEETS[sh].frames[fi]:a2?HF2[fi]:HF[fi];
     // 안전망: 잘못된 장 번호(예전 저장의 공격 세트 등)면 기본 서기 장으로 그리고 한 번만 알린다
     if(!f){sh=null;if(!window.__badFrame){window.__badFrame=1;console.warn('hero frame missing',fi,a2,P.ss2,P.sset,P.bA,P.sjSt,P.runT,P.satk)}fi=0;a2=false;useB=false;lk='';f=HF[0];P.satk=0;P.bA=null;P.ss2=0}

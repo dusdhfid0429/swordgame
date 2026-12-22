@@ -420,7 +420,7 @@ function act(s){
     case'sleep':if(P.silver>=10){P.silver-=10;P.hp=P.maxHp;P.qi=P.maxQi;P.poison=0;P.tdok=0;if(typeof nsRest==='function')nsRest();saveGame();log('객잔에서 하룻밤 묵었습니다.','sys');closePanels();return}break;
     case'rumor':log(`객잔 주인: "${pick(TIPS)}"`,'info');break;
     case'repair':{const w=P.eq.weapon,c=Math.ceil((w.maxDur-w.dur)*.6);if(P.silver>=c){P.silver-=c;w.dur=w.maxDur;log('무기를 고쳤습니다.','sys')}break}
-    case'marry':{if(P.monk){log('출가한 몸이라 혼례를 올리지 못한다.','info');return}const v=prompt('배우자의 이름',pick(['연화','소혜','설아','월향','진운','하령','유경','백란']));if(!v)return;P.silver-=200;P.spouse={name:v.trim().slice(0,8),bond:GD.COUPLE.bond0,cd:{},seen:Math.floor(P.age)};
+    case'marry':{if(P.monk){log('출가한 몸이라 혼례를 올리지 못한다.','info');return}const v=prompt('배우자의 이름',pick(P.sex==='f'?['운비','청운','무현','서진','백도','진혁','유강','소천']:['연화','소혜','설아','월향','진운','하령','유경','백란']));if(!v)return;P.silver-=200;P.spouse={name:v.trim().slice(0,8),bond:GD.COUPLE.bond0,cd:{},seen:Math.floor(P.age)};
       log(`${P.spouse.name}와(과) 혼례를 올렸습니다.`,'xp');showBanner('혼례',`${P.name} · ${P.spouse.name}`);feat(`${P.spouse.name}와(과) 혼인했다`);break}
     case'qtake':{const q={...G.board[n],have:0},m=worldMul('board');if(m!==1)q.silver=Math.round(q.silver*m);P.quests.push(q)}G.board.splice(n,1);break;
     case'qdrop':P.quests.splice(n,1);break;
