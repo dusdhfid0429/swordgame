@@ -259,7 +259,8 @@ function draw(){
   // 소팅 레이어(v122, 참고 게임의 Map→Map_Fx→Entity_Back→Entity→Fx→Overhead→Top 구조): 레이어 먼저, 같은 레이어 안에서는 x+y(깊이) 순
   runHooks('drawList',list);   // drawList: 그릴 목록에 더 얹기 (g_academy.js 과제 표시)
   // 2026-11-30 (동훈님 "케릭터가 건물앞에 있지만 묻혀"): 넓은 전각의 앞면(남쪽·동쪽) 쪽에 선 인물은 x+y가 전각 깊이보다 작아도 전각보다 나중에 그린다. 주인공은 전각을 흐리게 하는 기존 방식 그대로
-  {const BL=list.filter(o=>o.b);if(BL.length)for(const o of list){if(o.x==null||o.b||(o.L??LY.ENT)!==LY.ENT||Math.abs(o.d-o.x-o.y)>.1||(o.x===P.x&&o.y===P.y))continue;
+  // 2026-12-23 (동훈님 "케릭터가 바위 앞에 있지만 레이어가 뒤로 나와서 덮히고 있어"): 나무·바위·봉우리(ht가 있는 맵 물건)는 끌어올리지 않는다. 전각 옆 봉우리가 전각보다 뒤로 밀려 그 앞에 선 사람을 덮었다
+  {const BL=list.filter(o=>o.b);if(BL.length)for(const o of list){if(o.x==null||o.b||o.ht!=null||(o.L??LY.ENT)!==LY.ENT||Math.abs(o.d-o.x-o.y)>.1||(o.x===P.x&&o.y===P.y))continue;
     for(const q of BL){const b=q.b;if(o.d>=q.d||!(o.y>=b.y+b.h||o.x>=b.x+b.w)||o.x<b.x-.5||o.y<b.y-.5)continue;o.d=q.d+.01}}}
   list.sort((a,b)=>((a.L??LY.ENT)-(b.L??LY.ENT))||(a.d-b.d)).forEach(o=>o.f());
   terrSky();   // v155: 구름·모래바람·아지랑이
