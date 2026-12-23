@@ -35,7 +35,7 @@ function drawPlate(e,x,y,w){
   plPath(x,y,w,h,rel);ctx.fillStyle='rgba(0,0,0,.72)';ctx.fill();
   ctx.lineWidth=tg?1.6:1;ctx.strokeStyle=tg?PLATE.target:boss?PLATE.boss:C.edge;ctx.stroke();
   const l=x-w/2;if(e.plG>f){ctx.fillStyle='rgba(255,240,220,.75)';ctx.fillRect(l+w*f,y,w*(e.plG-f),h)}
-  const g=ctx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,C.bar);g.addColorStop(1,C.edge);ctx.fillStyle=g;ctx.fillRect(l,y,w*f,h);
+  ctx.translate(0,y);ctx.fillStyle=gradOf(0,0,0,h,C.bar,C.edge);ctx.fillRect(l,0,w*f,h);ctx.translate(0,-y);
   ctx.fillStyle='rgba(255,255,255,.28)';ctx.fillRect(l,y,w*f,1);
   if(boss){ctx.fillStyle=PLATE.boss;const k=h/2+2;for(const s of[-1,1]){const ex=x+s*(w/2+k);ctx.beginPath();ctx.moveTo(ex-s*2,y-1);ctx.lineTo(ex+s*2,y-6);ctx.lineTo(ex-s*1,y+1);ctx.fill()}}
   if(tg){const by=y-3+Math.sin(time*5)*1;ctx.fillStyle=PLATE.target;ctx.beginPath();ctx.moveTo(x+w/2+8,by);ctx.lineTo(x+w/2+12,by-3);ctx.lineTo(x+w/2+12,by+3);ctx.fill();ctx.beginPath();ctx.moveTo(x-w/2-8,by);ctx.lineTo(x-w/2-12,by-3);ctx.lineTo(x-w/2-12,by+3);ctx.fill()}

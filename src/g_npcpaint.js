@@ -26,9 +26,12 @@ function npcArch(pal){if(pal._arch!==undefined)return pal._arch;
 const NPC_RC=new Map();   // '옷색|장' → 칠한 장 캔버스 (최근 쓴 것 120장)
 function npcFrameImg(robe,fi){const key=robe+'|'+fi;let c=NPC_RC.get(key);if(c){NPC_RC.delete(key);NPC_RC.set(key,c);return c}
   const s=SHEETS.npc,f=s.frames[fi],t=document.createElement('canvas');t.width=f.r[2];t.height=f.r[3];t.getContext('2d').drawImage(s.img,f.r[0],f.r[1],f.r[2],f.r[3],0,0,f.r[2],f.r[3]);
-  c=typeof recolorAtlas==='function'?recolorAtlas(t,robe):t;NPC_RC.set(key,c);if(NPC_RC.size>120)NPC_RC.delete(NPC_RC.keys().next().value);return c}
+  c=typeof recolorAtlas==='function'?recolorAtlas(t,robe):t;if(c!==t)freeCv(t);NPC_RC.set(key,c);if(NPC_RC.size>120)NPC_RC.delete(NPC_RC.keys().next().value);return c}
 // 무기를 손 h(화면 좌표)에서 방향 d로. weapon()은 손잡이가 (0,14), 날이 +y
-function npcWpn(kind,h,d,pole){ctx.save();ctx.translate(h[0],h[1]);ctx.rotate(Math.atan2(d[1],d[0])-Math.PI/2);ctx.scale(NPW,NPW);if(pole)polearm(kind==='spear'?'spear':'staff');else{ctx.translate(0,-14);weapon(kind)}ctx.restore()}
+// ctx.save()는 부를 때마다 버려지는 묶음(약 0.8KB)을 만든다. 결전장에서는 NPC마다 두 번씩이라, 여기서는 옮긴 만큼 되돌린다 (2026-12-23, t145 메모리)
+function npcWpn(kind,h,d,pole){const a=Math.atan2(d[1],d[0])-Math.PI/2;ctx.translate(h[0],h[1]);ctx.rotate(a);ctx.scale(NPW,NPW);
+  if(pole)polearm(kind==='spear'?'spear':'staff');else{ctx.translate(0,-14);weapon(kind);ctx.translate(0,14)}
+  ctx.scale(1/NPW,1/NPW);ctx.rotate(-a);ctx.translate(-h[0],-h[1])}
 // drawFighter 안, 발을 (0,0)에 옮기고 그림자까지 그린 뒤 부른다. 그렸으면 true (ctx.restore는 부르는 쪽)
 function npcPaintTry(e,pal,sc,side,flash,mv){
   if(!VISTA.on||!pal||pal.weapon==='bow'||e.d&&e.d.pal==='jiangshi'||typeof sheetOk!=='function'||!sheetOk('npc'))return false;
@@ -42,7 +45,7 @@ function npcPaintTry(e,pal,sc,side,flash,mv){
   else if(cn==='idle'){const t=Math.floor(time*4+(e.bob||0)*3)%(2*n-2);i=t<n?t:2*n-2-t}
   else i=Math.min(n-1,Math.floor(u*n));
   const fi=cl.f[i],f=s.frames[fi],k=NPK*186/f.s[0];
-  ctx.save();ctx.scale(sc*side,sc);
+  ctx.scale(sc*side,sc);
   const back=!(cn==='slash'||cn==='thrust')&&wk!=='none'&&wk!=='fist';
   if(back&&!flash)npcWpn(wk,pole?[-4,-26]:[1,-40],pole?[.35,-1]:[-.45,.9],pole);   // 등에 멘 무기는 몸 뒤
   if(pal.cape&&pal.capeLen&&typeof drawCape==='function')drawCape(flash?{...pal,cape:'#ffffff',emb:null}:pal,mv?4:0,Math.sin(time*3+(e.bob||0)),.68);
@@ -52,4 +55,4 @@ function npcPaintTry(e,pal,sc,side,flash,mv){
     if(h){if(pole){const h2=sheetSocket('npc',fi,'hand2',k);if(h2)npcWpn(wk,[(h[0]+h2[0])/2,(h[1]+h2[1])/2],[h[0]-h2[0],h[1]-h2[1]],true)}
       else{const a=sheetSocket('npc',fi,'aim',k);if(a)npcWpn(wk,h,[a[0]-h[0],a[1]-h[1]],false)}}}
   if(pal.emb&&!flash&&typeof drawEmblem==='function'&&!(e.fx+e.fy<-.35))drawEmblem(ctx,pal.emb,-2,-30,4);
-  ctx.restore();return true}
+  ctx.scale(1/(sc*side),1/sc);return true}

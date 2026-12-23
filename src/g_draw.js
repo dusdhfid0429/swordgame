@@ -315,7 +315,7 @@ function draw(){
 let VIG=null;
 function vignette(){const w=Math.ceil(VW_PX||W),h=Math.ceil(VH_PX||H);   // v219: 화면 픽셀 크기로 (카메라 당김 중에 W·H가 매 프레임 바뀐다)
   if(VIG&&VIG.width===w&&VIG.height===h)return VIG;
-  VIG=document.createElement('canvas');VIG.width=w;VIG.height=h;const g2=VIG.getContext('2d'),g=g2.createRadialGradient(w/2,h/2,Math.min(w,h)*.35,w/2,h/2,Math.max(w,h)*.75);
+  freeCv(VIG);VIG=document.createElement('canvas');VIG.width=w;VIG.height=h;const g2=VIG.getContext('2d'),g=g2.createRadialGradient(w/2,h/2,Math.min(w,h)*.35,w/2,h/2,Math.max(w,h)*.75);
   g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.42)');g2.fillStyle=g;g2.fillRect(0,0,w,h);return VIG}
 // minimap: baked terrain + live dots
 const MINI=$('mini'),mctx=MINI.getContext('2d');let miniBase=null;

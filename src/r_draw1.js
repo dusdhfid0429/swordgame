@@ -1,7 +1,11 @@
 // ---------- drawing ----------
 const OUT='rgba(10,7,5,.9)';
 function poly(pts,fill){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=OUT;ctx.lineWidth=1;ctx.stroke()}
-function lg(x0,x1,c0,c1){const g=ctx.createLinearGradient(x0,0,x1,0);g.addColorStop(0,c0);g.addColorStop(1,c1);return g}
+// 같은 색결은 한 번만 만든다 (2026-12-23): 결전장에서 매 프레임 50개 가까이 새로 만들어 버리던 것이 초당 4MB쯤 쌓여 메모리 최고치를 올렸다(t145). 색결은 그리는 자리(변환)를 따라가므로 다시 써도 같다
+const LGC=new Map();
+function gradOf(x0,y0,x1,y1,c0,c1){const k=x0+','+y0+','+x1+','+y1+c0+c1;let g=LGC.get(k);if(g)return g;
+  g=ctx.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,c0);g.addColorStop(1,c1);if(LGC.size>=256)LGC.clear();LGC.set(k,g);return g}
+const lg=(x0,x1,c0,c1)=>gradOf(x0,0,x1,0,c0,c1);
 const PAL={
   hero:{skin:['#f2d6b6','#b88a64'],hair:'#14100e',robe:['#f1f2f4','#a3adbb'],robeB:'#8e98a8',inner:'#2b416b',trim:'#c9a14a',sash:'#2b416b',pants:'#2a2f3d',boot:'#2a1d14',hairband:'#b8291f',tail:1,jade:1,weapon:'sword'},
   bandit:{skin:['#dcae84','#8d6444'],hair:'#2a1c12',robe:['#8f6e4c','#4a3420'],robeB:'#5c4128',inner:'#5a4a38',trim:'#8f2a1e',sash:'#8f2a1e',pants:'#5e523f',boot:'#2a1d12',mask:'#3a332c',band:'#9a2a1e',short:1,weapon:'dao'},

@@ -126,12 +126,12 @@ const pOk=k=>{const im=PAINT[k]||pOpen(k);return!!im&&im.complete&&im.naturalWid
 // 원경 그림: 화면을 덮게 키우고, 카메라를 따라 조금만 움직인다
 let VPC=null;   // 원경을 기기 화소 크기로 한 번 줄여 둔 캔버스. 매 프레임은 배율 없이 정수 자리에 그대로 찍는다(배율 그리기는 휴대폰에서 무겁다)
 function vistaPaint(){const im=PAINT.vista,iw=im.naturalWidth,ih=im.naturalHeight,k=Math.max(W/iw,H/ih)*1.12,kd=Math.min(ctx.canvas.width/Math.max(1,W),1/k),cw=Math.round(iw*k*kd),ch=Math.round(ih*k*kd);   // 원본보다 크게 굽지 않는다(메모리)
-  if(!VPC||VPC.width!==cw||VPC.height!==ch){VPC=document.createElement('canvas');VPC.width=cw;VPC.height=ch;const g=VPC.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,cw,ch);
+  if(!VPC||VPC.width!==cw||VPC.height!==ch){freeCv(VPC);VPC=document.createElement('canvas');VPC.width=cw;VPC.height=ch;const g=VPC.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,cw,ch);
     // 아래쪽은 구름바다: 맵 앞 가장자리 너머가 벼랑 아래 구름으로 보이게 (2026-12-22 동훈님 "아래쪽은 원경이 너무 어색") — 크기 바뀔 때 한 번만 굽는다
     if(pOk('cloudsea')){const L=document.createElement('canvas');L.width=cw;L.height=ch;const q=L.getContext('2d'),t=Math.round(300*k*kd),cs=document.createElement('canvas');cs.width=t;cs.height=Math.round(t*.55);
       cs.getContext('2d').drawImage(PAINT.cloudsea,0,0,cs.width,cs.height);q.fillStyle=q.createPattern(cs,'repeat');q.fillRect(0,0,cw,ch);
       const gr=q.createLinearGradient(0,0,0,ch);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.36,'rgba(0,0,0,0)');gr.addColorStop(.56,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,1)');
-      q.globalCompositeOperation='destination-in';q.fillStyle=gr;q.fillRect(0,0,cw,ch);g.drawImage(L,0,0)}}
+      q.globalCompositeOperation='destination-in';q.fillStyle=gr;q.fillRect(0,0,cw,ch);g.drawImage(L,0,0);freeCv(L);freeCv(cs)}}
   const ox=(W-iw*k)/2-Math.max(-W*.05,Math.min(W*.05,cam.x*.02)),oy=(H-ih*k)/2-Math.max(-H*.04,Math.min(H*.04,cam.y*.015));
   const dk=ctx.canvas.width/Math.max(1,W);if(Math.abs(kd-dk)<.01){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(VPC,Math.round(ox*kd),Math.round(oy*kd));ctx.restore()}
   else ctx.drawImage(VPC,ox,oy,iw*k,ih*k)}
