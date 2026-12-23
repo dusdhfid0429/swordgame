@@ -7,7 +7,8 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   await p.goto('file://'+require('path').resolve(__dirname,'../dist/gangho.html')+'?noacad');await p.waitForFunction(()=>typeof loadRegion==='function');await p.evaluate(()=>{localStorage.clear();window.__noPrompt=1});
   await p.click('[data-s="new"]');await p.click('[data-s="start"]');await p.waitForFunction(()=>playing);await p.waitForTimeout(600);
   // 고를 동굴: 지금 성(개봉=하남)과 다른 성에 있는 것
-  const ci=await p.evaluate(()=>{for(let i=0;i<5;i++)update(.1);const c=G.gyc.list.find(c=>gyclProv(c.host)!=='henan')||G.gyc.list[0];
+  const ci=await p.evaluate(()=>{for(let i=0;i<5;i++)update(.1);const ok=c=>{const pv=gyclProv(c.host);return pv!=='henan'&&Object.keys(REGIONS).some(id=>REGIONS[id].win&&REGIONS[id].prov===pv&&id!==c.host)};   // 같은 성에 들어갈 다른 맵이 있는 기연을 고른다 (없으면 into가 비어 enterRegion이 터짐)
+    const c=G.gyc.list.find(ok)||G.gyc.list[0];
     for(const o of G.gyc.list){gyclEnsure(o);for(const k of Object.keys(o.k))o.k[k]=0;o.found=0;o.heard=-1;o.wit.forEach(w=>{w.ok=0;w.kn=0});o.rumor=0}return c.i});
   // 1. 아무것도 모르면 표시 없음
   const r1=await p.evaluate(()=>({cur:!!gytCur(),m:gytMarks().length,svg:pWorld().includes('gymk')}));
