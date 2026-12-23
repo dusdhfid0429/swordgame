@@ -32,6 +32,7 @@ etc: [tests/sweep_ui.js]
 - **그림 아이콘**(2026-12-23, g_icon.js·g_uipaint.js): 무공 750가지를 하나씩 그리지 않고 겹친다. 기운 바탕 30칸(`icm.webp`, `motifOf(이름, 속성)`이 MOTIF 정규식 표에서 고르고 없으면 속성, 그래도 없으면 이름 해시) 위에 병기·몸놀림 30칸(`icf.webp`, `artFig(무공)`; 권 계열은 이름 끝 장·각·수·조). 물건은 50칸(`ici.webp`)에 하나씩, `matIco(재료)`·`itemBox(물건)`·`icFind(상점 줄 이름)`. `icoBox(이름, 색, 크기, 기운)`이 CSS 변수(--pf·--pm·--pi)로 자리를 건다. 묶기 `tools/iconsheet.py`(원본은 프로젝트 폴더 screens/gfx_1222/src/ico_*_raw.png). body.uip가 아니면(?gfx=old) 예전 선 그림.
 - **조작 단추**: `uiLoadout()`(tick 훅)이 P.cur·P.sim·P.gkcur·P.bcur가 바뀔 때만 t_atk·t_ult·t_med·t_leap·t_step 그림을 다시 건다(`data-pic`='기운·그림'). 늘 떠 있는 단추는 `uiBake`가 제 칸만 128px로 구워 `--pic`에 건다(큰 판이 단추 크기마다 풀리지 않게). 창 안 아이콘은 `uiVar`가 건 blob: 주소를 쓴다. 무공 창 맨 위 장착 줄(`loadHtml`)도 같은 그림.
 - **단추 자리**: wpAuto는 줄에 단추(.ib)를 남기고 긴 설명만 ⓘ 말풍선으로. wpPlace→`wpAct`가 말풍선 html의 단추 묶음을 #wact로 옮긴다. g_brief는 단추가 든 접는 칸·큰 카드 줄을 창에 남기고(`ipHas`), 팝업 본문에선 단추를 뗀다(`ipView`). 긴 목록이 둘 이상인 창(역참·맹 연락관)은 칩(.wseg, `SEG`)으로 하나씩.
+- **행낭**(2026-12-23, g_ui.js `bagDoll`·`DOLL`·`pBagSlots`): 가운데 캐릭터 음영(`assets/paint/doll.webp`, 왼쪽 칸 남·오른쪽 칸 여, `tools/dollsheet.py`), 몸 자리 점(무기=손, 신발=발, 장신구=목, 의복=가슴)에서 선으로 이은 장착 칸 넷, 그 아래 공격력·받는 피해·이동 줄. 좌표는 358×282 무대 기준이고 CSS는 백분율이라 창 너비를 따른다. 아래 격자는 5칸, 칸 바탕은 모두 먹빛이고 등급은 테두리 색으로만, 그림은 칸의 74%로 같다. 장착한 것은 격자에 다시 나오지 않는다(E 표시 없앰).
 - CSS·DOM은 src/g_head.html.
 
 ## 4. 고칠 때 주의
@@ -47,6 +48,7 @@ UI 개편 계획 https://claude.ai/artifact/VgYdpss2KuWX2coEr7duXy , [38 터치]
 - v219 첫 화면·용어, v230 설명 줄이기, v320 아이콘, v321–328 글 줄이기·팝업(PR #189), v325–327 말풍선.
 - 2026-12-22 그림풍 UI g_uipaint.js: 단추·탭·얼굴·제목 바탕.
 - 2026-12-23 그림 아이콘 3장, 장착을 따르는 조작 단추, 팝업은 보기만(단추는 줄·#wact), 목록 칩, 창 바탕 먹빛.
+- 2026-12-23 행낭: 캐릭터 음영과 선으로 이은 장착 칸, 5칸 격자, 아이콘 비율 통일 (동훈님 "행낭 ui의 구성 즉 아이템 아이콘의 비율들이 너무 이상해").
 
 <!-- 코드 지도: tools/tdd.py가 쓴다. 손으로 고치지 말 것 -->
 
@@ -54,7 +56,7 @@ UI 개편 계획 https://claude.ai/artifact/VgYdpss2KuWX2coEr7duXy , [38 터치]
 
 | 파일 | 줄 | 첫 줄 설명 |
 |---|---|---|
-| `src/g_ui.js` | 456 | log, banner |
+| `src/g_ui.js` | 463 | log, banner |
 | `src/g_screens.js` | 231 | title, 캐릭터 생성, 윤회 |
 | `src/g_brief.js` | 123 | v230 창 설명 줄이기 (동훈님 2026-11-02 "이런 설명들이 너무 글이 많아"): 개선 계획 3절. |
 | `src/g_gloss.js` | 35 | 용어 눌러서 풀이 (v219, 개선 계획 3절 · 동훈님 2026-11-01) |
@@ -63,7 +65,7 @@ UI 개편 계획 https://claude.ai/artifact/VgYdpss2KuWX2coEr7duXy , [38 터치]
 | `src/g_uipaint.js` | 41 | 그림풍 UI (2026-12-22 동훈님 "마지막으로 ui들 작업하자") |
 
 ### `src/g_ui.js`
-- 전역 함수 61개: `$` · `josa` · `log` · `logQuiet` · `pLogs` · `questTrack` · `fmtLeft` · `sysMsg` · `sysOut` · `winNote` · `showBanner` · `addText` · `esc` · `buildBar` · `press` · `meditate` · `txt` · `sty` · `qc` · `$t` · `tip` · `setW` · `hud` · `plabel` · `openPanel` · `closePanels` · `renderOpen` · `wtabs` · `B` · `pChar` · `forgetWhy` · `forgetNote` · `forgetArt` · `artIco` · `artRow` · `loadHtml` · `pArts` · `artCard` · `ARTS_HOW` · `pBag` · `bagRow` · `bslot` · `bagDet` · `bagKind` · `pBagSlots` · `pAlly` · `pLife` · `pHist` · `pHelp` · `openNpc` · `shopRow` · `shopList` · `buy` · `pNpc` · `pNpcBase` · `storageHtml` · `pHouse` · `openHouse` · `act` · `toggleMode` · `toggleRun`
+- 전역 함수 62개: `$` · `josa` · `log` · `logQuiet` · `pLogs` · `questTrack` · `fmtLeft` · `sysMsg` · `sysOut` · `winNote` · `showBanner` · `addText` · `esc` · `buildBar` · `press` · `meditate` · `txt` · `sty` · `qc` · `$t` · `tip` · `setW` · `hud` · `plabel` · `openPanel` · `closePanels` · `renderOpen` · `wtabs` · `B` · `pChar` · `forgetWhy` · `forgetNote` · `forgetArt` · `artIco` · `artRow` · `loadHtml` · `pArts` · `artCard` · `ARTS_HOW` · `pBag` · `bagRow` · `bslot` · `bagDet` · `bagKind` · `bagDoll` · `pBagSlots` · `pAlly` · `pLife` · `pHist` · `pHelp` · `openNpc` · `shopRow` · `shopList` · `buy` · `pNpc` · `pNpcBase` · `storageHtml` · `pHouse` · `openHouse` · `act` · `toggleMode` · `toggleRun`
 - 거는 훅: `panelOpen`
 - 부르는 훅: `artForget` · `npcDlg` · `panelDrawn` · `panelOpen` · `questDone`
 - 읽는 데이터 표: `BELT_CAP`(amgi.json) · `COUPLE`(couple.json) · `SHOP`(economy.json) · `TIPS`(economy.json) · `TITLES`(economy.json)

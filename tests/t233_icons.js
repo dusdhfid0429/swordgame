@@ -13,9 +13,16 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   // v322 행낭은 칸(슬롯) 격자: 장비 4칸·행낭 칸·재료 칸 모두 아이콘, 칸을 누르면 아래에 이름·단추, 탭으로 나눔, 가로 넘침 없음
   await p.evaluate(()=>{P.eq.weapon=mkWeapon('검',1,0);recalc();closePanels();openPanel('bag')});await p.waitForTimeout(150);
   const r2=await p.evaluate(()=>{const w=$('wbody');return{eq:w.querySelectorAll('.beqs .ico:is(.pi,:has(svg))').length,cells:w.querySelectorAll('.bgrid .bslot').length,ico:w.querySelectorAll('.bgrid button.bslot .ico:is(.pi,:has(svg))').length,
-    E:w.querySelectorAll('.bgrid .be').length,cnt:[...w.querySelectorAll('.bgrid .bn')].map(b=>b.textContent),wide:w.scrollWidth>w.clientWidth+1}});
-  ok(`행낭 칸 ${r2.cells}개(아이콘 ${r2.ico}), 장비칸 아이콘 ${r2.eq}, 착용 E ${r2.E}, 개수 ${r2.cnt}, 가로 넘침 ${r2.wide}`,r2.eq>=4&&r2.cells>=24&&r2.ico>=2&&r2.E>=1&&r2.cnt.includes('3')&&!r2.wide);
-  await p.locator('.bgrid button.bslot:not(:has(.be))').first().tap();await p.waitForTimeout(150);
+    E:w.querySelectorAll('.beqs button.bslot').length,cnt:[...w.querySelectorAll('.bgrid .bn')].map(b=>b.textContent),wide:w.scrollWidth>w.clientWidth+1}});
+  ok(`행낭 칸 ${r2.cells}개(아이콘 ${r2.ico}), 장비칸 아이콘 ${r2.eq}, 착용 E ${r2.E}, 개수 ${r2.cnt}, 가로 넘침 ${r2.wide}`,r2.eq>=4&&r2.cells>=25&&r2.cells%5===0&&r2.ico>=2&&r2.E>=1&&r2.cnt.includes('3')&&!r2.wide);
+  // 2026-12-23 (동훈님 "장착 슬롯을 케릭터 형태의 음영…선으로 연결"): 음영 그림(성별대로), 몸 점 넷이 음영 안에, 선 끝이 제 칸 옆에, 칸 안 그림 크기가 모두 같다
+  const r2d=await p.evaluate(()=>{const o={};for(const sx of['m','f']){P.sex=sx;renderOpen();const R=e=>e.getBoundingClientRect(),f=document.querySelector('#wbody .bfig'),F=R(f),q=[...document.querySelectorAll('#wbody .beq')],bx=q.map(e=>R(e.querySelector('.bslot')));
+      const ps=[...document.querySelectorAll('#wbody .bl path')].map(e=>{const m=e.getScreenCTM(),t=e.getPointAtLength(e.getTotalLength());return{x:t.x*m.a+m.e,y:t.y*m.d+m.f}});
+      o[sx]={img:getComputedStyle(f).backgroundImage.includes('url('),pos:getComputedStyle(f).backgroundPositionX,dot:[...document.querySelectorAll('#wbody .bp circle')].every(c=>{const r=R(c),x=r.x+r.width/2,y=r.y+r.height/2;return x>F.left&&x<F.right&&y>F.top&&y<F.bottom}),
+        near:ps.every((t,i)=>t.y>bx[i].top&&t.y<bx[i].bottom&&Math.min(Math.abs(t.x-bx[i].left),Math.abs(t.x-bx[i].right))<14),hit:bx.some(b=>b.left<F.right&&b.right>F.left),min:Math.min(...bx.map(b=>b.width))}}
+    P.sex='m';renderOpen();const z=new Set([...document.querySelectorAll('#wbody .bgrid button.bslot .ico')].map(e=>Math.round(e.getBoundingClientRect().width)));return{...o,z:z.size,names:[...document.querySelectorAll('#wbody .beq>b')].map(b=>b.textContent)}});
+  ok(`장착 음영 ${JSON.stringify(r2d)}`,['m','f'].every(k=>r2d[k].img&&r2d[k].dot&&r2d[k].near&&!r2d[k].hit&&r2d[k].min>=44)&&r2d.m.pos!==r2d.f.pos&&r2d.z===1&&r2d.names.length===4);
+  await p.locator('.bgrid button.bslot').first().tap();await p.waitForTimeout(150);
   const r2b=await p.evaluate(()=>({sel:WSEL,det:!!document.querySelector('#wbody .bdet'),btn:[...document.querySelectorAll('#wact button')].map(b=>b.textContent)}));
   ok(`칸 누르면 정보·단추 ${r2b.sel} ${JSON.stringify(r2b.btn)}`,r2b.det&&r2b.btn.length>0);
   // 누른 물건 정보 줄이 길어도 창이 옆으로 넓어지지 않는다 (v321 한 줄 자르기 nowrap이 창 칸을 넓혔다)
