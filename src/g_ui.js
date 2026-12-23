@@ -161,13 +161,17 @@ function forgetArt(id){if(forgetWhy(id))return false;const a=ARTS[id];delete P.a
   log(`[${a.n}]을(를) 잊었습니다. 익힌 무공 ${capArts().length}/${artCap()}`,'sys');return true}
 // v319 (첫 외부 플레이 2026-12-17 "글과 설명이 많다", 동훈님: 목록은 아이콘·이름·단계만, 누르면 설명): 터치 화면 무공 목록은 한 줄씩.
 // 줄을 누르면 그 무공 카드(설명·초식·잊기)가 말풍선으로 뜬다 (v327 위젯 말풍선, 열쇠 'arts|a:무공 id')
-const artIco=a=>icoBox(a.cls,`rgb(${a.ct})`);   // v320: 글자 대신 병기 그림
+const artIco=a=>icoBox(icPaint()?artFig(a):a.cls,`rgb(${a.ct})`,'',motifOf(a.n,a.el));   // v320: 글자 대신 병기 그림
 function artRow(id){const a=ARTS[id],s=A(id),on=P.cur===id,sel=wpOn('arts','a:'+id);
   return `<div class="arow${on?' on':''}${sel?' sel':''}" ${wpA('arts','a:'+id)} role="button" aria-expanded="${sel}">${artIco(a)}<div class="anm"><b style="color:rgb(${a.ct})">${esc(a.n)}</b><small>${a.gy?'기연 · ':a.made?'창안 · ':''}${a.base?'':AGR[a.grade||0]+' · '}${CLASS[a.cls].n} · ${TIERS[tierOf(s.p)]} ${Math.floor(s.p)}</small><i class="abar"><i style="width:${s.p}%"></i></i></div>${on?'<span class="tag">펼치는 중</span>':B('setart:'+id,'펼치기',{d:!hasWeaponFor(a.cls)})}</div>`}
+// 장착 줄 (2026-12-23): 지금 쓰는 무공·심법·경공·보법을 한눈에. 오른쪽 아래 조작 단추와 같은 그림. 누르면 그 목록 탭으로
+function loadHtml(){if(!TOUCH)return'';const a=art(),s=simCur(),g=GGS[P.gkcur],b=BOBS[P.bcur];
+  const C=(t,k,n,c,m,tab)=>`<button type="button" class="ldc" data-act="wtab:arts:${tab}">${icoBox(k,c,'',m)}<small>${t}</small><b>${esc(n)}</b></button>`;
+  return `<div class="ldrow">${C('무공',icPaint()?artFig(a):a.cls,a.n,`rgb(${a.ct})`,motifOf(a.n,a.el),0)}${s.none?C('심법','심법','없음','#5a4a32','',1):C('심법','심법',s.n,simCol(s),motifOf(s.n,s.el),1)}${g?C('경공','경공',g.n,WP_GC[g.g],motifOf(g.n),1):C('경공','경공','없음','#5a4a32','',1)}${b?C('보법',bobFig(b),b.n,WP_GC[b.g],motifOf(b.n),1):C('보법','보법','없음','#5a4a32','',1)}</div>`}
 function pArts(){
   const list=['base',...learnedArts()].map(id=>TOUCH?artRow(id):artCard(id)).join('');
   return `<div class="row2"><span class="note">익힌 무공 ${capArts().length}/${artCap()} · 오성 ${P.wis}</span>${B('mode',P.mode==='auto'?'자동초식 → 수동':'수동초식 → 자동')}</div>
-    ${wtabs('arts',[['무공',`${list}
+    ${loadHtml()}${wtabs('arts',[['무공',`${list}
     ${gyNote()}
     ${typeof mkGuideHtml==='function'?mkGuideHtml():''}
     ${typeof gsHtml==='function'?gsHtml():''}`],['심법·보법',`${simArtsHtml()}
@@ -207,22 +211,22 @@ function pBag(){
     return `<button type="button" class="eq" data-act="uneq:${k}"${it?'':' disabled'}>${TOUCH?icoBox(it?itemIco(it):k,it?itemCol(it):'#6b5a3a','sm'):''}<small>${n}</small>${it?`<b style="color:${itemCol(it)}">${esc(itemLabel(it))}</b><span>${itemDesc(it)}</span>`:'<span>비어 있음</span>'}</button>`}).join('');
   const bag=P.bag.length?P.bag.map(it=>{try{return bagRow(it,sell)}catch(e){typeof crashErr==='function'&&crashErr('bag '+(it&&it.name)+': '+e.message);
     return `<div class="it"><div><b>${esc(String(it&&it.name||'알 수 없는 물건'))}</b><span>알 수 없는 물건 · 버리지 않으면 그대로 남는다</span></div><div class="ib">${it&&it.id!=null?B('drop:'+it.id,'버리기'):''}</div></div>`}}).join(''):'<p class="note">행낭이 비어 있습니다.</p>';
-  const mats=Object.entries(P.mats).filter(([k,n])=>n>0).map(([k,n])=>`<div class="mat"><span>${TOUCH?icoBox(MAT_ICO[k]||'재료',CONSUME[k]?'#c96a5a':'#8a7a5a','sm'):''}${esc(k)} <b class="num">${n}</b></span>${CONSUME[k]?`<button type="button" data-act="con:${k}" title="${CONSUME[k].d}">쓰기</button>`:''}${sell&&MAT_PRICE[k]?`<button type="button" data-act="sellm:${k}">팔기</button>`:''}</div>`).join('')||'<p class="note">재료가 없습니다.</p>';
+  const mats=Object.entries(P.mats).filter(([k,n])=>n>0).map(([k,n])=>`<div class="mat"><span>${TOUCH?icoBox(matIco(k),CONSUME[k]?'#c96a5a':'#8a7a5a','sm'):''}${esc(k)} <b class="num">${n}</b></span>${CONSUME[k]?`<button type="button" data-act="con:${k}" title="${CONSUME[k].d}">쓰기</button>`:''}${sell&&MAT_PRICE[k]?`<button type="button" data-act="sellm:${k}">팔기</button>`:''}</div>`).join('')||'<p class="note">재료가 없습니다.</p>';
   return `<div class="eqs">${eq}</div>${beltPick()}<div class="list">${bag}</div><h4 style="margin:0;font-family:var(--display);font-weight:400">재료와 소모품</h4><div class="mats">${mats}</div>
     <p class="note">무기 공격력은 같은 계열 무공을 펼칠 때만 붙는다. 내구가 0이면 공격력이 반으로 준다. 다른 계열 내공의 비급은 읽을 수 없지만 팔 수는 있다.${sell?' 지금은 상인 앞이라 팔 수 있다.':''}</p>`;
 }
 // 행낭 한 줄. 물건 하나가 잘못돼도 행낭 전체가 안 열리는 일이 없게 pBag이 줄마다 감싼다
 function bagRow(it,sell){const read=it.slot==='book'||it.slot==='sbook'||it.slot==='tbook'||it.slot==='pbook'||it.slot==='bbook'||it.slot==='gbook'||it.slot==='gpage'||it.slot==='leaf'||it.slot==='lib'||it.slot==='bp'||it.slot==='wbook';
-    return `<div class="it${TOUCH?' iti':''}">${TOUCH?icoBox(itemIco(it),itemCol(it)):''}<div><b style="color:${itemCol(it)}">${esc(itemLabel(it))}</b> <small class="dim">${SLOTN[it.slot]||''}</small><span>${itemDesc(it)}</span>${read&&readBlock(it)?`<span class="bad">${esc(readBlock(it))}</span>`:''}</div>
+    return `<div class="it${TOUCH?' iti':''}">${TOUCH?itemBox(it):''}<div><b style="color:${itemCol(it)}">${esc(itemLabel(it))}</b> <small class="dim">${SLOTN[it.slot]||''}</small><span>${itemDesc(it)}</span>${read&&readBlock(it)?`<span class="bad">${esc(readBlock(it))}</span>`:''}</div>
       <div class="ib">${B((read?'read:':'eq:')+it.id,read?(it.slot==='leaf'?'엮기':it.slot==='lib'?'펼치기':it.slot==='bp'||it.slot==='wbook'?'살펴보기':'읽기'):'장착')}${it.slot==='book'&&wbBooks(it.art)?B('wbind:'+it.art,'완본 엮기',{pri:1}):''}${typeof chBtn==='function'?chBtn(it):''}${!read&&MELEE[it.cls]&&beltOf()?B('beq:'+it.id,'요대에 차기'):''}${sell?B('sell:'+it.id,`팔기 ${it.price}`):''}${B('drop:'+it.id,'버리기')}</div>${typeof chAskHtml==='function'?chAskHtml(it):''}</div>`}
 // v322 (동훈님 2026-12-18 "행낭 가로가 넓어 드래그해야 돼, 인벤토리를 slot 방식으로, 아이템은 아이콘으로, 누르면 장착·정보"): 터치 행낭은
 // 장비 4칸 + 행낭 24칸 격자 + 재료 칸. 칸에는 아이콘(등급 색 테두리)만, 누른 칸의 이름·설명·단추는 그 칸 묶음 아래 한 장으로 나온다. 말풍선 열쇠(WSEL 'bag|…') = 'i:id' | 'e:slot' | 'm:재료'
 const BAG_EQ={weapon:'무기',armor:'의복',acc:'장신구',boots:'신발'};
-function bslot(key,ico,col,lab,badge,E,X){return `<button type="button" class="bslot${wpOn('bag',key)?' sel':''}" ${wpA('bag',key)} style="--ac:${col}" aria-label="${esc(lab)}">${icoBox(ico,col,'fill')}${E?'<b class="be">E</b>':''}${X?'<b class="bx" title="지금은 못 읽는다">✕</b>':''}${badge!=null?`<b class="bn">${badge}</b>`:''}</button>`}
+function bslot(key,ico,col,lab,badge,E,X,m){return `<button type="button" class="bslot${wpOn('bag',key)?' sel':''}" ${wpA('bag',key)} style="--ac:${col}" aria-label="${esc(lab)}">${icoBox(ico,col,'fill',m)}${E?'<b class="be">E</b>':''}${X?'<b class="bx" title="지금은 못 읽는다">✕</b>':''}${badge!=null?`<b class="bn">${badge}</b>`:''}</button>`}
 function bagDet(sell,key){const i=key.indexOf(':'),k=key.slice(0,i),v=key.slice(i+1);
   if(k==='i'){const it=P.bag.find(i=>i.id===+v);if(!it)return'';try{return `<div class="bdet">${bagRow(it,sell)}</div>`}catch(e){return `<div class="bdet it"><div><b>알 수 없는 물건</b></div><div class="ib">${B('drop:'+it.id,'버리기')}</div></div>`}}
-  if(k==='e'){const it=P.eq[v];if(!it)return'';return `<div class="bdet it iti">${icoBox(itemIco(it),itemCol(it))}<div><b style="color:${itemCol(it)}">${esc(itemLabel(it))}</b> <small class="dim">${BAG_EQ[v]} · 착용 중</small><span>${itemDesc(it)}</span></div><div class="ib">${B('uneq:'+v,'벗기',{d:P.bag.length>=24})}</div></div>`}
-  if(k==='m'){const n=P.mats[v]||0;if(!n)return'';const c=CONSUME[v];return `<div class="bdet it iti">${icoBox(MAT_ICO[v]||'재료',c?'#c96a5a':'#8a7a5a')}<div><b>${esc(v)}</b> <small class="dim">${n}개</small>${c&&c.d?`<span>${c.d}</span>`:''}</div><div class="ib">${c?B('con:'+v,'쓰기',{pri:1}):''}${sell&&MAT_PRICE[v]?B('sellm:'+v,'모두 팔기'):''}</div></div>`}
+  if(k==='e'){const it=P.eq[v];if(!it)return'';return `<div class="bdet it iti">${itemBox(it)}<div><b style="color:${itemCol(it)}">${esc(itemLabel(it))}</b> <small class="dim">${BAG_EQ[v]} · 착용 중</small><span>${itemDesc(it)}</span></div><div class="ib">${B('uneq:'+v,'벗기',{d:P.bag.length>=24})}</div></div>`}
+  if(k==='m'){const n=P.mats[v]||0;if(!n)return'';const c=CONSUME[v];return `<div class="bdet it iti">${icoBox(matIco(v),c?'#c96a5a':'#8a7a5a')}<div><b>${esc(v)}</b> <small class="dim">${n}개</small>${c&&c.d?`<span>${c.d}</span>`:''}</div><div class="ib">${c?B('con:'+v,'쓰기',{pri:1}):''}${sell&&MAT_PRICE[v]?B('sellm:'+v,'모두 팔기'):''}</div></div>`}
   return''}
 // 탭: 전체·장비·소모품·기타 (예시 화면, 동훈님 2026-12-18). 전체는 착용 중(E 표시) → 행낭 → 재료 차례
 let BAGTAB=0;const BAG_TABS=['전체','장비','소모품','기타'];
@@ -232,12 +236,12 @@ function pBagSlots(sell){const t=BAGTAB,det=WSEL&&WSEL.startsWith('bag|');
   const eq=Object.entries(BAG_EQ).map(([s,n])=>{const it=P.eq[s];return `<div class="beq">${it?bslot('e:'+s,itemIco(it),itemCol(it),itemLabel(it)):`<span class="bslot empty">${icoBox(s,'#5a4a32','fill')}</span>`}<small>${n}</small></div>`}).join('');
   const cells=[];
   if(t<=1)for(const s in BAG_EQ){const it=P.eq[s];if(it)cells.push(bslot('e:'+s,itemIco(it),itemCol(it),itemLabel(it),null,1))}
-  for(const it of P.bag){let ic='재료',col='#8a7a5a',lab='?',kd=3;try{ic=itemIco(it);col=itemCol(it);lab=itemLabel(it);kd=bagKind(it)}catch(e){}let bx=false;try{bx=/book|page|leaf|lib/.test(it.slot||'')&&!!readBlock(it)}catch(e){}if(t===0||t===kd)cells.push(bslot('i:'+it.id,ic,col,lab,null,0,bx))}
-  for(const[m,n]of Object.entries(P.mats)){if(!(n>0))continue;const kd=CONSUME[m]||m==='비도'?2:3;if(t===0||t===kd)cells.push(bslot('m:'+m,MAT_ICO[m]||'재료',CONSUME[m]?'#c96a5a':'#8a7a5a',m,n))}
+  for(const it of P.bag){let ic='재료',col='#8a7a5a',lab='?',kd=3,mo='';try{ic=itemIco(it);mo=itemMotif(it);col=itemCol(it);lab=itemLabel(it);kd=bagKind(it)}catch(e){}let bx=false;try{bx=/book|page|leaf|lib/.test(it.slot||'')&&!!readBlock(it)}catch(e){}if(t===0||t===kd)cells.push(bslot('i:'+it.id,ic,col,lab,null,0,bx,mo))}
+  for(const[m,n]of Object.entries(P.mats)){if(!(n>0))continue;const kd=CONSUME[m]||m==='비도'?2:3;if(t===0||t===kd)cells.push(bslot('m:'+m,matIco(m),CONSUME[m]?'#c96a5a':'#8a7a5a',m,n))}
   const pad=Math.max(24,Math.ceil(cells.length/6)*6);while(cells.length<pad)cells.push('<span class="bslot empty"></span>');
   return `<div class="bwrap"><div class="beqs">${eq}</div>${beltPick()}
     <div class="btabs">${BAG_TABS.map((n,i)=>`<button type="button" class="btab${i===t?' on':''}" data-act="btab:${i}">${n}</button>`).join('')}</div>
-    <div class="bgrid">${cells.join('')}</div></div>${det?'':'<p class="note bhint">칸을 누르면 이름·설명과 장착·읽기 단추가 나온다.</p>'}${sell?'<p class="note">상인 앞이라 팔 수 있다.</p>':''}`}
+    <div class="bgrid">${cells.join('')}</div></div>${det?'':'<p class="note bhint">칸을 누르면 아래에 장착·읽기 단추가 나온다.</p>'}${sell?'<p class="note">상인 앞이라 팔 수 있다.</p>':''}`}
 // v325 누른 칸 기준 말풍선 → v327 공용 위젯 말풍선(g_wpop.js)으로 옮김
 function pAlly(){
   const pets=allies.filter(a=>a.kind==='pet').map(a=>`<div class="it"><div><b>${esc(a.name)}</b> <small class="dim">${a.k} · ${a.age}/${a.life}살</small><span>생명 ${Math.ceil(a.hp)}/${Math.round(a.maxHp)} · 공격 ${a.atk} · ${a.mode==='wait'?'기다리는 중 (빠르게 회복)':'따라오는 중'}${P.ride===a?' · 타는 중':''}</span></div>
@@ -251,12 +255,12 @@ function pAlly(){
 }
 function pLife(){
   const jobs=Object.entries(JOBS).map(([k,j])=>{const s=P.jobs[k],rs=RECIPES.filter(r=>r.job===k);
-    return `<div class="card"><div class="row2"><h4>${j.n}</h4><span class="tag">${s.on?`수련도 ${Math.floor(s.lv)}`:'기술서 필요'}</span></div>
+    return `<div class="card"><div class="row2"><h4>${TOUCH?icoBox({대장:'광석',직물:'목화',요리:'고기볶음',약재:'약초'}[k],'#8a7a5a','sm'):''}${j.n}</h4><span class="tag">${s.on?`수련도 ${Math.floor(s.lv)}`:'기술서 필요'}</span></div>
       ${s.on?`<div class="list">${rs.map(r=>`<div class="it"><div>${r.n}<span>${Object.entries(r.need).map(([m,n])=>`${m} ${P.mats[m]||0}/${n}`).join(' · ')}${r.min?` · 수련도 ${r.min}`:''}${r.at?' · 대장간·집':''} · 활력 ${craftVit(r)}</span></div><div class="ib">${B('craft:'+RECIPES.indexOf(r),'만들기',{d:!hasMats(r.need)||(r.min&&s.lv<r.min)||P.vit<craftVit(r)})}</div></div>`).join('')}</div>`
         :`<p>${k==='대장'?'대장장이':k==='직물'?'포목점':k==='요리'?'객잔 주인':'약방 의원'}에게서 기술서를 살 수 있다. 직업 선택에 제약이 없다.</p>`}</div>`}).join('');
   const crops=Object.entries(CROPS).map(([k,c])=>`${k}: ${c.d}`).join(' · ');
   return `<p class="note">수련도가 높을수록 같은 물건도 품질(하품·중품·상품·명품)과 공격력·판매가가 오른다. 만들 때마다 활력을 쓰고 수련도가 오른다.</p>${jobs}
-    <div class="card"><h4>농사 <small class="dim">${season()} · ${G.weather}</small></h4><p>서쪽 농지의 밭에서 F(또는 클릭)로 씨를 심고 거둔다. 날씨가 자람에 영향을 준다. ${crops}. 겨울 눈에는 보리 말고는 얼어 죽는다.</p>
+    <div class="card"><h4>${TOUCH?icoBox('보리','#8a7a5a','sm'):''}농사 <small class="dim">${season()} · ${G.weather}</small></h4><p>서쪽 농지의 밭에서 F(또는 클릭)로 씨를 심고 거둔다. 날씨가 자람에 영향을 준다. ${crops}. 겨울 눈에는 보리 말고는 얼어 죽는다.</p>
       <p>채집: 약초·광석·목재는 들과 숲, 동굴 근처에서, 황하 잉어는 나루 남쪽 물가에서. 잉어는 개봉 특산 요리 재료다.</p></div>`;
 }
 function pHist(){

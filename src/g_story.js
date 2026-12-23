@@ -111,7 +111,7 @@ const FACC={정:'#8fb4e6',사:'#c98a5a',마:'#c05050',관:'#d7b45a'};
 function storyCard(){const w=wld(),plan=warPlan();return `<div class="card"><h4>강호 정세 <small class="dim">${lifeStage()} · ${G.war&&G.war.life===P.lifeNo?warLbl()+' 중':PS().flag.warDone?warLbl()+'이 끝났다':`${warLbl()}까지 ${Math.ceil(yearsToWar())}년`}</small></h4>
   <p>${FAC4.map(f=>`${FAC4N[f]} <b class="num" style="color:${FACC[f]}">${Math.round(w.pow[f])}</b>`).join(' · ')} · 예상 구도 <b class="gold">${plan.n}</b></p><div class="ib">${B('open:story','정세 창 (N)')}</div></div>`}
 function evCard(e){const s=PS(),st=evState(e),pk=s.pick[e.id],past=pastPicks(e);
-  if(st==='wait')return `<div class="card dim"><div class="row2"><h4>${e.n}</h4><span class="tag">${Number.isInteger(e.age)?e.age+'세':Math.floor(e.age)+'세 하반기'}</span></div><p class="note">아직 오지 않았다.</p></div>`;
+  if(st==='wait')return `<div class="card dim"><div class="row2"><h4>${e.n}</h4><span class="tag">${Number.isInteger(e.age)?e.age+'세':Math.floor(e.age)+'세 하반기'}</span></div>${TOUCH?'':'<p class="note">아직 오지 않았다.</p>'}</div>`;
   if(st==='done'){const ch=e.ch[pk],q=P.quests.find(q=>q.story===e.id),qi=P.quests.indexOf(q);
     return `<div class="card"><div class="row2"><h4>${e.n}</h4><span class="tag">${pk<0?'지나감':ch.n}</span></div>${q?`<p>임무 [${esc(q.n)}] ${q.have}/${q.cnt}${q.have>=q.cnt?' <span class="good">완료</span>':''}</p>${sflReportOk(q)?`<div class="ib">${B('qdone:'+qi,'보고하기',{pri:q.have>=q.cnt,d:q.have<q.cnt})}</div>`:sflCardHtml(e)}`:pk>=0&&!s.done[e.id]?'<p class="note">임무를 포기해 끝맺지 못했다.</p>':''}</div>`}
   const my=myFac(),role=myRole(),pov=e.pov&&(e.pov[my]||e.pov[role]);

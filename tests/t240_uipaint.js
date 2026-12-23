@@ -3,7 +3,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');const path=require('p
 (async()=>{const b=await chromium.launch();const errs=[];const ok=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
   const boot=async(q,f)=>{const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});p.on('pageerror',e=>errs.push('PE '+e.message));await p.goto('file://'+path.resolve(__dirname,'../dist/gangho.html')+'?touch&noacad'+q);
     await p.waitForFunction(()=>typeof loadRegion==='function');await p.click('[data-s="new"]');if(f)await p.click('[data-s="sex:f"]');await p.click('[data-s="start"]');await p.waitForFunction(()=>playing);await p.waitForTimeout(500);return p};
-  const look=()=>{const bg=e=>getComputedStyle(e).backgroundImage.startsWith('url'),R=e=>e.getBoundingClientRect();return{on:document.body.classList.contains('uip'),face:!!$('pface')&&$('pface').style.getPropertyValue('--up'),btn:['t_atk','t_leap','t_step','t_med'].every(i=>bg($(i))&&R($(i)).width>=38),
+  const look=()=>{const bg=e=>getComputedStyle(e).backgroundImage.includes('url('),R=e=>e.getBoundingClientRect();return{on:document.body.classList.contains('uip'),face:!!$('pface')&&$('pface').style.getPropertyValue('--up'),btn:['t_atk','t_leap','t_step','t_med'].every(i=>bg($(i))&&R($(i)).width>=38),
     tab:['tb_char','tb_arts','tb_bag'].every(i=>bg($(i).querySelector('i'))),stat:R($('pstat')).width,gap:R($('mini')).left-R($('pstat')).right}};
   const p=await boot('',true),r=await p.evaluate(look);
   ok('그림풍 UI가 켜져 있다',r.on);ok('전투 단추가 그림이고 38px 이상',r.btn);ok('탭바 그림',r.tab);ok('여자 주인공 얼굴',r.face==='25% 0%');
