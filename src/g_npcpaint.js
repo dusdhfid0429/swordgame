@@ -2,10 +2,11 @@
 // 코드로 그리던 사람 몸(drawFighter의 NPC 쪽)을 그림 시트 assets/npc(tools/npcsheet.py)로 바꾼다. 고화질(VISTA.on)일 때만, ?gfx=old면 예전 그림.
 // 생김새 5종(무인·산적·승려·노고수·여협) × 동작 5가지(서기·달리기·베기·주먹·찌르기). 옷은 남색으로 그려 두고 팔레트 옷 색(pal.robe[0])으로 장마다 바꿔 칠한다(garb recolorAtlas).
 // 무기는 코드 그림(weapon·polearm): 베기·찌르기 장은 손 소켓에, 서기·달리기·주먹은 등에 멘다. 활·강시·주인공은 예전 코드 그림.
-const NPK=.31,NPW=.72;   // NPK: act 원본 칸(186×348) 기준 화면 배율(시트는 0.8배로 실렸으므로 장의 sourceSize로 되돌린다). NPW: 코드 무기·망토 크기 (그림 몸이 코드 몸보다 작다)
+// NPB: 그림 몸을 예전 코드 몸 키(선 키 64px)에 맞추는 배율 (2026-12-23 동훈님 "npc에 새로운 스프라이트를 적용하면서 크기가 많이 작아졌어": 45px → 64px)
+const NPB=1.42,NPK=.31*NPB,NPW=.72*NPB;   // NPK: act 원본 칸(186×348) 기준 화면 배율(시트는 0.8배로 실렸으므로 장의 sourceSize로 되돌린다). NPW: 코드 무기·망토 크기
 // 걸음은 시간이 아니라 실제로 옮겨 간 거리로 넘긴다 (2026-12-23 동훈님 "뛰어 다니는 모습이 실제 움직이는 속도랑 맞지 않아"): 어슬렁·추격·느려짐·붙잡힘 어디서나 발이 땅에 붙는다.
-// 주인공은 1칸에 3.6장(r_atlas heroFrame). NPC 몸은 주인공의 .637배(선 키 46.5/73px)라 보폭도 그만큼 짧다 → 1칸에 5.65장
-const NPSTEP=3.6/.637;
+// 주인공은 1칸에 3.6장(r_atlas heroFrame). NPC 몸은 주인공의 .637×NPB배(선 키 66/73px)라 보폭도 그만큼 짧다 → 1칸에 약 4장
+const NPSTEP=3.6/(.637*NPB);
 // 옮겨 간 거리 누적(칸). 한 번에 1칸 넘게 뛰면(순간이동·화면 밖에 있던 동안) 세지 않는다. 그릴 때마다 새로 만드는 개체(배우자 등)는 wk에 바탕 개체를 넣는다
 const WKD=new WeakMap();
 function wkOf(e){const o=e.wk||e;let w=WKD.get(o);if(!w){WKD.set(o,w={x:e.x,y:e.y,d:0,t:time,d0:0,slow:true});return w}
@@ -47,12 +48,12 @@ function npcPaintTry(e,pal,sc,side,flash,mv){
   const fi=cl.f[i],f=s.frames[fi],k=NPK*186/f.s[0];
   ctx.scale(sc*side,sc);
   const back=!(cn==='slash'||cn==='thrust')&&wk!=='none'&&wk!=='fist';
-  if(back&&!flash)npcWpn(wk,pole?[-4,-26]:[1,-40],pole?[.35,-1]:[-.45,.9],pole);   // 등에 멘 무기는 몸 뒤
-  if(pal.cape&&pal.capeLen&&typeof drawCape==='function')drawCape(flash?{...pal,cape:'#ffffff',emb:null}:pal,mv?4:0,Math.sin(time*3+(e.bob||0)),.68);
+  if(back&&!flash)npcWpn(wk,pole?[-4*NPB,-26*NPB]:[NPB,-40*NPB],pole?[.35,-1]:[-.45,.9],pole);   // 등에 멘 무기는 몸 뒤
+  if(pal.cape&&pal.capeLen&&typeof drawCape==='function')drawCape(flash?{...pal,cape:'#ffffff',emb:null}:pal,mv?4:0,Math.sin(time*3+(e.bob||0)),.68*NPB);
   const[x,y]=sheetXY('npc',fi,f.o[0],f.o[1],k);
   if(flash)drawSheet('npc',fi,k,true);else ctx.drawImage(npcFrameImg(pal.robe&&pal.robe[0]||'#4a5a7a',fi),x,y,f.r[2]*k,f.r[3]*k);
   if(!back&&!flash&&wk!=='none'&&wk!=='fist'){const h=sheetSocket('npc',fi,'hand',k);
     if(h){if(pole){const h2=sheetSocket('npc',fi,'hand2',k);if(h2)npcWpn(wk,[(h[0]+h2[0])/2,(h[1]+h2[1])/2],[h[0]-h2[0],h[1]-h2[1]],true)}
       else{const a=sheetSocket('npc',fi,'aim',k);if(a)npcWpn(wk,h,[a[0]-h[0],a[1]-h[1]],false)}}}
-  if(pal.emb&&!flash&&typeof drawEmblem==='function'&&!(e.fx+e.fy<-.35))drawEmblem(ctx,pal.emb,-2,-30,4);
+  if(pal.emb&&!flash&&typeof drawEmblem==='function'&&!(e.fx+e.fy<-.35))drawEmblem(ctx,pal.emb,-2*NPB,-30*NPB,4*NPB);
   ctx.scale(1/(sc*side),1/sc);return true}
