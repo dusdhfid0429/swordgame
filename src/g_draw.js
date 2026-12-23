@@ -146,21 +146,24 @@ function medTick(){const dt=Math.min(.05,Math.max(0,time-MED.lt));MED.lt=time;
     if(q.r<4){MED.pulse=Math.min(1,MED.pulse+.07);if(MED.parts.length>want)q.dead=1;else Object.assign(q,medSpawn())}}
   MED.parts=MED.parts.filter(q=>!q.dead)}
 // tl: 기운 고리가 비스듬히 기운 정도, e: 다 모였을 때 단전에서 위(−)·아래(+)로 비켜 닿는 자리 (v210)
-function medPos(q,r,a,c){const f=r/q.r0;return[c.x+Math.cos(a)*r,c.y+Math.sin(a)*r*.48+q.h*f+(q.tl?Math.cos(a)*r*q.tl:0)+(q.e?q.e*(1-Math.min(1,f)):0)]}
+// v331 (사용자 2026-12-23 '운기시 기운이 모이는 위치가 캐릭터와 맞지 않아'): 가운데는 앉은 몸의 단전(발에서 MED_DY 위), 둘레·높이는 나이 크기(heroAgeK)를 따르고,
+// 처음 높이 h는 MED_HK만큼만 써서 머리 위가 아니라 어깨 언저리에서 감아 내려온다
+const MED_DY=18,MED_HK=.55;
+function medPos(q,r,a,c){const f=r/q.r0,k=c.k||1;return[c.x+Math.cos(a)*r*k,c.y+(Math.sin(a)*r*.48+q.h*MED_HK*f+(q.tl?Math.cos(a)*r*q.tl:0)+(q.e?q.e*(1-Math.min(1,f)):0))*k]}
 function drawMedit(front){
   if(!front)medTick();if(MED.k<=0)return;
   // v156: 운기 색은 문파 색(pFxPair, g_simbeop.js). 마교 심법은 검은 마기 그대로 (사용자 요청 2026-10-14)
-  const col=pFxPair(),dk=isDark(col[0]),p=toScreen(P.x,P.y),k=MED.k,c={x:p.x,y:p.y-30};
+  const col=pFxPair(),dk=isDark(col[0]),p=toScreen(P.x,P.y),k=MED.k,ak=typeof heroAgeK==='function'?heroAgeK():1,c={x:p.x,y:p.y-MED_DY*ak,k:ak};
   ctx.save();
   // v208: 운기조식도 경지의 기운 길이 옅게 몸을 돈다 (r_qiflow.js). 발밑 고리는 삼류 한 겹, 초절정부터 세 겹
   const rl=qfRealm(),side=(P.fx-P.fy)>=0?1:-1;
   if(!front){
     qfDraw(0,k,side,.8);
     for(const[rr,dir,al]of[[30,1,.7],[44,-1,.4],[58,1,.25]].slice(0,rl<1?1:rl<4?2:3)){ctx.strokeStyle=`rgba(${col[0]},${al*k})`;ctx.lineWidth=1.8;ctx.setLineDash([7,5]);ctx.lineDashOffset=-MED.spin*14*dir;
-      ctx.beginPath();ctx.ellipse(p.x,p.y,rr*k,rr*.5*k,0,0,7);ctx.stroke()}
+      ctx.beginPath();ctx.ellipse(p.x,p.y,rr*k*ak,rr*.5*k*ak,0,0,7);ctx.stroke()}
     ctx.setLineDash([]);
-    const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,40*k);g.addColorStop(0,`rgba(${col[0]},${.22*k})`);g.addColorStop(1,`rgba(${col[0]},0)`);
-    ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(p.x,p.y,40*k,20*k,0,0,7);ctx.fill();
+    const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,40*k*ak);g.addColorStop(0,`rgba(${col[0]},${.22*k})`);g.addColorStop(1,`rgba(${col[0]},0)`);
+    ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(p.x,p.y,40*k*ak,20*k*ak,0,0,7);ctx.fill();
   }else{
     // 기운 줄기: 지나온 나선을 꼬리로 남기며 단전으로. 색이 바래지 않게 줄기는 보통 합성, 머리만 밝게 더한다.
     ctx.globalCompositeOperation='source-over';
@@ -174,10 +177,10 @@ function drawMedit(front){
       ctx.fillStyle=`rgba(${q.cc||col[q.c]},${al*(q.dk?.8:.5)})`;ctx.beginPath();if(q.leaf)ctx.ellipse(x,y,q.s*2,q.s*.8,q.a+time,0,7);else ctx.arc(x,y,q.s*.9,0,7);ctx.fill();
       if(q.dk)ctx.globalCompositeOperation=dk?'source-over':'lighter'}
     // 단전의 빛: 기운이 닿을수록 밝아진다
-    ctx.globalCompositeOperation=dk?'source-over':'lighter';const pr=18+12*MED.pulse+2*Math.sin(time*5),g=ctx.createRadialGradient(c.x,c.y+6,0,c.x,c.y+6,pr*1.8);
+    ctx.globalCompositeOperation=dk?'source-over':'lighter';const pr=(18+12*MED.pulse+2*Math.sin(time*5))*ak,g=ctx.createRadialGradient(c.x,c.y,0,c.x,c.y,pr*1.8);
     const gk=k*(rl?.7:1);g.addColorStop(0,`rgba(${dk?'10,0,18':'255,250,230'},${(.25+.35*MED.pulse)*gk})`);g.addColorStop(.4,`rgba(${col[0]},${(.18+.25*MED.pulse)*gk})`);   // v208: 경맥이 보이게 단전 빛은 조금 옅게
     g.addColorStop(1,`rgba(${col[0]},0)`);
-    ctx.fillStyle=g;ctx.fillRect(c.x-pr*1.8,c.y+6-pr*1.8,pr*3.6,pr*3.6);
+    ctx.fillStyle=g;ctx.fillRect(c.x-pr*1.8,c.y-pr*1.8,pr*3.6,pr*3.6);
     qfDraw(1,k,side,.8);
   }
   ctx.restore();
