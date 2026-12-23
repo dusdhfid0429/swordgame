@@ -121,7 +121,7 @@ hook('afterDark',()=>{if(!VISTA.on||!P||REGION().in||REGION().hall||REGION().cav
 /** @type {Record<string,HTMLImageElement>} */
 const PAINT={};
 const PAINTSRC=(()=>{const o={};document.querySelectorAll('script.pt').forEach(e=>{o[/** @type {HTMLElement} */(e).dataset.k]=e.textContent;e.remove()});return o})();   // 큰 base64 글을 문서에 남기지 않는다
-function pOpen(k){let im=PAINT[k];if(!im&&PAINTSRC[k]){im=PAINT[k]=new Image();im.src=PAINTSRC[k];delete PAINTSRC[k]}return im}
+function pOpen(k){let im=PAINT[k];if(!im&&PAINTSRC[k]){im=PAINT[k]=blobImg(new Image(),PAINTSRC[k]);delete PAINTSRC[k]}return im}
 const pOk=k=>{const im=PAINT[k]||pOpen(k);return!!im&&im.complete&&im.naturalWidth>0};
 // 원경 그림: 화면을 덮게 키우고, 카메라를 따라 조금만 움직인다
 let VPC=null;   // 원경을 기기 화소 크기로 한 번 줄여 둔 캔버스. 매 프레임은 배율 없이 정수 자리에 그대로 찍는다(배율 그리기는 휴대폰에서 무겁다)

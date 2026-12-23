@@ -1,17 +1,20 @@
 // ================= 시트 로더 (v123, 핸드오프 포맷) =================
-// assets/<이름>/<이름>.png + .atlas.json + .clips.json 을 build.py가 <script id="sheets">로 묶어 넣는다.
+// assets/<이름>/<이름>.png + .atlas.json + .clips.json 을 build.py가 장 표는 <script id="sheets">, 그림은 시트마다 <script class="sh">로 넣는다.
 // 장(frame): r=[x,y,w,h] 아틀라스 안 자리, o=[x,y] 트림 조각을 캔버스에 놓는 좌상단, s=[w,h] 캔버스 크기, pv=[0.5,1] 기준점(발), sk={이름:[x,y]} 소켓(캔버스 좌표)
 // 클립: f=장 번호 배열, fps, loop. 같은 캔버스·같은 기준점이라 장마다 자리 보정이 필요 없다 (참고 게임의 SpriteFrame + AnimationClip 구조)
 const SHEETS={};
-{const el=document.getElementById('sheets'),J=el?JSON.parse(el.textContent):{};
-  for(const n in J){const s=J[n],img=new Image();SHEETS[n]={img,frames:s.frames,clips:s.clips,imgM:img,srcF:s.imgF||null,sex:'m'};
-    img.src=s.img}
+// data: 글을 짧은 blob: 주소로 바꾼다. data: 글을 그대로 주소로 쓰면 그림마다 긴 글이 렌더러에 여러 벌 남는다 (2026-12-23, t145). blob: 그림을 막는 곳이면 data: 로 다시 연다
+function blobUrl(src){try{const s=atob(src.slice(src.indexOf(',')+1)),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return URL.createObjectURL(new Blob([a],{type:src.slice(5,src.indexOf(';'))}))}catch(e){return''}}
+function blobImg(im,src){const u=blobUrl(src);if(!u){im.src=src;return im}
+  im.onerror=()=>{im.onerror=im.onload=null;im.src=src};im.onload=()=>{im.onerror=im.onload=null;src=''};im.src=u;return im}
+{const el=document.getElementById('sheets'),J=el?JSON.parse(el.textContent):{},T={};document.querySelectorAll('script.sh').forEach(e=>{T[/** @type {HTMLElement} */(e).dataset.k]=e.textContent;e.remove()});
+  for(const n in J){const s=J[n],img=blobImg(new Image(),T[n]);SHEETS[n]={img,frames:s.frames,clips:s.clips,imgM:img,srcF:T[n+'_f']||null,sex:'m'}}
   if(el)el.remove()}   // 큰 base64 글을 문서에 남기지 않는다
 // 2026-12-22 (동훈님 "성별 고를 수 있게"): 여자 주인공이면 주인공 시트(act·actfx·legacy)의 그림만 imgF로 바꿔 끼운다. 장 자리(frames)는 남녀가 같다.
 // 여자 그림은 처음 필요할 때 연다(메모리). 옷 색 그림(HERO_GARB)은 성별마다 따로 칠한다(g_garb.js 열쇠 _f)
 function heroSexSync(){const f=typeof P!=='undefined'&&P&&P.sex==='f'?'f':'m';
   for(const n of['act','actfx','legacy']){const s=SHEETS[n];if(!s||s.sex===f)continue;
-    if(f==='f'){if(!s.srcF)continue;if(!s.imgF){s.imgF=new Image();s.imgF.src=s.srcF}if(!s.imgF.complete||!s.imgF.naturalWidth)continue;s.img=s.imgF}else s.img=s.imgM;s.sex=f}}
+    if(f==='f'){if(!s.srcF)continue;if(!s.imgF){s.imgF=blobImg(new Image(),s.srcF);s.srcF='열었음'}if(!s.imgF.complete||!s.imgF.naturalWidth)continue;s.img=s.imgF}else s.img=s.imgM;s.sex=f}}
 // 맞을 때 번쩍이는 흰 그림: 시트 전체를 흰색으로 한 벌 더 굽던 것(시트·옛 아틀라스 합쳐 약 46MB)을, 실제로 번쩍인 장 하나 크기로만 처음 쓸 때 굽는다 (사용자 2026-10-24 "게임이 자꾸 꺼져")
 // 그림 img의 (x,y,w,h) 조각을 흰 실루엣으로. 아직 안 불렸으면 null
 const WHITE=new WeakMap();

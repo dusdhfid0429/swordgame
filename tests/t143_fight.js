@@ -22,9 +22,10 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   ok(`단추를 옆으로 밀기 → 초식 ${r.used} 직접 고름 ${r.fp}`,r.fp&&r.used.length>=1);
   // 2. 간파: 적이 칠 준비 중일 때 보법 → 그 수는 빗나가고, 시간이 느려지고, 다음 일격은 반격
   r=await p.evaluate(()=>{bobInit();const bk=Object.keys(BOBS).find(k=>BOBS[k].t!=='flank');P.bob={[bk]:1};P.bcur=bk;P.leap=null;P.kanpaCd=0;const e=mk('산적',1);e.maxHp=e.hp=99999;e.wind=.3;e.tgt=null;e.aggro=true;
-    const R1=Math.random;Math.random=()=>.99;const s=bobeop();Math.random=R1;update(.02);   /* 간파 실패 확률(BG.fail 30%) 주사위를 고정 (CI 2026-12-22 실패) */const o={s,n:P.kanpaN||0,wind:e.wind,slow:fSlow,counter:P.kanpaC>time};
+    const R1=Math.random;Math.random=()=>.99;const s=bobeop(),ctr=P.kanpaC>time;Math.random=R1;update(.02);   /* 간파 실패 확률(BG.fail 30%) 주사위를 고정 (CI 2026-12-22 실패) */const o={s,n:P.kanpaN||0,wind:e.wind,slow:fSlow,counter:ctr,left:P.kanpaC>time};   // 앞에서 옆으로 밀어 낸 초식이 아직 도는 중이면 update에서 반격을 먼저 쓴다(left false, CI 2026-12-23) — 얻은 것은 보법 직후에 잰다
+   
     const h0=e.hp;P.leap=null;P.fcd=P.fcd.map(()=>0);P.gcd=0;e.def=0;const R0=Math.random;Math.random=()=>.5;hitE(mkX(P.cur,1),e,1,0,0);Math.random=R0;/* 적 회피(무작위)로 피해 0이 나오던 것 (CI 2026-11-03) */o.ct=P.kanpaC===0;o.dmg=h0-e.hp;return o});
-  ok(`간파 ${r.n}번, 적의 수 끊김 ${r.wind===0}, 느려짐 ${r.slow}, 반격 일격 ${r.ct} (피해 ${r.dmg})`,r.s&&r.n===1&&r.wind===0&&r.slow<1&&r.counter&&r.ct&&r.dmg>0);
+  ok(`간파 ${r.n}번, 적의 수 끊김 ${r.wind===0}, 느려짐 ${r.slow}, 반격 얻음 ${r.counter}·남음 ${r.left}·일격 ${r.ct} (피해 ${r.dmg})`,r.s&&r.n===1&&r.wind===0&&r.slow<1&&r.counter&&r.ct&&r.dmg>0);
   await p.waitForTimeout(800);r=await p.evaluate(()=>fightK(.016));ok(`느린 시간은 실제 시간으로 풀린다 (${r})`,r===1);
   // 3. 우두머리 수: 예고 → 이름 외치기 → 돌진·회전·연환. 서 있으면 맞는다
   r=await p.evaluate(()=>{const R=Math.random;Math.random=()=>.99;   // 회피 운을 빼고 본다
