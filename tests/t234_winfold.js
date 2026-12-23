@@ -18,18 +18,22 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   const r2=await p.evaluate(()=>{for(const id of['story','char','quest','world','ally','life']){closePanels();openPanel(id);const c=document.querySelector('#wbody .card.cf');if(!c)continue;
       const h0=c.offsetHeight,bt=c.querySelector('.cfbtn');bt.click();const h1=c.offsetHeight,k=IPSEL;renderOpen();return{id,h0,h1,k,keep:IPSEL===k&&!$('ipop').hidden}}return null});
   ok(`카드 자세히 → 팝업, 카드 높이 그대로 ${JSON.stringify(r2)}`,r2&&r2.h0===r2.h1&&r2.keep);
-  // 3. 역참: 세력별 목록은 제목만, 누르면 그 목록이 팝업. 팝업 안 '가기'가 듣는다
-  const r3=await p.evaluate(()=>{closePanels();openNpc(npcsHere().find(n=>n.id==='post'));const hs=[...document.querySelectorAll('#wbody h4.lgh')];const vis=document.querySelectorAll('#wbody .list.lgx').length;
-    hs[0].click();return{n:hs.length,vis,pop:!$('ipop').hidden&&$('ipbody').querySelectorAll('[data-act^="goto"]').length,h:$('wbody').scrollHeight/$('wbody').clientHeight}});
-  ok(`역참 목록 ${r3.n}개는 제목만(${r3.vis}) → 누르면 팝업에 길 ${r3.pop}개, 높이 ${r3.h.toFixed(1)}화면`,r3.n>=2&&r3.vis===r3.n&&r3.pop>0&&r3.h<2.5);
-  const r3b=await p.evaluate(()=>{const r0=P.reg;window.__acts=[];const A=act;window.act=x=>{__acts.push(x)};$('ipbody').querySelector('[data-act^="goto"]').click();window.act=A;return __acts});
-  ok(`팝업 안 단추 → act ${r3b}`,r3b.length===1&&/^goto/.test(r3b[0]));
-  // 3'. 팝업 안에서 단추를 눌러도 팝업은 새 내용으로 남는다 (요대 '암기 빼기')
+  // 3. 역참: 세력별 목록은 칩으로 하나씩, '가기' 단추는 팝업이 아니라 창에 (동훈님 2026-12-23 "팝업은 그냥 뷰일뿐 해당 컨텐츠를 진행하는 용도가 아냐")
+  const r3=await p.evaluate(()=>{closePanels();openNpc(npcsHere().find(n=>n.id==='post'));const vis=()=>[...document.querySelectorAll('#wbody .list[data-seg]')].filter(l=>l.offsetParent).map(l=>l.dataset.seg+':'+l.querySelectorAll('[data-act^="goto"]').length);
+    const a=vis(),n=document.querySelectorAll('#wbody .segb').length;document.querySelectorAll('#wbody .segb')[1].click();return{n,a,b:vis(),pop:!$('ipop')||$('ipop').hidden}});
+  ok(`역참 칩 ${r3.n}개, 한 목록씩 ${r3.a} → ${r3.b}, 팝업 없음`,r3.n>=2&&r3.a.length===1&&r3.b.length===1&&/^1:/.test(r3.b[0])&&!/:0$/.test(r3.b[0])&&r3.pop);
+  // 3'. 할 일이 든 접는 칸(요대 '암기 빼기')은 창에 펼쳐 있고 듣는다
   const r3c=await p.evaluate(()=>{closePanels();P.mats={};P.eq.weapon=mkWeapon('암',1,0);recalc();addMat('매화침',3);addMat('회선표',3);addMat('독사침',3);openPanel('bag');
-    const row=[...document.querySelectorAll('#wbody .iprow')].find(r=>/암기 빼기/.test(r.textContent));if(!row)return null;row.click();
-    const n0=$('ipbody').querySelectorAll('[data-act^="amr:"]').length;$('ipbody').querySelector('[data-act^="amr:"]').click();
-    return{n0,n1:$('ipbody').querySelectorAll('[data-act^="amr:"]').length,vis:!$('ipop').hidden}});
-  ok(`암기 빼기 팝업에서 하나 빼도 팝업 유지 ${JSON.stringify(r3c)}`,r3c&&r3c.vis&&r3c.n1===r3c.n0-1);
+    const q=()=>[...document.querySelectorAll('#wbody [data-act^="amr:"]')].filter(b=>b.offsetParent);const n0=q().length;if(n0)q()[0].click();return{n0,n1:q().length}});
+  ok(`암기 빼기 단추가 창에 ${JSON.stringify(r3c)}`,r3c.n0>0&&r3c.n1===r3c.n0-1);
+  // 3''. 모든 창·개봉 사람: 팝업·말풍선으로 옮긴 단추 가운데 창에서 안 보이는 것이 없고, 팝업 본문엔 단추가 없다
+  const r3d=await p.evaluate(()=>{const bad=[];P.silver=9999;const chk=n=>{const see=new Set([...document.querySelectorAll('#wbody [data-act],#wact [data-act]')].filter(b=>b.offsetParent).map(b=>b.dataset.act));
+      for(const src of[Object.fromEntries(Object.entries(IP).map(([k,v])=>[k,v.h])),WPAUTO])for(const k in src){const t=document.createElement('div');t.innerHTML=src[k];
+        for(const b of t.querySelectorAll('button[data-act]'))if(!see.has(b.dataset.act))bad.push(n+' '+k+' '+b.dataset.act);
+        if(ipView(src[k]).includes('data-act'))bad.push(n+' '+k+' 팝업에 단추')}};
+    for(const id of['char','quest','ally','life','story','hist','world','menu']){closePanels();openPanel(id);chk(id)}
+    for(const n of npcsHere()){closePanels();openNpc(n);chk(n.n)}closePanels();return bad});
+  ok(`숨은 진행 단추 없음 ${JSON.stringify(r3d.slice(0,4))}`,!r3d.length);
   // 4'. 주요 창에 접는 칸(details)이 남지 않는다
   const r4b=await p.evaluate(()=>{const o={};for(const id of['char','arts','bag','quest','ally','life','story','world','help','menu']){closePanels();openPanel(id);
     const n=document.querySelectorAll('#wbody details').length;if(n)o[id]=n}closePanels();return o});
