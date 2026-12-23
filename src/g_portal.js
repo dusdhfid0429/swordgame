@@ -148,7 +148,7 @@ const PT_PEND={};   // 이름 → 여는 동안 기다리는 물들임 색들
 // 구운 그림, 아직 없으면 null (열어 두고 다음에)
 function ptSprite(n,tint=''){if(!VISTA.on||!PTP[n])return null;const s=PORTAL_CACHE['p:'+n+tint],src=PAINTSRC['pt_'+n];if(s)return s;if(!src)return null;
   if(PT_PEND[n]){PT_PEND[n].add(tint);return null}
-  const L=PT_PEND[n]=new Set([tint]),im=new Image();im.src=src;im.decode().then(()=>{for(const t of L)ptBake(im,n,t);delete PT_PEND[n]},()=>0);return null}
+  const L=PT_PEND[n]=new Set([tint]),im=new Image();im.onload=()=>{for(const t of L)ptBake(im,n,t);delete PT_PEND[n]};im.src=src;return null}   // decode()는 가려진 화면에서 끝나지 않을 수 있어 onload
 function ptBake(im,n,tint){const key='p:'+n+tint;const[sw,h0,w,ax,ay,sd]=PTP[n],k=w/sw,h=h0*k,M=8,K=2,cv=document.createElement('canvas');
   const W=w+M*2,H=h+M*2;cv.width=Math.ceil(W*K);cv.height=Math.ceil(H*K);const c=cv.getContext('2d');c.scale(K,K);c.translate(M,M);
   if(tint){c.drawImage(im,0,0,w,h);const D=c.getImageData(0,0,cv.width,cv.height),d=D.data,T=PT_ROOF[tint];   // 위쪽의 푸른 잿빛 화소만 = 기와 (기둥은 붉고 주춧돌은 아래)

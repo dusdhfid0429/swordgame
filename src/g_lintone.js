@@ -152,7 +152,7 @@ if(LIN||LMIX){
   drawRail=rl=>linCached(`r${rl.x},${rl.y}`,rl.x,rl.y+.5,()=>_rail(rl));
   drawStall=(i,j)=>linCached(`st${i},${j}`,i+.5,j+.5,()=>_stall(i,j));
   drawProp=(kd,i,j)=>LIVE[kd]?_prop(kd,i,j):linCached(`pr${kd}${i},${j}${pOk('walls')?'p':''}`,i+.5,j+.5,()=>_prop(kd,i,j),[-70,-130,70,30]);
-  drawFurn=(kd,i,j,mg)=>kd==='forge'?_furn(kd,i,j,mg):linCached(`f${kd}${i},${j},${mg?1:0}`,i+.5,j+.5,()=>_furn(kd,i,j,mg));
+  drawFurn=(kd,i,j,mg)=>kd==='forge'||kd==='stairU'||kd==='stairD'?_furn(kd,i,j,mg):linCached(`f${kd}${i},${j},${mg?1:0}`,i+.5,j+.5,()=>_furn(kd,i,j,mg));
 
   // 화면 해상도 잔결: 줄여 구운 바닥이 늘어나 뭉개지는 것을 덮는다
   let LGP=null;const linGrainPat=()=>{if(LGP)return LGP;const S2=256,c=document.createElement('canvas');c.width=c.height=S2;const g=c.getContext('2d'),im=g.createImageData(S2,S2),d=im.data,r=rng(4242);
