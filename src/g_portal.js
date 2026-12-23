@@ -157,8 +157,8 @@ function ptBake(im,n,tint){const key='p:'+n+tint;const[sw,h0,w,ax,ay,sd]=PTP[n],
   c.fillStyle='rgba(20,18,24,.3)';c.beginPath();if(sd===1)c.ellipse(w/2+4,h-w*.25,w*.53,w*.1,.46,0,7);else if(!sd)c.ellipse(w/2,h-w*.15,w*.5,w*.17,0,0,7);c.fill();
   if(!tint)c.drawImage(im,0,0,w,h);
   return PORTAL_CACHE[key]={cv,W,H,top:ay*k,ox:ax*k+M,oy:ay*k+M}}
-hook('regionLoaded',()=>{for(const k in PORTAL_CACHE)if(k.startsWith('p:'))delete PORTAL_CACHE[k];if(!VISTA.on)return;const cs=CAVE_SPOT[REG];
-  for(const g of REGION().gates){if(g.gyc!=null)ptSprite('gyc');else if(g.stair){ptSprite('stairU');ptSprite('stairD')}else if(!g.door)portalSprite(portalKind(g))}
+hook('regionLoaded',()=>{if(!VISTA.on)return;for(const k in PORTAL_CACHE)delete PORTAL_CACHE[k];const cs=CAVE_SPOT[REG];
+  for(const g of REGION().gates){if(g.gyc!=null)ptSprite('gyc');else if(g.stair){ptSprite('stairU');ptSprite('stairD')}else if(!g.door){const o=portalKind(g),n=ptName(o);ptSprite(n,n==='sect'&&PT_ROOF[o.v]?o.v:'')}}
   if(cs&&!REGION().cave)ptSprite(PTP[cs.th]?cs.th:'stone')});
 // 동굴 입구(objs 'cmouth', g_draw 칸 그리기가 부른다): 어귀 바닥이 칸 앞에 오게. 안 그렸으면 null
 function ptMouth(i,j){const s=CAVE_SPOT[REG],n=s&&PTP[s.th]?s.th:'stone';const t=ptSprite(n);if(!t)return null;const p=toScreen(i+.5,j+.5);
