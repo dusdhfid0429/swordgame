@@ -17,8 +17,8 @@ function uiBake(L,done){const need=[...new Set(L.flatMap(x=>x.layers.map(l=>l[0]
     c.width=c.height=0;if(done)done()};t.src=UIURL[k]||''}}
 const figL=(k,pad)=>['icf',ICF[k],6,5,pad];
 function uiPaint(){if(!VISTA.on||!PAINTSRC.ui)return;const B=document.body,R=document.documentElement.style;
-  UIKEEP={uia:PAINTSRC.ui,icm:PAINTSRC.icm,icf:PAINTSRC.icf,ici:PAINTSRC.ici};uiVar('--uia',PAINTSRC.ui);delete PAINTSRC.ui;if(PAINT.vista)uiVar('--uibg',PAINT.vista.src);B.classList.add('uip');
-  for(const k of['icm','icf','ici']){uiVar('--'+k,PAINTSRC[k]);delete PAINTSRC[k]}
+  UIKEEP={uia:PAINTSRC.ui,icm:PAINTSRC.icm,icf:PAINTSRC.icf,ici:PAINTSRC.ici,doll:PAINTSRC.doll};uiVar('--uia',PAINTSRC.ui);delete PAINTSRC.ui;if(PAINT.vista)uiVar('--uibg',PAINT.vista.src);B.classList.add('uip');
+  for(const k of['icm','icf','ici','doll']){uiVar('--'+k,PAINTSRC[k]);delete PAINTSRC[k]}
   /** @type {string[][]} */
   const M=[['t_atk','공격'],['t_force','강제'],['t_leap','경공'],['t_step','보법'],['t_ult','필살'],['t_med','운기'],['ts_gc','금창약'],['ts_sh','소환단'],['tb_char','인물'],['tb_arts','무공'],['tb_bag','행낭'],['tb_quest','임무'],['tb_train','수련'],['tb_ally','동료'],['tb_life','생활'],['tb_world','지도'],['tb_story','판','정세'],['tb_hist','판','강호사'],['tmenu','판','설정'],['t_spec','판','신공'],['t_ctx','판']];
   const bake=[];for(const[id,k,f]of M){const e=$(id);if(e){if(f){bake.push({el:e,layers:[figL(f,.02)]});e.classList.add('pfig')}e.style.setProperty('--up',uiPos(k));e.classList.add(k==='판'?'uib':'uii')}}

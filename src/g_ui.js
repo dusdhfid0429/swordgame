@@ -222,7 +222,7 @@ function bagRow(it,sell){const read=it.slot==='book'||it.slot==='sbook'||it.slot
 // v322 (동훈님 2026-12-18 "행낭 가로가 넓어 드래그해야 돼, 인벤토리를 slot 방식으로, 아이템은 아이콘으로, 누르면 장착·정보"): 터치 행낭은
 // 장비 4칸 + 행낭 24칸 격자 + 재료 칸. 칸에는 아이콘(등급 색 테두리)만, 누른 칸의 이름·설명·단추는 그 칸 묶음 아래 한 장으로 나온다. 말풍선 열쇠(WSEL 'bag|…') = 'i:id' | 'e:slot' | 'm:재료'
 const BAG_EQ={weapon:'무기',armor:'의복',acc:'장신구',boots:'신발'};
-function bslot(key,ico,col,lab,badge,E,X,m){return `<button type="button" class="bslot${wpOn('bag',key)?' sel':''}" ${wpA('bag',key)} style="--ac:${col}" aria-label="${esc(lab)}">${icoBox(ico,col,'fill',m)}${E?'<b class="be">E</b>':''}${X?'<b class="bx" title="지금은 못 읽는다">✕</b>':''}${badge!=null?`<b class="bn">${badge}</b>`:''}</button>`}
+function bslot(key,ico,col,lab,badge,X){return `<button type="button" class="bslot${wpOn('bag',key)?' sel':''}" ${wpA('bag',key)} style="--ac:${col}" aria-label="${esc(lab)}">${icoBox(ico,col,'fill')}${X?'<b class="bx" title="지금은 못 읽는다">✕</b>':''}${badge!=null?`<b class="bn">${badge}</b>`:''}</button>`}
 function bagDet(sell,key){const i=key.indexOf(':'),k=key.slice(0,i),v=key.slice(i+1);
   if(k==='i'){const it=P.bag.find(i=>i.id===+v);if(!it)return'';try{return `<div class="bdet">${bagRow(it,sell)}</div>`}catch(e){return `<div class="bdet it"><div><b>알 수 없는 물건</b></div><div class="ib">${B('drop:'+it.id,'버리기')}</div></div>`}}
   if(k==='e'){const it=P.eq[v];if(!it)return'';return `<div class="bdet it iti">${itemBox(it)}<div><b style="color:${itemCol(it)}">${esc(itemLabel(it))}</b> <small class="dim">${BAG_EQ[v]} · 착용 중</small><span>${itemDesc(it)}</span></div><div class="ib">${B('uneq:'+v,'벗기',{d:P.bag.length>=24})}</div></div>`}
@@ -232,14 +232,21 @@ function bagDet(sell,key){const i=key.indexOf(':'),k=key.slice(0,i),v=key.slice(
 let BAGTAB=0;const BAG_TABS=['전체','장비','소모품','기타'];
 const bagKind=it=>BAG_EQ[it.slot]||it.slot==='belt'||MELEE&&MELEE[it.cls]?1:3;
 WPD.bag=k=>bagDet(shopMode,k);
+// 2026-12-23 (동훈님 "장착 슬롯을 케릭터 형태의 음영이 있고 실제 장착 슬롯을 음영의 위치에서 선으로 연결하여 슬롯 박스가 있는 형태로"): 가운데 음영(doll.webp, 성별대로), 몸 자리 점에서 선으로 이은 장착 칸 넷.
+// 좌표는 무대 358×282 안. 칸·음영은 CSS에서 백분율이라 창 너비를 따라 함께 줄고 는다
+/** @type {Record<string,[number,number,string]>} 칸 → [칸 왼쪽, 칸 위, 몸 자리 점에서 칸까지 선] */
+const DOLL={weapon:[8,18,'M141 152 98 50H86'],boots:[8,150,'M151 260 100 182H86'],acc:[270,18,'M179 60 228 50H272'],armor:[270,150,'M193 96 254 182H272']};
+function bagDoll(){let ln='',dot='',eq='';
+  for(const s in DOLL){const it=P.eq[s],[x,y,d]=DOLL[s],[,cx,cy]=/** @type {string[]} */(d.match(/^M(\d+) (\d+)/));ln+=`<path d="${d}"/>`;dot+=`<circle cx="${cx}" cy="${cy}" r="4"/>`;
+    eq+=`<div class="beq" style="left:${(x/3.58).toFixed(2)}%;top:${(y/2.82).toFixed(2)}%">${it?bslot('e:'+s,itemIco(it),itemCol(it),itemLabel(it)):`<span class="bslot empty">${icoBox(s,'#5a4a32','fill')}</span>`}<small>${BAG_EQ[s]}</small><b${it?` style="color:${itemCol(it)}">${esc(itemLabel(it).replace(/^\[.*?\] */,''))}`:' class="no">비어 있음'}</b></div>`}
+  return `<div class="bdoll"><div class="beqs"><i class="bfig${P.sex==='f'?' f':''}" aria-hidden="true"></i><svg viewBox="0 0 358 282" aria-hidden="true"><g class="bl">${ln}</g><g class="bp">${dot}</g></svg>${eq}</div>
+    <div class="bstat"><span>공격력 <b>${atk()}</b></span><span>받는 피해 <b>-${Math.round(guard()*100)}%</b></span><span>이동 <b>${moveSpd().toFixed(2)}</b></span></div></div>`}
 function pBagSlots(sell){const t=BAGTAB,det=WSEL&&WSEL.startsWith('bag|');
-  const eq=Object.entries(BAG_EQ).map(([s,n])=>{const it=P.eq[s];return `<div class="beq">${it?bslot('e:'+s,itemIco(it),itemCol(it),itemLabel(it)):`<span class="bslot empty">${icoBox(s,'#5a4a32','fill')}</span>`}<small>${n}</small></div>`}).join('');
   const cells=[];
-  if(t<=1)for(const s in BAG_EQ){const it=P.eq[s];if(it)cells.push(bslot('e:'+s,itemIco(it),itemCol(it),itemLabel(it),null,1))}
-  for(const it of P.bag){let ic='재료',col='#8a7a5a',lab='?',kd=3,mo='';try{ic=itemIco(it);mo=itemMotif(it);col=itemCol(it);lab=itemLabel(it);kd=bagKind(it)}catch(e){}let bx=false;try{bx=/book|page|leaf|lib/.test(it.slot||'')&&!!readBlock(it)}catch(e){}if(t===0||t===kd)cells.push(bslot('i:'+it.id,ic,col,lab,null,0,bx,mo))}
-  for(const[m,n]of Object.entries(P.mats)){if(!(n>0))continue;const kd=CONSUME[m]||m==='비도'?2:3;if(t===0||t===kd)cells.push(bslot('m:'+m,matIco(m),CONSUME[m]?'#c96a5a':'#8a7a5a',m,n))}
-  const pad=Math.max(24,Math.ceil(cells.length/6)*6);while(cells.length<pad)cells.push('<span class="bslot empty"></span>');
-  return `<div class="bwrap"><div class="beqs">${eq}</div>${beltPick()}
+  for(const it of P.bag){let ic='재료',col='#8a7a5a',lab='?',kd=3;try{ic=itemIco(it);col=itemCol(it);lab=itemLabel(it);kd=bagKind(it)}catch(e){}let bx=false;try{bx=/book|page|leaf|lib/.test(it.slot||'')&&!!readBlock(it)}catch(e){}if(t===0||t===kd)cells.push(bslot('i:'+it.id,ic,col,lab,null,bx))}
+  for(const[m,n]of Object.entries(P.mats)){if(!(n>0))continue;const kd=CONSUME[m]||m==='비도'?2:3;if(t===0||t===kd)cells.push(bslot('m:'+m,matIco(m),'#4a4d57',m,n))}
+  const pad=Math.max(25,Math.ceil(cells.length/5)*5);while(cells.length<pad)cells.push('<span class="bslot empty"></span>');
+  return `<div class="bwrap">${bagDoll()}${beltPick()}
     <div class="btabs">${BAG_TABS.map((n,i)=>`<button type="button" class="btab${i===t?' on':''}" data-act="btab:${i}">${n}</button>`).join('')}</div>
     <div class="bgrid">${cells.join('')}</div></div>${det?'':'<p class="note bhint">칸을 누르면 아래에 장착·읽기 단추가 나온다.</p>'}${sell?'<p class="note">상인 앞이라 팔 수 있다.</p>':''}`}
 // v325 누른 칸 기준 말풍선 → v327 공용 위젯 말풍선(g_wpop.js)으로 옮김
