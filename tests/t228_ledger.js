@@ -14,6 +14,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
     return null});
   ok(`시험할 맵 ${pair&&pair.a} → ${pair&&pair.b}`,!!pair);
   await p.evaluate(({a,b})=>{
+    CVS.length=0;cvSpawn=()=>null;   // 우연히 지나가는 표국·상단 행렬이 습격받으면 같은 종류의 산적이 더 나와 숫자가 어긋난다 (약 1/6)
     window.fixP=()=>{if(!walkAt(P.x,P.y)){const q=pvNearWalk(P.x,P.y);P.x=q.x;P.y=q.y}};
     window.go=id=>{regionJump(id,20.5,20.5);paused=true;fixP()};
     window.run=sec=>{for(let t=0;t<sec;t+=1/30)update(1/30)};

@@ -19,270 +19,264 @@
 8,
 9,
 10,
-11
+11,
+12
 ],
 "fps": 10,
 "loop": true
 },
 "warrior_slash": {
 "frames": [
-12,
 13,
 14,
 15,
 16,
 17,
-18
+18,
+19
 ],
 "fps": 10,
 "loop": true
 },
 "warrior_punch": {
 "frames": [
-19,
 20,
 21,
 22,
-23
+23,
+24
 ],
 "fps": 10,
 "loop": true
 },
 "warrior_thrust": {
 "frames": [
-24,
 25,
 26,
 27,
 28,
 29,
-30
+30,
+31
 ],
 "fps": 10,
 "loop": true
 },
 "short_idle": {
 "frames": [
-31,
 32,
 33,
 34,
-35
+35,
+36
 ],
 "fps": 4,
 "loop": true
 },
 "short_run": {
 "frames": [
-36,
 37,
 38,
 39,
 40,
 41,
-42
+42,
+43,
+44
 ],
 "fps": 10,
 "loop": true
 },
 "short_slash": {
 "frames": [
-43,
-44,
 45,
 46,
 47,
 48,
-49
+49,
+50,
+51
 ],
 "fps": 10,
 "loop": true
 },
 "short_punch": {
 "frames": [
-50,
-51,
 52,
 53,
-54
+54,
+55,
+56
 ],
 "fps": 10,
 "loop": true
 },
 "short_thrust": {
 "frames": [
-55,
-56,
 57,
 58,
 59,
 60,
-61
+61,
+62,
+63
 ],
 "fps": 10,
 "loop": true
 },
 "monk_idle": {
 "frames": [
-62,
-63,
 64,
 65,
-66
+66,
+67,
+68
 ],
 "fps": 4,
 "loop": true
 },
 "monk_run": {
 "frames": [
-67,
-68,
 69,
 70,
 71,
 72,
-73
+73,
+74,
+75,
+76
 ],
 "fps": 10,
 "loop": true
 },
 "monk_slash": {
 "frames": [
-74,
-75,
-76,
 77,
 78,
 79,
-80
+80,
+81,
+82,
+83
 ],
 "fps": 10,
 "loop": true
 },
 "monk_punch": {
 "frames": [
-81,
-82,
-83,
 84,
-85
+85,
+86,
+87,
+88
 ],
 "fps": 10,
 "loop": true
 },
 "monk_thrust": {
 "frames": [
-86,
-87,
-88,
 89,
 90,
 91,
-92
+92,
+93,
+94,
+95
 ],
 "fps": 10,
 "loop": true
 },
 "elder_idle": {
 "frames": [
-93,
-94,
-95,
 96,
-97
+97,
+98,
+99,
+100
 ],
 "fps": 4,
 "loop": true
 },
 "elder_run": {
 "frames": [
-98,
-99,
-100,
 101,
 102,
 103,
-104
+104,
+105,
+106,
+107,
+108
 ],
 "fps": 10,
 "loop": true
 },
 "elder_slash": {
 "frames": [
-105,
-106,
-107,
-108,
 109,
 110,
-111
+111,
+112,
+113,
+114,
+115
 ],
 "fps": 10,
 "loop": true
 },
 "elder_punch": {
 "frames": [
-112,
-113,
-114,
-115,
-116
+116,
+117,
+118,
+119,
+120
 ],
 "fps": 10,
 "loop": true
 },
 "elder_thrust": {
 "frames": [
-117,
-118,
-119,
-120,
 121,
 122,
-123
+123,
+124,
+125,
+126,
+127
 ],
 "fps": 10,
 "loop": true
 },
 "woman_idle": {
 "frames": [
-124,
-125,
-126,
-127,
-128
+128,
+129,
+130,
+131,
+132
 ],
 "fps": 4,
 "loop": true
 },
 "woman_run": {
 "frames": [
-129,
-130,
-131,
-132,
 133,
 134,
-135
+135,
+136,
+137,
+138,
+139,
+140
 ],
 "fps": 10,
 "loop": true
 },
 "woman_slash": {
 "frames": [
-136,
-137,
-138,
-139,
-140,
 141,
-142
-],
-"fps": 10,
-"loop": true
-},
-"woman_punch": {
-"frames": [
+142,
 143,
 144,
 145,
@@ -292,15 +286,26 @@
 "fps": 10,
 "loop": true
 },
-"woman_thrust": {
+"woman_punch": {
 "frames": [
 148,
 149,
 150,
 151,
-152,
+152
+],
+"fps": 10,
+"loop": true
+},
+"woman_thrust": {
+"frames": [
 153,
-154
+154,
+155,
+156,
+157,
+158,
+159
 ],
 "fps": 10,
 "loop": true

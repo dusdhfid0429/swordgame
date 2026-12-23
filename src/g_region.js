@@ -17,6 +17,10 @@ const REGIONS={
     gates:[{x:20.5,y:38.6,to:'gaebong',tx:20.5,ty:3.2,label:'개봉'}]}};
 const REGION=()=>REGIONS[REG];
 const GROUND={};let GAE_PLOTS=null;
+// 다 쓴 캔버스의 픽셀을 바로 돌려준다 (2026-12-23). 쓰레기 수집은 한참 뒤에야 오므로, 맵을 옮긴 직후 지난 맵 바닥(12MB)이 새 바닥과 겹쳐 메모리 최고치를 올렸다(t145). 0이 아니라 1: 혹시 남은 참조가 그려도 오류가 나지 않게
+function freeCv(c){if(c&&c.getContext){c.width=1;c.height=1}}
+// 지난 맵 바닥. 아직 굽거나 나눠 붙이는 중이면 건드리지 않는다
+function freeGround(e){if(!e||HITCH_PEND||e.baking||e.src||BAKE_LIVE.has(e))return;if(e.chunked){for(const c of e.cache.values())if(!c.baking&&!BAKE_LIVE.has(c))freeCv(c);e.cache.clear();return}freeCv(e)}
 // 지역을 불러온다: 격자를 만들고, 바닥 그림은 한 번만 굽고, 밭은 개봉에만 있고 계속 자란다
 function loadRegion(id){
   {const c={id};runHooks('loadRegion',c);id=c.id}
@@ -25,7 +29,7 @@ function loadRegion(id){
   runHooks('regionGen',id);   // v155: 지형 개성(TP)·물 칸 목록·봉우리 (g_terrain.js). 바닥을 굽기 전에
   if(id==='gaebong'){if(GAE_PLOTS)plots=GAE_PLOTS;else GAE_PLOTS=plots;if(G.house&&G.house.built)buildHouse()}
   // 바닥 그림은 한 장에 약 13MB라 지금 지역 것만 남긴다 (휴대폰 메모리). v196: 굽기가 일꾼으로 가 다시 굽는 게 싸져서, 바로 전 지역 것도 버린다 (결전장 메모리)
-  ground=GROUND[id]||(GROUND[id]=R.bake());for(const k in GROUND)if(k!==id)delete GROUND[k];miniBase=null;
+  ground=GROUND[id]||(GROUND[id]=R.bake());for(const k in GROUND)if(k!==id){const e=GROUND[k];delete GROUND[k];if(e!==ground)freeGround(e)}freeCv(miniBase);miniBase=null;
   refreshNPCF();
   runHooks('regionLoaded',id);
   // 불러온 저장이 막힌 칸(담·가구·바위) 위나 갇힌 구석이면 가까운 열린 칸으로 (이미 끼인 저장 구출, 2026-11-13)

@@ -1,7 +1,7 @@
 function drawFighter(e,isP){
   const dc=isP?heroCls():null,pal=isP?{...PAL.hero,weapon:CLASS[dc].draw}:(PAL[e.d&&e.d.pal||e.pal]||PAL.bandit),p=toScreen(e.x,e.y),sc=(e.d&&e.d.big)||e.big||1;
   const side=(e.fx-e.fy)>=0?1:-1,back=(e.fx+e.fy)<-.35,front=(e.fx+e.fy)>.35;
-  const mv=e.moving,ph=time*(isP?moveSpd():e.sp||1)*3.1+(e.bob||0);
+  const mv=e.moving,ph=(isP?time*moveSpd():wkDist(e))*3.1+(e.bob||0);   // 2026-12-23: NPC는 옮겨 간 거리로 (g_npcpaint wkDist)
   const flash=(isP?P.hit:e.hit)>0,Fc=c=>flash?'#ffffff':c;
   const jump=isP&&P.jump>0?Math.sin((1-P.jump/.35)*Math.PI)*28:0;
   ctx.save();ctx.translate(p.x,p.y);if(isP){const ak=heroAgeK();if(ak<1)ctx.scale(ak,ak)}   // v197: 어린 주인공은 발을 축으로 작게

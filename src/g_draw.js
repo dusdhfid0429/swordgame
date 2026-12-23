@@ -34,7 +34,7 @@ function drawBoard(i,j){if(paintPropTry('board',i,j))return;
 const BP={rabbit:{L:5,rx:8,ry:5.5,hx:8,hy:-3,hr:4.2},sheep:{L:10,rx:15,ry:10,hx:15,hy:-2,hr:5},deer:{L:18,rx:15,ry:7,hx:20,hy:-16,hr:5,neck:1},horse:{L:21,rx:19,ry:8.5,hx:24,hy:-18,hr:6,neck:1},
   boar:{L:9,rx:16,ry:9,hx:17,hy:0,hr:7},wolf:{L:14,rx:16,ry:6.5,hx:18,hy:-4,hr:5.5},bear:{L:12,rx:19,ry:12,hx:19,hy:-3,hr:8},tiger:{L:14,rx:20,ry:8,hx:21,hy:-3,hr:7.5}};
 function drawBeast(e){
-  const d=e.d,b=BP[d.beast],p=toScreen(e.x,e.y),s=d.size,side=(e.fx-e.fy)>=0?1:-1,mv=e.moving,ph=time*(e.sp||2)*4.2+(e.bob||0),fl=e.hit>0;
+  const d=e.d,b=BP[d.beast],p=toScreen(e.x,e.y),s=d.size,side=(e.fx-e.fy)>=0?1:-1,mv=e.moving,ph=wkDist(e)*4.2+(e.bob||0),fl=e.hit>0;
   const c0=fl?'#fff':d.col[0],c1=fl?'#fff':d.col[1];
   if(e===P.ride)return;
   ctx.save();ctx.translate(p.x,p.y);
@@ -78,7 +78,7 @@ function drawBeast(e){
     if(e.art&&P.target===e){const t=mobKitLabel(e);ctx.font='10px "Gowun Dodum",sans-serif';ctx.fillStyle='#000';ctx.fillText(t,p.x+1,y-16);ctx.fillStyle='#d8c8a0';ctx.fillText(t,p.x,y-17)}}
 }
 // hero on horseback: horse under the hero
-function drawMount(){const h=P.ride;if(!h)return;const save=P.ride;P.ride=null;drawBeast({...h,x:P.x,y:P.y,fx:P.fx,fy:P.fy,moving:P.moving,ally:0,hp:1,maxHp:1});P.ride=save}
+function drawMount(){const h=P.ride;if(!h)return;const save=P.ride;P.ride=null;drawBeast({...h,wk:h,x:P.x,y:P.y,fx:P.fx,fy:P.fy,moving:P.moving,ally:0,hp:1,maxHp:1});P.ride=save}
 // ================= nodes, crops, drops, 기연 =================
 function drawNode(n){
   const p=toScreen(n.x,n.y),ready=n.cd<=0;ctx.save();ctx.translate(p.x,p.y);
@@ -315,7 +315,7 @@ function draw(){
 let VIG=null;
 function vignette(){const w=Math.ceil(VW_PX||W),h=Math.ceil(VH_PX||H);   // v219: 화면 픽셀 크기로 (카메라 당김 중에 W·H가 매 프레임 바뀐다)
   if(VIG&&VIG.width===w&&VIG.height===h)return VIG;
-  VIG=document.createElement('canvas');VIG.width=w;VIG.height=h;const g2=VIG.getContext('2d'),g=g2.createRadialGradient(w/2,h/2,Math.min(w,h)*.35,w/2,h/2,Math.max(w,h)*.75);
+  freeCv(VIG);VIG=document.createElement('canvas');VIG.width=w;VIG.height=h;const g2=VIG.getContext('2d'),g=g2.createRadialGradient(w/2,h/2,Math.min(w,h)*.35,w/2,h/2,Math.max(w,h)*.75);
   g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.42)');g2.fillStyle=g;g2.fillRect(0,0,w,h);return VIG}
 // minimap: baked terrain + live dots
 const MINI=$('mini'),mctx=MINI.getContext('2d');let miniBase=null;

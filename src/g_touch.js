@@ -147,7 +147,8 @@ let ctxT=0,ctxNow=null,atkTalk=false;
 // 나를 노리는 적만 센다 (inCombat은 서로 싸우는 세력 무인도 세어, 곁에서 다른 무리가 싸우면 대화를 못 하게 됐다). tgt가 비어 있으면 주인공을 노린다 (g_aggro.js)
 const foeOnMe=()=>mobs.some(m=>m.hp>0&&m.aggro&&!m.tgt&&!m.d.villager&&!peaceful(m)&&!(m.cvRole&&!m.angry)&&dist(m,P)<7);   // 같은 편 세력·성나지 않은 표국 일행은 빼고
 // 누르는 순간 대화 창이 손가락 밑에 열리므로, 뒤따르는 click이 창 안 단추(행낭 열기 등)를 누르지 않게 한 번 삼킨다 (CI t3: 행낭 창이 열림)
-function eatClick(){const f=e=>{e.stopPropagation();e.preventDefault()};document.addEventListener('click',f,true);setTimeout(()=>document.removeEventListener('click',f,true),450)}
+// 방금 누른 단추의 딸림 click 하나만 삼킨다 (2026-12-23: 450ms 동안 모두 삼켜서, 대화 창을 연 직후 빠르게 누른 첫 단추가 씹혔다)
+function eatClick(){const f=e=>{e.stopPropagation();e.preventDefault();document.removeEventListener('click',f,true)};document.addEventListener('click',f,true);setTimeout(()=>document.removeEventListener('click',f,true),450)}
 function talkOnAtk(){return !!(ctxNow&&ctxNow.npc&&!forceAtk&&!atkAuto&&!(P.target&&P.target.hp>0)&&!foeOnMe()&&!G.duel&&!document.body.classList.contains('clash-on'))}
 function atkTalkSet(on){const b=$('t_atk');if(on)txt(qc(b,'.nm'),ctxNow.npc.n||'');if(on===atkTalk)return;atkTalk=on;b.classList.toggle('talk',on);if(b.dataset.lbl==null)txt(qc(b,'span'),on?'대화':'공격');if(!on)txt(qc(b,'.nm'),'');document.body.classList.toggle('atk-talk',on);if(on)touchAtk=false}   // 상황 버튼은 프레임 수가 아니라 실제 시간 0.15초마다 고른다 (느린 기기에서 늦게 뜨던 것)
 function touchHud(){
