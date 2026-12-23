@@ -18,9 +18,9 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   ok('그림은 종류·색마다 한 장만 ('+r.keys+')',r.keys>=8&&r.keys<40);
   ok('여러 종류가 쓰인다',['castle','mount','sect','border','pavilion','pagoda'].every(k=>r.cnt[k]>0));
   // 2026-12-23 (동훈님 "맵이동을 표시하는 배치된 오브젝트들도 개선해줘( 동굴이나 관문 등)"): 모든 종류·동굴·계단에 그림이 있고, 고리 자리가 그림 안, 문파 지붕 색이 다르다. 굴 앞을 막는 것은 안 그린다
-  await p.evaluate(()=>['ptgate','ptland','ptcave'].forEach(pOpen));await p.waitForFunction(()=>['ptgate','ptland','ptcave'].every(pOk));
+  await p.waitForFunction(()=>Object.keys(PTP).map(n=>ptSprite(n)).concat(['gold','ice','red'].map(t=>ptSprite('sect',t))).every(Boolean));
   const q=await p.evaluate(()=>{const miss=new Set(),out=[];for(const R of Object.values(REGIONS))for(const g of R.gates||[]){if(g.door||g.gyc!=null)continue;const n=ptName(portalKind(g));if(!PTP[n])miss.add(n)}for(const th of Object.keys(CAVE_TH))if(!PTP[th])miss.add('cave '+th);
-    for(const n in PTP){const s=ptSprite(n),im=PAINT[PTP[n][0]],m=PTP[n];if(s.ox<0||s.ox>s.W||s.oy<s.H*.4||s.oy>s.H||m[1]+m[3]>im.naturalWidth||m[2]+m[4]>im.naturalHeight)out.push(n);const d=s.cv.getContext('2d').getImageData(0,0,s.cv.width,s.cv.height).data;let k=0,gr=0;for(let i=0;i<d.length;i+=4){if(d[i+3]>200)k++;if(d[i+3]>120&&d[i+1]>d[i]+90&&d[i+1]>d[i+2]+90)gr++}if(k<2000||gr>20)out.push(n+' '+k+'/'+gr)}
+    for(const n in PTP){const s=ptSprite(n);if(s.ox<0||s.ox>s.W||s.oy<s.H*.4||s.oy>s.H)out.push(n);const d=s.cv.getContext('2d').getImageData(0,0,s.cv.width,s.cv.height).data;let k=0,gr=0;for(let i=0;i<d.length;i+=4){if(d[i+3]>200)k++;if(d[i+3]>120&&d[i+1]>d[i]+90&&d[i+1]>d[i+2]+90)gr++}if(k<2000||gr>20)out.push(n+' '+k+'/'+gr)}
     const av=t=>{const s=ptSprite('sect',t),d=s.cv.getContext('2d').getImageData(s.cv.width*.3|0,20,60,60).data;let r=0,b=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>200){r+=d[i];b+=d[i+2]}return r/b};
     const s={i:20,j:20};return{miss:[...miss],out,roof:['','gold','ice','red'].map(av),clr:[ptMouthClear(s,'spire',21,20),ptMouthClear(s,'spire',22,21),ptMouthClear(s,'tree',26,20)]}});
   ok('출입구·동굴 종류마다 그림 '+JSON.stringify(q),!q.miss.length&&!q.out.length&&q.roof[1]>q.roof[0]*1.5&&q.roof[3]>q.roof[0]*1.5&&q.roof[2]<q.roof[0]&&q.clr[0]===''&&q.clr[1]==='rock'&&q.clr[2]==='tree');

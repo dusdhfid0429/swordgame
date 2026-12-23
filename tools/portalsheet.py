@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""출입구 그림 27칸을 잘라 세 판(ptgate·ptland·ptcave.webp)으로 묶는다. 쓰기: python3 tools/portalsheet.py 원본폴더
-원본: portal_{a,b,c}_raw.png (1024×1024, 초록 바탕 3×3칸). 끝에 g_portal.js PTP 표에 넣을 [x,y,너비,높이]를 찍는다."""
+"""출입구 그림 27칸을 잘라 한 장씩(assets/paint/pt_이름.webp) 싣는다. 한 판으로 묶으면 쓸 칸이 하나라도 판 전체가 풀려 메모리가 19MB 늘었다. 쓰기: python3 tools/portalsheet.py 원본폴더
+원본: portal_{a,b,c}_raw.png (1024×1024, 초록 바탕 3×3칸). 끝에 g_portal.js PTP 표에 넣을 [너비,높이]를 찍는다."""
 import sys
 import numpy as np
 from PIL import Image
@@ -31,14 +31,7 @@ def cut(k, i, name):
     o = Image.fromarray(np.dstack([x, a * 255]).clip(0, 255).astype('uint8'), 'RGBA')
     return o.crop(o.getchannel('A').point(lambda v: 255 * (v > 50)).getbbox())
 
-for out, L in SHEETS.items():
-    ims = []
+for L in SHEETS.values():
     for k, i, name, w in L:
-        o = cut(k, i, name); W = min(o.width, (w or 100) * 2); ims.append((name, o.resize((W, round(o.height * W / o.width)), Image.LANCZOS)))
-    x = y = row = 0; pos = []; WW = 1024
-    for name, o in ims:
-        if x + o.width > WW: x = 0; y += row + 2; row = 0
-        pos.append((name, x, y, o)); x += o.width + 2; row = max(row, o.height)
-    S = Image.new('RGBA', (WW, y + row))
-    for name, x, y, o in pos: S.paste(o, (x, y)); print(f"{name}:['{out}',{x},{y},{o.width},{o.height}]")
-    S = S.crop(S.getbbox()); S.save(f'assets/paint/{out}.webp', quality=78, alpha_quality=80, method=6)
+        o = cut(k, i, name); W = min(o.width, (w or 100) * 2); o = o.resize((W, round(o.height * W / o.width)), Image.LANCZOS)
+        o.save(f'assets/paint/pt_{name}.webp', quality=78, alpha_quality=80, method=6); print(f"{name}:[{o.width},{o.height}]")
