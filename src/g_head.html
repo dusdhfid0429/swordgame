@@ -633,16 +633,14 @@ body.uip{--ink:#0b0c10;--bronze:#6d665a;--bronze-hi:#b3a68c;--stone:#1c1e24;--st
 .ico.pi::before{content:'';position:absolute;inset:6%;background:var(--icf) var(--pf)/600% 500%;filter:drop-shadow(0 0 2px #000) drop-shadow(0 1px 1px #000)}
 .ico.pi.it::before{background:var(--ici) var(--pi)/1000% 500%}
 span.bslot.empty>.ico.pi{opacity:.3}
-.uip #tbtns .tb.pic,.uip #t_med.pic{overflow:visible;border:0;background:radial-gradient(circle,#0000 40%,#0009 100%),var(--icm) var(--pm)/600% 500%;box-shadow:inset 0 0 0 2px #15161a,0 0 0 1.5px #b3a68c,0 0 0 3px #1c1e24,0 0 0 4px #7d7466,0 2px 8px 3px #000b}
-.uip .tb.pic::before{content:'';position:absolute;inset:9%;border-radius:50%;background:var(--icf) var(--pf)/600% 500%;filter:drop-shadow(0 0 2px #000) drop-shadow(0 1px 2px #000)}
-.uip #t_ult.pic::before{background:var(--icf) var(--pf)/600% 500%,var(--icf) 80% 50%/600% 500%}
+.uip #tbtns .tb.pic,.uip #t_med.pic{overflow:visible;border:0;background:radial-gradient(circle,#0000 40%,#0009 100%),var(--pic,none) center/cover,#1c1e24;box-shadow:inset 0 0 0 2px #15161a,0 0 0 1.5px #b3a68c,0 0 0 3px #1c1e24,0 0 0 4px #7d7466,0 2px 8px 3px #000b}
 .uip .tb.pic>span,.uip .tb.pic>.nm{position:relative;z-index:1}
-.uip #tbtns #t_atk.pic.talk{background:var(--uia) 100% 33.333%/500% 400%}.uip #t_atk.pic.talk::before{display:none}
+.uip #tbtns #t_atk.pic.talk{background:var(--uia) 100% 33.333%/500% 400%}
 .uip #tbtns #t_med.pic.on{box-shadow:0 0 0 2px #7fb2ff,0 0 14px 3px #4a8cffcc}
 .uip.force-on #tbtns #t_atk.pic:not(.talk){box-shadow:0 0 0 2px #ff5a4a,0 0 12px 2px #ff3a2a}
-.uip .pfig .ti svg{display:none}.uip .tb.pfig .ti{background:var(--icf) var(--pf)/600% 500%}
-.uip .tbi.pfig i{font-size:0;position:relative}.uip .tbi.pfig i::before{content:'';position:absolute;inset:13%;background:var(--icf) var(--pf)/600% 500%}
-.uip .ts.tsp .ti{width:26px;height:26px;margin-top:-1px;background:var(--ici) var(--pi)/1000% 500%}.uip .ts.tsp.fg .ti{background:var(--icf) var(--pf)/600% 500%}.uip .ts.tsp .ti svg{display:none}
+.uip .pfig .ti svg{display:none}.uip .tb.pfig .ti{background:var(--pic,none) center/contain}
+.uip .tbi.pfig i{font-size:0;position:relative}.uip .tbi.pfig i::before{content:'';position:absolute;inset:13%;background:var(--pic,none) center/contain}
+.uip .ts.tsp .ti{width:26px;height:26px;margin-top:-1px;background:var(--pic,none) center/contain}.uip .ts.tsp .ti svg{display:none}
 .ico.sm.pi{border-radius:6px}h4>.ico.sm{vertical-align:-7px}
 .bslot{width:100%}
 /* 창 속 줄·칩·탭도 먹빛으로 (갈색 바탕이 남아 있던 곳) */

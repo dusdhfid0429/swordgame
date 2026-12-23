@@ -120,7 +120,7 @@ hook('afterDark',()=>{if(!VISTA.on||!P||REGION().in||REGION().hall||REGION().cav
 // 메모리(2026-12-22, t145): 그림은 처음 쓸 때 연다. pOk가 아직 안 연 그림을 만나면 열기 시작하고 그동안은 코드 그림을 그린다. 맵에 들어올 때 그 맵의 건물 그림을 미리 연다(paintWarm)
 /** @type {Record<string,HTMLImageElement>} */
 const PAINT={};
-const PAINTSRC=(()=>{const el=document.getElementById('paint');let o={};try{o=el?JSON.parse(el.textContent):{}}catch(e){}if(el)el.remove();return o})();   // 큰 base64 글을 문서에 남기지 않는다
+const PAINTSRC=(()=>{const o={};document.querySelectorAll('script.pt').forEach(e=>{o[/** @type {HTMLElement} */(e).dataset.k]=e.textContent;e.remove()});return o})();   // 큰 base64 글을 문서에 남기지 않는다
 function pOpen(k){let im=PAINT[k];if(!im&&PAINTSRC[k]){im=PAINT[k]=new Image();im.src=PAINTSRC[k];delete PAINTSRC[k]}return im}
 const pOk=k=>{const im=PAINT[k]||pOpen(k);return!!im&&im.complete&&im.naturalWidth>0};
 // 원경 그림: 화면을 덮게 키우고, 카메라를 따라 조금만 움직인다

@@ -12,8 +12,8 @@ const {chromium}=require(process.env.PWPATH||'playwright');const path=require('p
   await p.waitForFunction(o=>$('t_atk').dataset.pic!==o,a.t_atk);const c=await pic();
   ok(`공격·필살 = 무공 ${a.t_atk} → ${c.t_atk}`,c.t_atk==='매화·검'&&c.t_ult==='매화·검');ok(`운기 = 심법 ${a.t_med} → ${c.t_med}`,c.t_med==='마기·심법'&&a.t_med!==c.t_med);
   ok(`경공 ${a.t_leap} → ${c.t_leap}`,c.t_leap==='용·경공');ok(`보법 ${a.t_step} → ${c.t_step}`,/^얼음·보법/.test(c.t_step));
-  const s=await p.evaluate(()=>['t_atk','t_leap','t_step','t_med'].map(i=>{const e=$(i),q=getComputedStyle(e),f=getComputedStyle(e,'::before');return q.backgroundImage.includes('url(')&&f.backgroundImage.includes('url(')&&e.getBoundingClientRect().width>=38}));
-  ok('단추 그림 두 겹, 크기 38px 이상',s.every(Boolean));
+  await p.waitForTimeout(500);const s=await p.evaluate(()=>['t_atk','t_leap','t_step','t_med'].map(i=>{const e=$(i),q=getComputedStyle(e);return q.backgroundImage.includes('url(')&&e.style.getPropertyValue('--pic').length>800&&e.getBoundingClientRect().width>=38}));
+  ok('단추에 구운 그림, 크기 38px 이상',s.every(Boolean));
   const m=await p.evaluate(()=>({mat:Object.keys(MAT_PRICE).concat(Object.keys(CONSUME)).filter(k=>!icVars(matIco(k))||matIco(k)==='재료'),
     art:Object.values(ARTS).filter(x=>ICF[artFig(x)]==null||ICM[motifOf(x.n,x.el)]==null).length,
     nm:[['항룡십팔장','용·장'],['파랑도법','파도'],['혈랑참','늑대'],['청성권','소나무·권'],['칠성보','별'],['태극권','태극·권'],['검각운룡검','용']].filter(([n,w])=>{const t=Object.values(ARTS).find(x=>x.n===n);const g=motifOf(n);return w.includes('·')?g+'·'+artFig(t||{cls:'권',n})!==w:g!==w}).map(x=>x[0]+':'+motifOf(x[0]))}));

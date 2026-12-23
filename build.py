@@ -77,14 +77,15 @@ sheets_js = json.dumps(sheets, ensure_ascii=False, separators=(',', ':'))
 PD = os.path.join(ASSETS, 'paint')
 paint = {f[:-5]: 'data:image/webp;base64,' + base64.b64encode(open(os.path.join(PD, f), 'rb').read()).decode('ascii')
          for f in sorted(os.listdir(PD)) if f.endswith('.webp')} if os.path.isdir(PD) else {}
-paint_js = json.dumps(paint, separators=(',', ':'))
+# 그림마다 script 하나: 2MB 넘는 글 한 덩이로 실으면 브라우저가 풀 때 메모리를 20MB쯤 더 쥔다 (2026-12-23)
+paint_js = ''.join('<script class="pt" data-k="%s" type="text/plain">%s</script>' % kv for kv in sorted(paint.items()))
 
 head = rd('g_head.html')
 assert head.rstrip().endswith('<script>')
 head = head.rstrip()[:-len('<script>')]
 html = (head + '<script id="gamedata" type="application/json">' + packed.replace('</', '<\\/') + '</script>\n'
         + '<script id="sheets" type="application/json">' + sheets_js.replace('</', '<\\/') + '</script>\n'
-        + '<script id="paint" type="application/json">' + paint_js + '</script>\n<script>\n'
+        + paint_js + '\n<script>\n'
         + js + '\n</script>\n</body></html>\n')
 open(os.path.join(ROOT, 'dist', 'gangho.html'), 'w', encoding='utf8').write(html)
 
