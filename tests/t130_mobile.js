@@ -41,9 +41,9 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   r=await p.evaluate(()=>{closePanels();const n=npcsHere()[0];openPanel('npc',n);const w=$('win').getBoundingClientRect(),st=$('stage').getBoundingClientRect();const o={sheet:$('win').classList.contains('sheet'),top:w.top-st.top,h:st.height};closePanels();return o});
   ok(`사람과 대화는 아래 시트 (위 ${Math.round(r.top)}px)`,r.sheet&&r.top>r.h*.3);
   await p.evaluate(()=>openPanel('arts'));await p.waitForTimeout(100);
-  r=await p.evaluate(()=>({tabs:[...document.querySelectorAll('.wtab')].map(e=>e.textContent),key:[...document.querySelectorAll('.forms .key')].some(e=>e.offsetParent),sim:$('wbody').textContent.includes('혈라공')}));
-  ok(`무공 창 탭 ${r.tabs.join('/')}, 단축키 표시 숨김, 첫 탭엔 심법 없음`,r.tabs.length===2&&!r.key&&!r.sim);
-  await p.tap('.wtab:nth-child(2)');r=await p.evaluate(()=>({sim:$('wbody').textContent.includes('혈라공'),on:document.querySelector('.wtab.on').textContent,panel}));
+  r=await p.evaluate(()=>({tabs:[...document.querySelectorAll('.wtab')].map(e=>e.textContent),key:[...document.querySelectorAll('.forms .key')].some(e=>e.offsetParent),sim:[...document.querySelectorAll('#wbody .wrow,#wbody .card')].some(e=>e.textContent.includes('혈라공')),ld:document.querySelectorAll('#wbody .ldc').length}));
+  ok(`무공 창 탭 ${r.tabs.join('/')}, 단축키 표시 숨김, 첫 탭 목록엔 심법 없음, 장착 줄 ${r.ld}칸`,r.tabs.length===2&&!r.key&&!r.sim&&r.ld===4);
+  await p.tap('.wtab:nth-child(2)');r=await p.evaluate(()=>({sim:[...document.querySelectorAll('#wbody .wrow,#wbody .card')].some(e=>e.textContent.includes('혈라공')),ld:document.querySelectorAll('#wbody .ldc').length,on:document.querySelector('.wtab.on').textContent,panel}));
   ok(`둘째 탭을 누르면 심법·보법 (${r.on})`,r.sim&&r.on==='심법·보법'&&r.panel==='arts');
   // v202 공격 방식: 더보기 설정에서 '멈추면 자동 공격'으로 바꾸면 공격 단추가 숨고 필살이 그 자리로, 멈춰 서면 가까운 적을 친다
   await p.evaluate(()=>closePanels());await p.tap('#tmenu');await p.waitForTimeout(200);
