@@ -15,7 +15,8 @@ function wkOf(e){const o=e.wk||e;let w=WKD.get(o);if(!w){WKD.set(o,w={x:e.x,y:e.
   else if(dt>.2){const v=(w.d-w.d0)/dt;if(v>1.35)w.slow=false;else if(v<1.15)w.slow=true;w.t=time;w.d0=w.d}   // 어슬렁(0.5~0.95칸/초)과 추격(1.7칸/초~) 가르기
   return w}
 const wkDist=e=>wkOf(e).d;
-const NPSLOW=[0,1,2,4];   // 천천히 걸을 때는 몸을 숙여 내달리는 장(5~7)을 뺀다
+const NPSLOW=[0,1,2,4];
+const NPBK=.66;   // 등에 멘 무기 크기 (2026-12-24: 1이면 창이 키의 두 배로 머리 위에 솟았다)   // 천천히 걸을 때는 몸을 숙여 내달리는 장(5~7)을 뺀다
 function npcArch(pal){if(pal._arch!==undefined)return pal._arch;
   const hx=h=>typeof h==='string'&&h[0]==='#'?[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)):null,L=c=>c?c[0]*.3+c[1]*.59+c[2]*.11:0,hair=hx(pal.hair),skin=hx(pal.skin&&pal.skin[1]);
   let a='warrior';
@@ -38,22 +39,25 @@ function npcPaintTry(e,pal,sc,side,flash,mv){
   if(!VISTA.on||!pal||pal.weapon==='bow'||e.d&&e.d.pal==='jiangshi'||typeof sheetOk!=='function'||!sheetOk('npc'))return false;
   const s=SHEETS.npc,A=npcArch(pal),sw=e.swing||0,wind=e.wind>0||e.slam>0,mode=pal.anim||'swing',wk=pal.weapon||'none',pole=wk==='spear'||wk==='staff';
   let cn='idle',u=0;
-  if(sw>0||wind||(e.rec||0)>0){cn=mode==='punch'||mode==='kick'||wk==='fist'||wk==='none'?'punch':pole||mode==='thrust'?'thrust':'slash';
+  if(sw>0||wind||(e.rec||0)>0){cn=mode==='punch'||mode==='kick'||wk==='fist'||wk==='none'?'punch':wk==='spear'||mode==='thrust'?'thrust':'slash';   // 2026-12-24: 봉은 휘두른다(창만 찌르기)
     u=sw>0?.15+(1-sw/.24)*.75:wind?.12:.97}
   else if(mv)cn='run';
   const cl=s.clips[A+'_'+cn]||s.clips['warrior_'+cn];if(!cl)return false;const n=cl.f.length;
   let i;if(cn==='run'){const w=wkOf(e),u=Math.floor(w.d*NPSTEP/sc+(e.bob||0)*7);i=w.slow&&n===8?NPSLOW[u%4]:u%n}
   else if(cn==='idle'){const t=Math.floor(time*4+(e.bob||0)*3)%(2*n-2);i=t<n?t:2*n-2-t}
-  else i=Math.min(n-1,Math.floor(u*n));
+  // 2026-12-24 동훈님 "무기 타입별 움직임": 예비는 무기를 치켜든 장(베기 1번·찌르기 0번), 회복은 휘두른 끝 자세(끝에서 둘째 장)
+  else i=wind?(cn==='slash'?1:0):(e.rec||0)>0&&!(sw>0)?Math.max(0,n-2):Math.min(n-1,Math.floor(u*n));
   const fi=cl.f[i],f=s.frames[fi],k=NPK*186/f.s[0];
   ctx.scale(sc*side,sc);
   const back=!(cn==='slash'||cn==='thrust')&&wk!=='none'&&wk!=='fist';
-  if(back&&!flash)npcWpn(wk,pole?[-4*NPB,-26*NPB]:[NPB,-40*NPB],pole?[.35,-1]:[-.45,.9],pole);   // 등에 멘 무기는 몸 뒤
+  if(back&&!flash){ctx.scale(NPBK,NPBK);npcWpn(wk,pole?[-3*NPB/NPBK,-30*NPB/NPBK]:[3*NPB/NPBK,-36*NPB/NPBK],pole?[.6,-1]:[-.3,.9],pole);ctx.scale(1/NPBK,1/NPBK)}   // 등에 멘 무기는 몸 뒤, 손에 든 것보다 작게(NPBK)
+  // 창·봉 자루는 몸보다 먼저 그려 그림의 손이 자루를 쥔 것처럼 (몸 앞을 가로지르지 않게). 두 손 소켓이 없으면 한 손에서 겨눈 쪽으로
+  if(pole&&!back&&!flash){const h=sheetSocket('npc',fi,'hand',k),h2=sheetSocket('npc',fi,'hand2',k),a=sheetSocket('npc',fi,'aim',k);
+    if(h&&h2)npcWpn(wk,[(h[0]+h2[0])/2,(h[1]+h2[1])/2],[h[0]-h2[0],h[1]-h2[1]],true);
+    else if(h&&a){const d=[a[0]-h[0],a[1]-h[1]],L=Math.hypot(d[0],d[1])||1;npcWpn(wk,[h[0]+d[0]/L*10*NPB,h[1]+d[1]/L*10*NPB],d,true)}}
   if(pal.cape&&pal.capeLen&&typeof drawCape==='function')drawCape(flash?{...pal,cape:'#ffffff',emb:null}:pal,mv?4:0,Math.sin(time*3+(e.bob||0)),.68*NPB);
   const[x,y]=sheetXY('npc',fi,f.o[0],f.o[1],k);
   if(flash)drawSheet('npc',fi,k,true);else ctx.drawImage(npcFrameImg(pal.robe&&pal.robe[0]||'#4a5a7a',fi),x,y,f.r[2]*k,f.r[3]*k);
-  if(!back&&!flash&&wk!=='none'&&wk!=='fist'){const h=sheetSocket('npc',fi,'hand',k);
-    if(h){if(pole){const h2=sheetSocket('npc',fi,'hand2',k);if(h2)npcWpn(wk,[(h[0]+h2[0])/2,(h[1]+h2[1])/2],[h[0]-h2[0],h[1]-h2[1]],true)}
-      else{const a=sheetSocket('npc',fi,'aim',k);if(a)npcWpn(wk,h,[a[0]-h[0],a[1]-h[1]],false)}}}
+  if(!back&&!flash&&!pole&&wk!=='none'&&wk!=='fist'){const h=sheetSocket('npc',fi,'hand',k),a=h&&sheetSocket('npc',fi,'aim',k);if(a)npcWpn(wk,h,[a[0]-h[0],a[1]-h[1]],false)}
   if(pal.emb&&!flash&&typeof drawEmblem==='function'&&!(e.fx+e.fy<-.35))drawEmblem(ctx,pal.emb,-2*NPB,-30*NPB,4*NPB);
   ctx.scale(1/(sc*side),1/sc);return true}
