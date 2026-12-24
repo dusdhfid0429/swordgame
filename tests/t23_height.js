@@ -12,7 +12,7 @@ const shot=n=>__dirname+'/shots/'+n+'.png';
   await p.evaluate(()=>{mobs=[];P.qi=P.maxQi;P.maxHp=9999;P.hp=9999});
   // 전각 지붕 앞에 서서 지붕 쪽으로 경공
   const r1=await p.evaluate(()=>{const bd=builds.find(q=>q.kind==='temple');const x=bd.x+.5,y=bd.y+bd.h+.6;P.x=x;P.y=y;P.fx=0;P.fy=-1;leap();return{bd:[bd.x,bd.y,bd.w,bd.h]}});
-  await p.waitForTimeout(900);
+  await p.waitForFunction(()=>!P.leap,null,{timeout:8000}).catch(()=>{});   // 느린 기계에서는 0.9초 안에 뛰어오르기가 끝나지 않는다 (높이 64에서 아직 공중)
   const s1=await p.evaluate(()=>({k:P.perch&&P.perch.k,z:P.z,x:P.x,y:P.y}));
   ok(`경공으로 전각 지붕 위에 오른다 (높이 ${s1.z})`,s1.k==='roof'&&s1.z>40);
   await p.screenshot({path:shot('height_roof')});
