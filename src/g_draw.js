@@ -38,6 +38,7 @@ function drawBeast(e){
   const c0=fl?'#fff':d.col[0],c1=fl?'#fff':d.col[1];
   if(e===P.ride)return;
   ctx.save();ctx.translate(p.x,p.y);
+  const pt=beastPaint(e,side);if(pt){ctx.restore();beastTop(e,p,pt);return}   // 그림 짐승 (g_beast.js)
   ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(0,0,b.rx*s*1.1,5*s,0,0,7);ctx.fill();
   // v172: 칠 준비 고리는 나를 노리는 치명 공격에만 (g_danger.js drawTop). 몹끼리 싸울 때·쓰러진 몹에는 없다 (사용자 2026-10-24)
   ctx.scale(side*s,s);
@@ -71,8 +72,11 @@ function drawBeast(e){
   if(d.tusk){ctx.strokeStyle='#f0ead8';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(hx+b.hr*.9,hy+2);ctx.quadraticCurveTo(hx+b.hr*1.5,hy,hx+b.hr*1.3,hy-3);ctx.stroke()}
   leg(-b.rx*.35,Math.PI*.5,c0);leg(b.rx*.75,Math.PI*1.5,c0);
   ctx.restore();
-  if(e.stun>0){for(let n=0;n<3;n++){const a=time*6+n*2.1;ctx.fillStyle='#ffe27a';ctx.beginPath();ctx.arc(p.x+Math.cos(a)*10,p.y-(b.L+b.ry)*s*2-6+Math.sin(a)*3,2,0,7);ctx.fill()}}
-  const y=p.y-(b.L+b.ry*2+(b.neck?16:6))*s-6;if(e.dead)return;
+  beastTop(e,p,(b.L+b.ry*2+(b.neck?16:6))*s)}
+// 짐승 머리 위: 어지러움 별, 생명 막대, 이름. h = 키(화면 px)
+function beastTop(e,p,h){const d=e.d;
+  if(e.stun>0){for(let n=0;n<3;n++){const a=time*6+n*2.1;ctx.fillStyle='#ffe27a';ctx.beginPath();ctx.arc(p.x+Math.cos(a)*10,p.y-h-6+Math.sin(a)*3,2,0,7);ctx.fill()}}
+  const y=p.y-h-6;if(e.dead)return;
   const nc=drawPlate(e,p.x,y,26);   // v210: 관계별 생명 막대 (g_plate.js). 아군과 겨누거나 친 적만
   if(P.target===e||e.ally){ctx.font='12px "Gowun Dodum",sans-serif';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText(e.name,p.x+1,y-4);ctx.fillStyle=nc||(e.ally?'#a6d47f':d.hostile?'#f0a080':'#f0e4c8');ctx.fillText(e.name,p.x,y-5)
     if(e.art&&P.target===e){const t=mobKitLabel(e);ctx.font='10px "Gowun Dodum",sans-serif';ctx.fillStyle='#000';ctx.fillText(t,p.x+1,y-16);ctx.fillStyle='#d8c8a0';ctx.fillText(t,p.x,y-17)}}
@@ -256,7 +260,7 @@ function draw(){
     const pd=P.perch?perchD():lt&&P.leap.t/P.leap.dur>.45?(lt.k==='roof'?lt.b.x+lt.b.w+lt.b.y+lt.b.h-1+.6:lt.i+lt.j+1.1):P.leap&&P.leap.z0>0&&P.leap.t/P.leap.dur<.5?P.x+P.y+3:P.x+P.y;
     if(P.perch&&joy.on){const a=leapAim();if(a){const s=toScreen(a.x,a.y),az=a.q.z,k=(time*2)%1;list.push({L:LY.TOP,d:99999,f:()=>{ctx.strokeStyle=`rgba(190,220,255,${.9-k*.6})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(s.x,s.y-az,8+k*8,4+k*4,0,0,7);ctx.stroke()}})}}
     if(z>2){const g=toScreen(P.x,P.y);list.push({x:P.x,y:P.y,d:P.x+P.y-.05,f:()=>{ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(g.x,g.y,10,5,0,0,7);ctx.fill()}})}
-    list.push({x:P.x,y:P.y,d:pd,f:()=>{ctx.save();ctx.translate(0,-z);drawMedit(0);drawTrainFx(0);if(P.ride){drawMount();ctx.save();ctx.translate(0,-16);drawFighter(P,true);ctx.restore()}else drawFighter(P,true);drawMedit(1);drawTrainFx(1);ctx.restore()}})}
+    list.push({x:P.x,y:P.y,d:pd,f:()=>{ctx.save();ctx.translate(0,-z);drawMedit(0);drawTrainFx(0);if(P.ride){if(!rideDraw()){drawMount();ctx.save();ctx.translate(0,-16);drawFighter(P,true);ctx.restore()}}else drawFighter(P,true);drawMedit(1);drawTrainFx(1);ctx.restore()}})}
   for(const f of fx)if(!f.glow){const gnd=!f.z&&(f.t==='ring'||f.t==='warn');list.push({x:f.x,y:f.y,L:gnd?LY.BACK:LY.FX,d:f.x+f.y+(gnd?-5:.1),f:()=>atZ(f,()=>drawFx2(f))})}
   // 소팅 레이어(v122, 참고 게임의 Map→Map_Fx→Entity_Back→Entity→Fx→Overhead→Top 구조): 레이어 먼저, 같은 레이어 안에서는 x+y(깊이) 순
   runHooks('drawList',list);   // drawList: 그릴 목록에 더 얹기 (g_academy.js 과제 표시)

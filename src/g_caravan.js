@@ -285,7 +285,8 @@ hook('tick',dt=>{if(!P||!playing||G.duel||P.hp<=0)return;
   if(Math.random()<S.chance*(h&&h.k===cvProv()&&(G.cal||0)<h.until?S.hot:1))cvSpawn(Math.random()<.55?'pyo':'sang')});
 
 // ---- 수레 그리기: 말 뒤에 짐수레와 깃발, 위에 이름과 생명 ----
-function drawWagon(cv,wx,wy){const c=cv.cart,p=toScreen(wx,wy),side=(c.fx-c.fy)>=0?1:-1,col=cv.T.col,hit=c.hit>0;ctx.save();ctx.translate(p.x,p.y);ctx.scale(side,1);
+const wagonK=()=>beastOk('horse')?1.45:1;   // 그림 말(g_beast.js)이 예전보다 커서 수레도 맞춰 키운다
+function drawWagon(cv,wx,wy){const c=cv.cart,p=toScreen(wx,wy),side=(c.fx-c.fy)>=0?1:-1,col=cv.T.col,hit=c.hit>0;ctx.save();ctx.translate(p.x,p.y);{const z=wagonK();ctx.scale(side*z,z)}
   ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(0,2,26,8,0,0,7);ctx.fill();
   ctx.strokeStyle='#2a1a10';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(14,-12);ctx.lineTo(34,-16);ctx.moveTo(14,-6);ctx.lineTo(34,-10);ctx.stroke();   // 끌채
   const box=[[-22,-26],[16,-30],[18,-10],[-20,-6]];poly(box,hit?'#fff':'#7a5232');poly([[-22,-26],[16,-30],[16,-34],[-22,-30]],hit?'#fff':'#93653e');
@@ -295,10 +296,10 @@ function drawWagon(cv,wx,wy){const c=cv.cart,p=toScreen(wx,wy),side=(c.fx-c.fy)>
   ctx.strokeStyle='#3a2a18';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-20,-28);ctx.lineTo(-20,-74);ctx.stroke();   // 깃대
   const wv=Math.sin(time*4+wx)*2;poly([[-20,-74],[-2,-71+wv],[-2,-57+wv],[-20,-60]],col);
   ctx.scale(side,1);ctx.font='bold 11px "Gowun Dodum",sans-serif';ctx.textAlign='center';ctx.fillStyle='#f0e4c8';ctx.fillText(cv.T.flag,-11*side,-62);ctx.restore()}
-function drawCvTag(cv){const c=cv.cart,p=toScreen(c.x,c.y),w=40,y=p.y-78;ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(p.x-w/2-1,y-1,w+2,5);ctx.fillStyle=cv.robbed?'#c0261b':'#c9a24a';ctx.fillRect(p.x-w/2,y,w*Math.max(0,c.hp/c.maxHp),3);
+function drawCvTag(cv){const c=cv.cart,p=toScreen(c.x,c.y),w=40,y=p.y-(beastOk('horse')?94:78);ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillRect(p.x-w/2-1,y-1,w+2,5);ctx.fillStyle=cv.robbed?'#c0261b':'#c9a24a';ctx.fillRect(p.x-w/2,y,w*Math.max(0,c.hp/c.maxHp),3);
   ctx.font='12px "Gowun Dodum",sans-serif';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText(`${cv.name} 행렬`,p.x+1,y-4);ctx.fillStyle=cv.robbed?'#f0a080':cv.raiding?'#ffd36a':'#9cc8f0';ctx.fillText(`${cv.name} 행렬`,p.x,y-5)}
 hook('drawList',list=>{if(!playing)return;for(const cv of CVS){const c=cv.cart;if(!c||c.hp<=0)continue;const s=toScreen(c.x,c.y);if(s.x<-120||s.y<-160||s.x>W+120||s.y>H+120)continue;
-  const l=Math.hypot(c.fx,c.fy)||1,wx=c.x-c.fx/l*.95,wy=c.y-c.fy/l*.95;list.push({L:LY.ENT,d:wx+wy,f:()=>drawWagon(cv,wx,wy)});list.push({L:LY.TOP,d:99000,f:()=>drawCvTag(cv)})}});
+  const l=Math.hypot(c.fx,c.fy)||1,bk=beastOk('horse')?1.5:.95,wx=c.x-c.fx/l*bk,wy=c.y-c.fy/l*bk;list.push({L:LY.ENT,d:wx+wy,f:()=>drawWagon(cv,wx,wy)});list.push({L:LY.TOP,d:99000,f:()=>drawCvTag(cv)})}});
 // 표국 앞의 깃발 (성읍 역참 옆)
 hook('drawList',list=>{if(!playing)return;const n=npcsHere().find(q=>q.pyo);if(!n)return;const x=n.x+1.2,y=n.y-.4;list.push({L:LY.ENT,d:x+y,f:()=>{const p=toScreen(x,y);ctx.save();ctx.translate(p.x,p.y);
   ctx.strokeStyle='#3a2a18';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-70);ctx.stroke();const wv=Math.sin(time*3)*2;poly([[0,-70],[22,-67+wv],[22,-49+wv],[0,-52]],CARV.types.pyo.col);
