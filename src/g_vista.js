@@ -190,7 +190,7 @@ hook('drawList',list=>{if(!P||!vistaOpen()||ground.chunked)return;const o=toScre
 // 벚나무 그림을 나무 칸 그림 틀(아래 12px가 뿌리 자리)에 맞춘 캔버스로
 let PCHERRY=null;
 function paintCherry(){if(PCHERRY||!pOk('cherry'))return PCHERRY;const im=PAINT.cherry,w=168,h=Math.round(im.naturalHeight*w/im.naturalWidth),c=document.createElement('canvas');c.width=w;c.height=h+14;const g=c.getContext('2d');
-  g.fillStyle='rgba(30,20,30,.28)';g.beginPath();g.ellipse(w*.58,h+2,w*.36,10,0,0,7);g.fill();g.drawImage(im,0,0,w,h);return PCHERRY=[c]}
+  g.fillStyle='rgba(30,20,30,.24)';g.beginPath();g.ellipse(w*.52,h,w*.36,10,0,0,7);g.fill();footShade(g,w*.5,h-2,w*.13);g.drawImage(im,0,0,w,h);return PCHERRY=[c]}
 // 건물 그림: 종류·형태 → 그림 이름. 여러 층(fl)·폐허·특수 형태는 코드 그림 그대로
 function paintBuildName(b){
   const f=b.form||'',long=Math.max(b.w,b.h)/Math.min(b.w,b.h)>2;
@@ -285,9 +285,18 @@ function pScaled(nm,wd){const cw=Math.max(8,Math.round(wd)),key=nm+cw;let c=PSC[
 function paintBuildTry(b,alpha){if(b._rb&&VISTA.on&&b.form!=='ruin'){if(pOk('rub1')&&pOk('rub2')){paintRubble(b,alpha);return true}return false}
   const nm=VISTA.on&&paintBuildName(b);if(nm&&pOk(nm)){if(PBASE[nm])paintBase(nm,b,alpha);else paintBuild(nm,b,alpha);return true}return false}
 // 나무·바위·대숲·석탑: 그림이 오면 SPRITES 배열을 제자리에서 바꾼다 (칸 그림 틀: 아래 pad px가 뿌리 자리, 그림자 타원)
-function paintSpr(nm,w,pad,flip){const im=PAINT[nm],h=Math.round(im.naturalHeight*w/im.naturalWidth),c=document.createElement('canvas');c.width=w;c.height=h+pad;const g=c.getContext('2d');
-  g.fillStyle='rgba(20,18,24,.28)';g.beginPath();g.ellipse(w/2,h-2,w*.34,Math.min(12,w*.12),0,0,7);g.fill();
-  if(flip){g.translate(w,0);g.scale(-1,1)}g.drawImage(im,0,0,w,h);return c}
+// 밑동을 땅에 붙인다 (동훈님 2026-12-24 "오브젝트들이 공중에 왜 떠 있어?"): 맞닿는 자리의 짙은 그늘 + 넓게 퍼지는 옅은 그림자. cx = 밑동 가운데, r = 밑동 반너비, y = 땅에 닿는 줄
+function footShade(g,cx,y,r){for(const[k,a]of[[1.55,.16],[1.25,.2],[1,.34]]){g.fillStyle=`rgba(18,16,20,${a})`;g.beginPath();g.ellipse(cx+(k-1)*r*.5,y+(k-1)*3,r*k,Math.max(3,r*k*.36),0,0,7);g.fill()}}
+// 그림 아래쪽을 둥근 밑변으로 잘라 땅에 묻힌 것처럼: 뾰족하게 모인 밑동이 넓은 밑면이 된다
+function footClip(g,cx,y,r,w){g.beginPath();g.moveTo(-w,-9999);g.lineTo(-w,y);g.lineTo(cx-r,y);g.ellipse(cx,y,r,r*.3,0,Math.PI,0,true);g.lineTo(w*3,y);g.lineTo(w*3,-9999);g.closePath();g.clip()}
+// 밑동 둘레에 흩어진 돌부스러기 (바위 그림을 작게)
+function footStones(g,cx,y,r,n,sd,tint){const im=PAINT.rock;if(!im||!im.naturalWidth)return;const q=rng(sd);for(let i=0;i<n;i++){const a=(i+.5)/n*Math.PI+(q()-.5)*.3,w=r*(.2+q()*.22),h=w*.72,x=cx+Math.cos(a)*r*1.02,yy=y+Math.sin(a)*r*.3;
+  g.fillStyle='rgba(18,16,20,.35)';g.beginPath();g.ellipse(x+1,yy,w*.6,w*.24,0,0,7);g.fill();g.save();if(tint)g.filter=tint;g.drawImage(im,x-w/2,yy-h*.85,w,h);g.restore()}}
+const PFOOT={rock:[.5,.42,.13],stupa:[.5,.42,0],tree:[.5,.15,0],pine:[.52,.14,0],bamboo:[.5,.2,0]};   // [밑동 가운데, 반너비, 땅에 묻히는 몫]
+function paintSpr(nm,w,pad,flip){const im=PAINT[nm],h=Math.round(im.naturalHeight*w/im.naturalWidth),[fx0,fr,bury]=PFOOT[nm]||[.5,.34,0],sd=nm==='rock'?12:nm==='stupa'?10:0,c=document.createElement('canvas');c.width=w+sd*2;c.height=h+pad;const g=c.getContext('2d'),cx=sd+w*(flip?1-fx0:fx0),r=w*fr,y=h-2-(bury?r*.3:0);
+  if(!bury){g.fillStyle='rgba(20,18,24,.24)';g.beginPath();g.ellipse(sd+w/2,h-2,w*.34,Math.min(12,w*.12),0,0,7);g.fill()}
+  footShade(g,cx,y,r);const dy=bury?h*bury*.6:0;g.save();if(bury)footClip(g,cx,y,r,c.width);if(flip){g.translate(c.width,0);g.scale(-1,1)}g.drawImage(im,sd,dy,w,h);g.restore();
+  if(bury)footStones(g,cx,y,r,3,w*7+flip,'');return c}
 /** @type {any[]} */
 const PSPR=[['tree',()=>TREES,118,12],['tree',()=>MAPLES,112,12],['pine',()=>PINES,112,12],['rock',()=>ROCKS,54,10],['bamboo',()=>BAMBOO,96,12],['stupa',()=>STUPAS,46,12]];
 function paintSprites(){if(!VISTA.on)return;for(const[nm,arr,w,pad]of PSPR){if(!pOk(nm))continue;const A=arr(),v=[paintSpr(nm,w,pad,0),paintSpr(nm,Math.round(w*.92),pad,1),paintSpr(nm,Math.round(w*1.06),pad,0)];for(let i=0;i<A.length;i++)A[i]=v[i%3]}}
@@ -304,12 +313,14 @@ function paintLampTry(l){if(!(VISTA.on&&pOk('lamp')&&!REGION().in&&!REGION().hal
   ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(p.x,p.y,12,5,0,0,7);ctx.fill();ctx.drawImage(im,p.x-w/2,p.y-h+3,w,h);return true}
 // 봉우리 바위(spire): 그림 한 장을 지형 팔레트(SPIRE 밝은 면 색)로 물들이고 높이를 팔레트 h 범위에서 셋 (2026-12-22 동훈님 "이 바위는 왜 예전 그대로지?")
 const PSPIRE={};
-function paintSpireTry(k){if(!VISTA.on||!pOk('spire'))return null;if(PSPIRE[k])return PSPIRE[k];const p=SPIRE[k]||SPIRE.g,im=PAINT.spire,hi=p.hi,base=[222,218,210];
-  return PSPIRE[k]=[0,1,2].map(s=>{const h=Math.round(p.h[0]+(p.h[1]-p.h[0])*[.2,.6,1][s]),w=Math.round(h*im.naturalWidth/im.naturalHeight),c=document.createElement('canvas');c.width=Math.max(w,60);c.height=h+14;const g=c.getContext('2d'),x=(c.width-w)/2;
-    g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(c.width/2,h,Math.min(42,w*.45),11,0,0,7);g.fill();
+function paintSpireTry(k){if(!VISTA.on||!pOk('spire')||!pOk('rock'))return null;if(PSPIRE[k])return PSPIRE[k];const p=SPIRE[k]||SPIRE.g,im=PAINT.spire,hi=p.hi,base=[222,218,210];
+  return PSPIRE[k]=[0,1,2].map(s=>{const h=Math.round(p.h[0]+(p.h[1]-p.h[0])*[.2,.6,1][s]),w=Math.round(h*im.naturalWidth/im.naturalHeight),c=document.createElement('canvas');c.width=w+64;c.height=h+14;const g=c.getContext('2d');
     const t=document.createElement('canvas');t.width=w;t.height=h;const tg=t.getContext('2d');if(s===1){tg.translate(w,0);tg.scale(-1,1)}tg.drawImage(im,0,0,w,h);tg.setTransform(1,0,0,1,0,0);
-    tg.globalCompositeOperation='multiply';tg.fillStyle=`rgb(${hi.map((v,i)=>Math.min(255,v/base[i]*255)|0).join(',')})`;tg.fillRect(0,0,w,h);tg.globalCompositeOperation='destination-in';if(s===1){tg.translate(w,0);tg.scale(-1,1)}tg.drawImage(im,0,0,w,h);
-    g.drawImage(t,x,0);return c})}
+    tg.globalCompositeOperation='multiply';tg.fillStyle=`rgb(${hi.map((v,i)=>Math.min(255,v/base[i]*255)|0).join(',')})`;tg.fillRect(0,0,w,h);
+    const sh=tg.createLinearGradient(0,h*.6,0,h*.88);sh.addColorStop(0,'rgb(255,255,255)');sh.addColorStop(1,'rgb(150,146,150)');tg.fillStyle=sh;tg.fillRect(0,0,w,h);   // 밑으로 갈수록 그늘
+    tg.globalCompositeOperation='destination-in';if(s===1){tg.translate(w,0);tg.scale(-1,1)}tg.drawImage(im,0,0,w,h);
+    // 뾰족하게 모인 밑동(아래 13%)은 땅에 묻고 넓은 밑면으로 자른다. 그만큼 그림을 내려 키는 거의 그대로
+    const cx=32+w*(s===1?.54:.46),r=w*.37,y=h-r*.3,dy=h*.13;footShade(g,cx,y,r*1.08);g.save();footClip(g,cx,y,r,c.width);g.drawImage(t,32,dy);g.restore();footStones(g,cx,y,r,5,k.charCodeAt(0)*9+s*31,`brightness(.85)`);return c})}
 // 화면에 떠도는 계절 입자(g_draw embers: 봄 꽃잎·가을 잎): 고화질에서는 그 계절 나무가 화면에 있을 때만, 나무 수만큼. 비·눈 날엔 없음 (동훈님 2026-12-22)
 function vistaEmber(sea,i){if(!VISTA.on)return true;if(G.weather==='비'||G.weather==='눈')return false;
   const n=sea==='봄'?(VISTA.chLast||0)*2:sea==='가을'?(VISTA.lfLast||0):99;return i<n}
