@@ -15,6 +15,24 @@ SP = {'wolf': ('wolf_tiger', [0, 1, 2, 3, 4, 5, 6, 5], 42), 'tiger': ('wolf_tige
 C = 256
 
 
+def taper(a, n=22):
+    """칸 왼쪽 끝에 닿아 반듯하게 잘린 꼬리·발끝을 뾰족하게 모은다"""
+    on = np.where((a > .4).any(0))[0]
+    if not len(on) or on[0] > 4:
+        return a
+    a = a.copy()
+    x0 = on[0]
+    ys = np.where(a[:, x0:x0 + 3].max(1) > .4)[0]
+    lo, hi = ys.min() - 12, ys.max() + 12   # 잘린 자리 언저리만
+    for c in range(n):
+        y = np.arange(a.shape[0])
+        col = np.where((a[:, x0 + c] > .4) & (y >= lo) & (y <= hi))[0]
+        if len(col):
+            mid, half = col.mean() + (1 - c / n) * 2, (np.ptp(col) + 1) / 2 * (c / n) ** .6
+            a[:, x0 + c] = np.where((y >= lo) & (y <= hi), a[:, x0 + c] * np.clip(half - np.abs(y - mid) + .5, 0, 1), a[:, x0 + c])
+    return a
+
+
 def cell(im, i):
     d = 4
     x = np.asarray(im.crop((i % 4 * C + d, i // 4 * C + d, i % 4 * C + C - d, i // 4 * C + C - d))).astype(float)
@@ -24,6 +42,8 @@ def cell(im, i):
     big = 1 + int(np.argmax(N.sum(a > .4, lab, range(1, n + 1))))   # 가장 큰 덩이 = 짐승 (칸 줄과 아래 글자는 버린다)
     a = np.where(N.binary_dilation(lab == big, iterations=2), a, 0)
     x[..., 1] = np.minimum(x[..., 1], m + 4)   # 가장자리 초록물
+    a = taper(a)
+    a = taper(a[:, ::-1])[:, ::-1]
     return np.dstack([x, a * 255]).clip(0, 255).astype('uint8')
 
 
