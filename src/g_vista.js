@@ -180,7 +180,7 @@ function vistaExt(o){if(!P||!vistaOpen()||ground.chunked)return;const V=vExtView
     ctx.save();ctx.translate(o.x,o.y);ctx.transform(m[4],m[5],m[6],m[7],m[8],m[9]);ctx.translate(-o.x,-o.y);ctx.drawImage(im,gx,o.y,gw,gh);if(!ground.elev)seasonGround(ground,gx,o.y,gw,gh);ctx.restore()}}
 hook('drawList',list=>{if(!P||!vistaOpen()||ground.chunked)return;const o=toScreen0(0,0),V=vExtView(o);if(!V.on)return;const pp=toScreen(P.x,P.y);
   for(let j=Math.max(-NH,Math.floor(V.j0)-1);j<Math.min(2*NH,V.j1+6);j++)for(let i=Math.max(-N,Math.floor(V.i0)-1);i<Math.min(2*N,V.i1+6);i++){
-    if(i<N&&j<NH||i<0&&j<NH||j<0&&i<N)continue;const si=i<0?-1-i:i>=N?2*N-1-i:i,sj=j<0?-1-j:j>=NH?2*NH-1-j:j,ob=objs[sj][si];if(!ob||!NATURAL.has(ob))continue;
+    if(i<N&&j<NH||i<0&&j<NH||j<0&&i<N)continue;const si=i<0?-1-i:i>=N?2*N-1-i:i,sj=j<0?-1-j:j>=NH?2*NH-1-j:j,ob=objs[sj][si];if(!ob||!NATURAL.has(ob)||gateLow(i,j))continue;
     const x0=o.x+(i-j)*TW/2,y0=o.y+(i+j+1)*TH/2;if(x0<-90||x0>W+90||y0<-20||y0>H+190)continue;
     const{spr,L,snow,sa}=seaSpr(ob,si,sj),tall=ob!=='rock',fade=tall&&Math.abs(x0-pp.x)<58&&y0-pp.y<spr.height-10&&y0>pp.y,a=fade?.4:1,x=x0-spr.width/2,y=y0-spr.height+(tall?12:10);
     list.push({d:i+j+1,f:()=>{for(const[s,al]of L){ctx.globalAlpha=a*al;ctx.drawImage(s,x,y)}if(snow){ctx.globalAlpha=a*Math.min(1,sa);ctx.drawImage(snow,x,y)}ctx.globalAlpha=1}})}

@@ -45,24 +45,44 @@ function faceAllowed(b){const nm=paintBuildName(b);if(!nm||nm==='gate')return['S
   const vis=(fl?(d==='L'?'R':'L'):d)==='L'?'S':'E';return back?[vis,vis==='S'?'N':'W']:[vis]}
 // 그 면의 문 칸(문 앞 바깥 칸)과 나오는 칸
 function faceDoor(b,f){const v=FACE_N[f],mx=b.x+Math.floor(b.w/2)+.5,my=b.y+Math.floor(b.h/2)+.5;
-  const x=v[0]?(v[0]>0?b.x+b.w+.5:b.x-.5):mx,y=v[1]?(v[1]>0?b.y+b.h+.5:b.y-.5):my;return{x,y,ex:x+v[0],ey:y+v[1]}}
+  const x=v[0]?(v[0]>0?b.x+b.w+.5:b.x-.5):mx,y=v[1]?(v[1]>0?b.y+b.h+.5:b.y-.5):my;return faceExit({x,y,ex:x+v[0],ey:y+v[1]},v)}
+// 나오는 칸이 막혔으면(못·돌) 그 옆 칸, 그다음 문 옆 칸
+function faceExit(d,v){for(const[a,e]of[[d.ex,d.ey],[d.ex+v[1],d.ey+v[0]],[d.ex-v[1],d.ey-v[0]],[d.x+v[1],d.y+v[0]],[d.x-v[1],d.y-v[0]]])if(faceWalk(Math.floor(a),Math.floor(e))){d.ex=a;d.ey=e;break}return d}
 const faceInB=(x,y)=>builds.some(o=>x>=o.x&&x<o.x+o.w&&y>=o.y&&y<o.y+o.h);
 const faceWalk=(x,y)=>walk(x,y)&&!faceInB(x,y);
+// 바닥 자리(x,y)를 화면 아래쪽(앞)의 다른 건물이 덮는가. 한 칸씩 (1,1)로 내려가면 화면에서 바로 아래 TH px
+const buildTall=b=>b.fl>1?towerDims(b).RH+20:130;
+function gateBehind(x,y,own){return builds.some(o=>{if(o===own)return false;for(let k=1;k*TH<buildTall(o);k++)for(const e of[-.6,0,.6]){const a=x+k+e,c=y+k-e;if(a>=o.x&&a<o.x+o.w&&c>=o.y&&c<o.y+o.h)return true}return false})}
+// ---- 출입구가 가려지지 않게 (2026-12-24) ----
+// 1) 그리는 차례: 전각 문의 고리·이름은 제 건물(과 그 문을 덮는 앞 건물) 다음에, 전각 안·동굴의 문은 앞쪽 담·바위 다음에 그린다. g_draw.js가 정렬 직전에 부른다
+function gateLift(list){const R=REGION(),B=list.filter(o=>o.b);for(const o of list){const g=o.gate;if(!g||!g.door)continue;
+  if(R.cave||R.tn){o.d+=9;continue}o.d+=R.hall||R.in?2:6;
+  for(const q of B){const b=q.b;if(q.d<=o.d)continue;const own=g.hb?g.hb.x===b.x&&g.hb.y===b.y:g.x>b.x-1&&g.x<b.x+b.w+1&&g.y>b.y-1&&g.y<b.y+b.h+1;if(own||gateUnder(g,b))o.d=q.d+.005}}}
+function gateUnder(g,b){for(let k=1;k*TH<buildTall(b);k++)if(g.x+k>=b.x-.6&&g.x+k<b.x+b.w+.6&&g.y+k>=b.y-.6&&g.y+k<b.y+b.h+.6)return true;return false}
+// 2) 출입구 그림 앞의 키 큰 나무·봉우리: 맵 안쪽 칸은 낮은 바위로 그리고(막힌 칸 그대로), 맵 바깥 거울 땅의 것은 그리지 않는다
+let GLOW_K='',GLOW=new Set();
+const glowKey=(i,j)=>(j+NH)*3*N+i+N;
+function gateLow(i,j){const G=REGION().gates||[],k=REG+':'+G.length+':'+(G[0]?G[0].x:0);
+  if(k!==GLOW_K){GLOW_K=k;GLOW=new Set();for(const g of G){if(g.gyc!=null)continue;const w=g.door?1.8:3,x=Math.floor(g.x),y=Math.floor(g.y);
+    for(let b=-6;b<=9;b++)for(let a=-6;a<=9;a++){const s=x+a+.5-g.x+y+b+.5-g.y,t=x+a-y-b-(g.x-g.y);if(s>.2&&s<8&&Math.abs(t)<w)GLOW.add(glowKey(x+a,y+b))}}}
+  return GLOW.has(glowKey(i,j))}
 function faceSet(){if(!builds||!builds.length||REGION().hall)return;const est=!!REGION().est;
+  const doorB=b=>(REGION().gates||[]).some(g=>g.hb&&g.hb.x===b.x&&g.hb.y===b.y);
   let cx=0,cy=0;for(const o of builds){cx+=o.x+o.w/2;cy+=o.y+o.h/2}cx/=builds.length;cy/=builds.length;
   for(const b of builds){if(est){b._face='S';continue}const bx=b.x+b.w/2,by=b.y+b.h/2,dl=Math.hypot(cx-bx,cy-by)||1;let best=null;
-    for(const f of faceAllowed(b)){const v=FACE_N[f],d=faceDoor(b,f);let open=0,n=0;
+    const dr=doorB(b);   // 드나드는 전각은 문이 화면에 보이는 남·동만 (동훈님 2026-12-24 "포털도 위치 조정해 지금 건물에 덮혀서 안보여")
+    for(const f of faceAllowed(b)){if(dr&&f!=='S'&&f!=='E')continue;const v=FACE_N[f],d=faceDoor(b,f);let open=0,n=0;
       if(!faceWalk(Math.floor(d.x),Math.floor(d.y))||!faceWalk(Math.floor(d.ex),Math.floor(d.ey)))continue;
       for(let k=1;k<=3;k++){if(v[1])for(let x=b.x;x<b.x+b.w;x++){n++;if(faceWalk(x,v[1]>0?b.y+b.h-1+k:b.y-k))open++}
         else for(let y=b.y;y<b.y+b.h;y++){n++;if(faceWalk(v[0]>0?b.x+b.w-1+k:b.x-k,y))open++}}
-      const sc=open/n+(f==='S'||f==='E'?.6:0)+(builds.length>1?2*((cx-bx)*v[0]+(cy-by)*v[1])/dl:0)+(f==='S'?.01:0);
+      const sc=open/n+(f==='S'||f==='E'?.6:0)+(builds.length>1?2*((cx-bx)*v[0]+(cy-by)*v[1])/dl:0)+(f==='S'?.01:0)-(dr&&gateBehind(d.x,d.y,b)?4:0);
       if(!best||sc>best.sc)best={f,sc}}
     b._face=best?best.f:'S'}}
 // 전각 문을 정한 면으로 옮긴다. 처음 자리(_ox·_oy)를 기억해 다시 불러도 같은 답
 function faceGates(){const R=REGION();if(R.est||R.hall)return;
   for(const g of R.gates||[]){if(!g.hb||g.stair||g.home)continue;if(g._ox==null){g._ox=g.x;g._oy=g.y}
     const b=builds.find(o=>o.x===g.hb.x&&o.y===g.hb.y&&o.w===g.hb.w&&o.h===g.hb.h);const f=b&&b._face||'S';
-    const d=f==='S'||!b?{x:g._ox,y:g._oy,ex:g._ox,ey:g._oy+1}:faceDoor(b,f);g.x=d.x;g.y=d.y;g._ex=d.ex;g._ey=d.ey;g._face=f;
+    const d=f==='S'||!b?faceExit({x:g._ox,y:g._oy,ex:g._ox,ey:g._oy+1},FACE_N.S):faceDoor(b,f);g.x=d.x;g.y=d.y;g._ex=d.ex;g._ey=d.ey;g._face=f;
     const H=(R.halls||[]).find(h=>h.id===g.to);if(H){H.x=d.x;H.y=d.y}
     const I=REGIONS[g.to];if(I&&I.gates){const o=I.gates.find(q=>q.to===REG&&q.door);if(o){o.tx=d.ex;o.ty=d.ey}}}}
 let FACE_FROM=null;

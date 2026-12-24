@@ -224,6 +224,7 @@ function draw(){
   const vr=Math.ceil(W/TW+H/TH)+4,j0=Math.max(0,Math.floor(P.y)-vr),j1=Math.min(NH,Math.floor(P.y)+vr),i0=Math.max(0,Math.floor(P.x)-vr),i1=Math.min(N,Math.floor(P.x)+vr);
   const mouthAt=ptMouthOn();   // 그림 동굴 입구 자리 (g_portal.js)
   for(let j=j0;j<j1;j++)for(let i=i0;i<i1;i++){let ob=objs[j][i];if(!ob||ob==='lamp'||ob==='B'||ob==='cliff')continue;if(mouthAt&&NATURAL.has(ob)&&!(ob=ptMouthClear(mouthAt,ob,i,j)))continue;
+    if(ob!=='rock'&&NATURAL.has(ob)&&!REGION().cave&&gateLow(i,j)&&!(P.perch&&P.perch.i===i&&P.perch.j===j))ob='rock';   // 출입구를 가리는 나무·봉우리는 낮은 바위로 (g_facing.js)
     const p=toScreen(i+.5,j+.5);if(p.x<-90||p.x>W+90||p.y<-20||p.y>H+190)continue;
     if(ob==='stall'){list.push({d:i+j+1,f:()=>drawStall(i,j)});continue}
     if(ob==='tent'){list.push({d:i+j+1,f:()=>drawTent({x:i,y:j})});continue}
@@ -246,7 +247,7 @@ function draw(){
   for(const t of tombs())if((t.reg||'gaebong')===REG&&vis(t.x,t.y))list.push({d:t.x+t.y-.3,f:()=>drawTomb(t)});
   for(const d of drops)list.push({x:d.x,y:d.y,d:d.x+d.y-.1,f:()=>drawDrop(d)});
   if(G.giyeon)list.push({d:G.giyeon.x+G.giyeon.y,f:()=>drawGiyeon(G.giyeon)});
-  for(const g of REGION().gates)if(vis(g.x,g.y))list.push({d:g.x+g.y-.4,f:()=>drawGate(g)});
+  for(const g of REGION().gates)if(vis(g.x,g.y))list.push({gate:g,d:g.x+g.y-.4,f:()=>drawGate(g)});
   for(const m of lmHints())list.push({L:LY.OVER,d:9999,f:()=>drawLmName(m)});
   if(REGION().edges)for(const h of pvEdgeHints())list.push({d:h.x+h.y-.4,f:()=>drawEdgeHint(h)});
   for(const n of NPCF)if(vis(n.x,n.y))list.push({x:n.x,y:n.y,d:n.x+n.y,f:()=>drawFighter(n,false)});
@@ -268,6 +269,7 @@ function draw(){
   // 2026-12-23 (동훈님 "케릭터가 바위 앞에 있지만 레이어가 뒤로 나와서 덮히고 있어"): 나무·바위·봉우리(ht가 있는 맵 물건)는 끌어올리지 않는다. 전각 옆 봉우리가 전각보다 뒤로 밀려 그 앞에 선 사람을 덮었다
   {const BL=list.filter(o=>o.b);if(BL.length)for(const o of list){if(o.x==null||o.b||o.ht!=null||(o.L??LY.ENT)!==LY.ENT||Math.abs(o.d-o.x-o.y)>.1||(o.x===P.x&&o.y===P.y))continue;
     for(const q of BL){const b=q.b;if(o.d>=q.d||!(o.y>=b.y+b.h||o.x>=b.x+b.w)||o.x<b.x-.5||o.y<b.y-.5)continue;o.d=q.d+.01}}}
+  gateLift(list);   // 출입구가 건물·담에 덮이지 않게 (g_facing.js)
   list.sort((a,b)=>((a.L??LY.ENT)-(b.L??LY.ENT))||(a.d-b.d)).forEach(o=>o.f());
   terrSky();   // v155: 구름·모래바람·아지랑이
   // weather (v121: 전각 안에서는 비·눈·흐림·폭염 연출을 그리지 않는다, 사용자 버그 보고 2026-10-16)

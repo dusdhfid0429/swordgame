@@ -7,6 +7,7 @@ import json, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = os.path.join(ROOT, 'data', 'sectmap.json')
 
+# topX = 후산으로 올라가는 길 칸. 층 높은 장문전 뒤(왼쪽 위)에 두면 출입구가 건물에 가려진다 → 오른쪽 전각들 옆 빈 하늘 쪽 (2026-12-24)
 def ring(yd, gaps=()):  # 마당을 두르는 담: 위는 yard[1]-1, 아래는 yard[3] (문루 줄)
     return {"r": [yd[0]-1, yd[1]-1, yd[2]+1, yd[3]], "k": "jwall", "gaps": [list(g) for g in gaps]}
 def wall(x0, y0, x1, y1, gaps=()):  # 안담 한 줄
@@ -25,7 +26,7 @@ def grid(kind, xs, ys):
 # ---------------- 남궁세가: 창궁(蒼穹) 대칭 사합원, 검 걸이 늘어선 안마당, 후산 검총 ----------------
 def namgung():
     hq_y = [7, 4, 33, 25]
-    hq = {"yard": hq_y, "topX": 15, "builds": [
+    hq = {"yard": hq_y, "topX": 26, "builds": [
         B("main", 17, 5, 6, 4, fl=3, door=1, kind="temple"),
         G("elders", 9, 10, 3, 6, fl=1, door=1), G("law", 28, 10, 3, 6, door=1),
         B("bell", 11, 20, 2, 2, fl=2), B("drum", 27, 20, 2, 2, fl=2), gate(hq_y)],
@@ -49,7 +50,7 @@ def namgung():
 # ---------------- 모용세가: 고소 연자오(燕子塢) 물가 장원, 못 위 수각·다리, 섬 위 장경각 ----------------
 def moyong():
     hq_y = [7, 4, 33, 25]
-    hq = {"yard": hq_y, "topX": 15, "builds": [
+    hq = {"yard": hq_y, "topX": 32, "builds": [
         B("main", 17, 5, 6, 4, fl=3, door=1, kind="temple"),
         G("elders", 8, 5, 5, 3, fl=1, door=1), G("law", 27, 5, 5, 3, door=1),
         B("pav", 11, 15, 2, 2, kind="pavilion"), B("pav", 27, 15, 2, 2, kind="pavilion"), gate(hq_y)],
@@ -77,7 +78,7 @@ def moyong():
 # ---------------- 하북팽가: 오호단문도의 가문, 마당 전체가 큰 연무장 · 건물은 가장자리 한 줄 ----------------
 def paeng():
     hq_y = [6, 4, 34, 26]
-    hq = {"yard": hq_y, "topX": 15, "builds": [
+    hq = {"yard": hq_y, "topX": 33, "builds": [
         B("main", 17, 4, 6, 4, fl=3, door=1, kind="temple"),
         G("elders", 7, 4, 5, 3, fl=1, door=1), G("law", 28, 4, 5, 3, door=1),
         G("bell", 6, 12, 2, 6), G("drum", 33, 12, 2, 6), gate(hq_y)],
@@ -107,7 +108,7 @@ def jegal():
             if x in (20, 21): continue
             if (y == 12 and x in (13, 27)) or (y == 16 and x in (10, 30)) or (y == 20 and x in (15, 25)): continue
             if x % 2 == 0 or y == 16: maze.append([x, y, "stone"])
-    hq = {"yard": hq_y, "topX": 15, "builds": [
+    hq = {"yard": hq_y, "topX": 31, "builds": [
         B("main", 17, 5, 6, 4, fl=3, door=1, kind="temple"),
         G("elders", 9, 5, 4, 3, fl=1, door=1), G("law", 27, 5, 4, 3, door=1),
         B("bell", 9, 22, 2, 2, fl=2), B("drum", 30, 22, 2, 2, fl=2), gate(hq_y)],
@@ -131,7 +132,7 @@ def jegal():
 # ---------------- 사천당가: 독과 암기의 가문, 높은 담 안 독초 밭 · 검푸른 독 연못 ----------------
 def dang():
     hq_y = [7, 4, 33, 25]
-    hq = {"yard": hq_y, "topX": 15, "builds": [
+    hq = {"yard": hq_y, "topX": 26, "builds": [
         B("main", 17, 5, 6, 4, fl=3, door=1, kind="temple"),
         G("elders", 8, 9, 3, 6, fl=1, door=1), G("law", 29, 9, 3, 6, door=1),
         B("bell", 12, 21, 2, 2, fl=2), B("drum", 27, 21, 2, 2, fl=2), gate(hq_y)],
@@ -156,7 +157,7 @@ def dang():
 # ---------------- 사마세가: 성채 같은 사파 세가, 겹담과 네 귀 누각 ----------------
 def sama():
     hq_y = [7, 4, 33, 25]
-    hq = {"yard": hq_y, "topX": 15, "builds": [
+    hq = {"yard": hq_y, "topX": 23, "builds": [
         B("main", 17, 6, 6, 4, fl=3, door=1, kind="temple"),
         G("elders", 9, 11, 4, 3, fl=1, door=1), G("law", 27, 11, 4, 3, door=1),
         B("bell", 8, 4, 2, 2, fl=2), B("drum", 31, 4, 2, 2, fl=2), B("bell", 8, 22, 2, 2, fl=2), B("drum", 31, 22, 2, 2, fl=2), gate(hq_y)],
