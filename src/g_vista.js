@@ -213,7 +213,7 @@ const PBASE={tower2:[0.053,0.95,0.47,0.993], tower3:[0.041,0.952,0.5,0.993], inn
   dome:[0.003,0.997,0.5,0.994], ruin:[0.049,0.962,0.42,0.995], palace:[0.002,1.001,0.33,0.992], longhall:[-0.001,0.999,0.33,1],
   rub1:[0,1,.51,.995], rub2:[0,1,.51,.995]};
 // 밑변을 바닥 마름모 왼쪽·오른쪽 꼭짓점에 맞춘다. 긴 변 방향이 그림과 다르면 좌우를 뒤집는다
-function paintBase(nm,b,alpha){const m=PBASE[nm],L=scr(b.x,b.y+b.h),R=scr(b.x+b.w,b.y),B=scr(b.x+b.w,b.y+b.h),im=PAINT[nm],w=(R[0]-L[0])*1.04/(m[1]-m[0]),h=im.naturalHeight*w/im.naturalWidth,fl=b.w!==b.h&&(b.w>b.h)!==(m[2]>.5),mid=(m[0]+m[1])/2;
+function paintBase(nm0,b,alpha){const m=PBASE[nm0],L=scr(b.x,b.y+b.h),R=scr(b.x+b.w,b.y),B=scr(b.x+b.w,b.y+b.h),fp=facePic(nm0,b,b.w!==b.h&&(b.w>b.h)!==(m[2]>.5)),nm=fp.nm,fl=fp.fl,im=PAINT[nm],w=(R[0]-L[0])*1.04/(m[1]-m[0]),h=im.naturalHeight*w/im.naturalWidth,mid=(m[0]+m[1])/2;   // 정문 방향·뒷모습 (g_facing.js)
   const t=ctx.getTransform(),c=paintPic(nm,w*t.a,b),cx=(L[0]+R[0])/2,dx=t.a*(cx-w*(fl?1-mid:mid))+t.e,dy=t.d*(B[1]+3-h*m[3])+t.f;
   ctx.save();ctx.setTransform(1,0,0,1,0,0);brkTilt(b,t.d*B[1]+t.f);ctx.globalAlpha=alpha;if(fl){ctx.translate(Math.round(dx+c.width),0);ctx.scale(-1,1);ctx.drawImage(c,0,Math.round(dy))}else ctx.drawImage(c,Math.round(dx),Math.round(dy));ctx.restore();
   if(b.kind==='inn'&&!(b._dk>=2)&&!REGION().dead)drawInnFlag(b,alpha)}
@@ -256,10 +256,10 @@ function paintFlagTry(L,wv){if(!wallsOk())return false;let c=PFLAG[L.accent];
     g.globalCompositeOperation='destination-in';g.drawImage(PAINT.walls,374,363,122,138,0,0,122,138)}
   ctx.save();ctx.transform(1,wv*.03,wv*.035,1,-3,-76);ctx.drawImage(c,0,0,38,43);ctx.restore();return true}
 // 바닥 마름모(왼쪽·오른쪽 꼭짓점, 아래 꼭짓점)에 맞춰 너비를 정하고 아래를 맞춘다. 문루는 긴 변이 x축이면 좌우를 뒤집는다
-function paintBuild(nm,b,alpha){const im=PAINT[nm],L=scr(b.x,b.y+b.h),R=scr(b.x+b.w,b.y),B=scr(b.x+b.w,b.y+b.h),w=(R[0]-L[0])*(nm==='gate'?1.05:1.12),h=im.naturalHeight*w/im.naturalWidth,cx=(L[0]+R[0])/2;
+function paintBuild(nm0,b,alpha){const fp=nm0==='gate'?{nm:nm0,fl:b.w>b.h}:facePic(nm0,b,false),nm=fp.nm,im=PAINT[nm],L=scr(b.x,b.y+b.h),R=scr(b.x+b.w,b.y),B=scr(b.x+b.w,b.y+b.h),w=(R[0]-L[0])*(nm==='gate'?1.05:1.12),h=im.naturalHeight*w/im.naturalWidth,cx=(L[0]+R[0])/2;
   // 지금 변환(배율·흔들림)으로 화면 자리를 구한 뒤, 기기 화소 크기로 줄여 둔 그림을 배율 없이 찍는다
   const m=ctx.getTransform(),c=paintPic(nm,w*m.a,b),dx=m.a*(cx-w/2)+m.e,dy=m.d*(B[1]-h+h*.04)+m.f;
-  ctx.save();ctx.setTransform(1,0,0,1,0,0);brkTilt(b,m.d*B[1]+m.f);ctx.globalAlpha=alpha;if(nm==='gate'&&b.w>b.h){ctx.translate(Math.round(dx+c.width),0);ctx.scale(-1,1);ctx.drawImage(c,0,Math.round(dy))}else ctx.drawImage(c,Math.round(dx),Math.round(dy));ctx.restore()}
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);brkTilt(b,m.d*B[1]+m.f);ctx.globalAlpha=alpha;if(fp.fl){ctx.translate(Math.round(dx+c.width),0);ctx.scale(-1,1);ctx.drawImage(c,0,Math.round(dy))}else ctx.drawImage(c,Math.round(dx),Math.round(dy));ctx.restore()}
 // 무너져 가는 전각 (2026-12-22 동훈님 "무너저 가는 건물과 마교 담도"): 온전한 그림을 단계(b._dk 1~4, g_decay.js)만큼 그을리고 지붕에 타서 꺼진 구멍(hole.webp)을 얹는다. 폐허(REGION().dead)는 4단계 그림을 빛바래게. 기울기는 brkTilt
 const paintHurt=b=>REGION().dead?5:Math.min(4,b._dk||0);
 function pScorch(nm,wd,st,sd){const key=nm+Math.max(8,Math.round(wd))+'x'+st+sd;let c=PSC[key];if(c){delete PSC[key];PSC[key]=c;return c}

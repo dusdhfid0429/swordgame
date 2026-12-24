@@ -73,7 +73,7 @@ function hallAdd(reg,bi,b,name,ids=[],o={}){
   const c={w,h,mg:o.mg||R.stage&&R.stage.mg,seed:reg.length*31+bi,npcs:inside,out:reg,tx:dx,ty:dy+1,outName:R.name,kit:o.kit||hallKit(name,ids),ochre:!!(R.hq&&GD.SECT_STYLE[R.hq]&&GD.SECT_STYLE[R.hq].roof==='ochre')};
   hallRegion(id,`${name}`,c);
   R.halls=R.halls||[];R.halls.push({id,bi,n:name,x:dx,y:dy});
-  R.gates.push({x:dx,y:dy,to:id,tx:mid+.5,ty:h-2.5,label:name,door:1});
+  R.gates.push({x:dx,y:dy,to:id,tx:mid+.5,ty:h-2.5,label:name,door:1,hb:{x:b.x,y:b.y,w:b.w,h:b.h}});   // hb: 문을 정문 방향으로 옮길 때 건물을 찾는다 (g_facing.js)
   return id}
 // ---- 문파마다 전각 이름 붙이기 ----
 for(const s of Object.values(SECTS)){if(s.id==='cheonma')continue;

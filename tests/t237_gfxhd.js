@@ -34,7 +34,8 @@ const path=require('path');
   const x=await p.evaluate(async()=>{const o=[];for(const id of['gaebong','hq_shaolin']){regionJump(id,20,20);const t0=Date.now();while((ground.baking||ground.src)&&Date.now()-t0<9000)await new Promise(r=>setTimeout(r,100));
       const cnt=()=>{const d=ctx.drawImage;let n=0;ctx.drawImage=function(...a){n++;return d.apply(this,a)};try{vistaExt(toScreen0(0,0))}finally{delete ctx.drawImage}return n};
       const at=(x,y)=>{P.x=x;P.y=y;P.path=null;const t=iso(x,y);cam.x=t.x;cam.y=t.y};at(3,3);const mid=cnt();at(N-1,NH-1);const n=cnt(),ls=[];runHooks('drawList',ls);
-      const im=ground.flat||ground,g=im.getContext('2d'),q=g.getImageData(im.width*(N/2+.3)/(N+NH)|0,im.height*(N/2+NH-.3)/(N+NH)|0,1,1).data;o.push([id,mid,n,ls.filter(e=>e.d>=N&&e.d<1e5).length,q[0]+q[1]+q[2]])}return o});
+      const im=ground.flat||ground,g=im.getContext('2d'),q=g.getImageData(im.width*(N/2+.3)/(N+NH)|0,im.height*(N/2+NH-.3)/(N+NH)|0,1,1).data;o.push([id,mid,n,ls.filter(e=>e.d>=N&&e.d<1e5).length,q[0]+q[1]+q[2]])}
+    const g=REGIONS.hq_shaolin.gates[0];enterRegion('hq_shaolin',g.x,g.y+3);return o});
   ok('맵 앞쪽으로 땅과 나무가 이어진다 '+JSON.stringify(x),x.every(e=>e[1]===0&&e[2]>=3&&e[3]>5&&e[4]>60));
   // NPC 그림 (g_npcpaint.js): 생김새 고르기, 그림으로 그린 NPC 수
   const n=await p.evaluate(async()=>{let c=0;const f=npcPaintTry;npcPaintTry=function(...a){const r=f.apply(this,a);if(r)c++;return r};for(let t=0;t<50&&!c;t++)await new Promise(r=>setTimeout(r,100));npcPaintTry=f;   /* CI가 느려 시트가 늦게 열릴 수 있어 그려질 때까지 5초 기다림 */

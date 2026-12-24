@@ -24,7 +24,9 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   const m=await p.evaluate(()=>{const L=sflMarks();return{n:L.length,l:L[0]&&L[0].l}});
   ok(`화살표 ${m.n}개 '${m.l}'`,m.n===1&&/^정세 · /.test(m.l));
   // 4. 현장에 들어서면 지키는 적 둘. 꺾으면 갈림길이 열리고 정세 창이 뜬다
-  const r=await p.evaluate(async()=>{const e=evOf('ev1'),f=sflOf(e);enterRegion(f.p,20,20);P.reg=REG;P.x=20;P.y=20;runHooks('regionLoaded',REG);await new Promise(r=>setTimeout(r,1800));
+  const r=await p.evaluate(async()=>{const e=evOf('ev1'),f=sflOf(e);enterRegion(f.p,20,20);P.reg=REG;P.x=20;P.y=20;runHooks('regionLoaded',REG);
+    // 지키는 적은 덤벼 오므로 나타난 바로 그때 거리를 잰다 (오래 기다리면 이미 다가와 있다)
+    for(let i=0;i<36&&!mobs.some(x=>x.sfp==='ev1');i++)await new Promise(r=>setTimeout(r,50));
     const pm=mobs.filter(x=>x.sfp==='ev1');const o={reg:REG,n:pm.length,kind:pm[0]&&pm[0].kind,far:pm.every(x=>dist(x,P)>=6)};for(const x of pm){x.hp=1;damage(x,5,0,0,P)}
     await new Promise(r=>setTimeout(r,1200));o.st=f.st;o.panel=panel;o.btn=!!document.querySelector('[data-act="spick:ev1:0"]');return o});
   await shot('choose');
