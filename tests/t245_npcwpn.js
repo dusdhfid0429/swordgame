@@ -1,0 +1,20 @@
+// NPC·몹 무기 동작 (2026-12-24 동훈님 "npc와 플레이어 몹들의 무기 타입별 움직임"): 예비는 치켜든 장, 회복은 휘두른 끝 자세, 봉은 휘두르기, 창·봉 자루는 몸 뒤, 등 무기는 작게
+const {chromium}=require(process.env.PWPATH||'playwright');const path=require('path');
+(async()=>{const b=await chromium.launch();const errs=[];const ok=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
+  const p=await b.newPage({viewport:{width:500,height:600}});p.on('pageerror',e=>errs.push('PE '+e.message));await p.goto('file://'+path.resolve(__dirname,'../dist/gangho.html')+'?noacad');
+  await p.waitForFunction(()=>typeof loadRegion==='function');await p.click('[data-s="new"]');await p.click('[data-s="start"]');await p.waitForFunction(()=>playing&&sheetOk('npc'));
+  const r=await p.evaluate(()=>{const s=SHEETS.npc,out={};let last=-1,order=[];const nf=npcFrameImg,nw=npcWpn;
+    npcFrameImg=function(c,fi){last=fi;order.push('body');return nf(c,fi)};npcWpn=function(k,h,d,pole){order.push('wpn');const t=ctx.getTransform();order.push(Math.hypot(t.a,t.b));return nw(k,h,d,pole)};
+    const pick=a=>Object.keys(PAL).find(k=>PAL[k]&&PAL[k].robe&&npcArch(PAL[k])===a);
+    const draw=(w,an,st)=>{PAL.__t={...PAL[pick('warrior')],weapon:w,anim:an,cape:null,emb:null};const e={x:3,y:3,fx:1,fy:0,d:{pal:'__t'},hp:1,maxHp:1,swing:0,wind:0,rec:0,bob:0,...st};
+      order=[];ctx.save();drawFighter(e,false);ctx.restore();const A=npcArch(PAL.__t);const clip=Object.keys(s.clips).find(k=>k.startsWith(A+'_')&&s.clips[k].f.includes(last));return{clip:clip&&clip.split('_')[1],i:clip?s.clips[clip].f.indexOf(last):-1,n:clip?s.clips[clip].f.length:0,order:order.slice()}};
+    out.wind=draw('sword','swing',{wind:.2});out.rec=draw('sword','swing',{rec:.15});out.staff=draw('staff','swing',{swing:.12});out.spear=draw('spear','thrust',{swing:.12});
+    out.backSpear=draw('spear','thrust',{});out.handSword=draw('sword','swing',{swing:.12});
+    npcFrameImg=nf;npcWpn=nw;delete PAL.__t;return out});
+  ok('예비는 베기 1번 장(치켜듦) '+JSON.stringify(r.wind.clip+r.wind.i),r.wind.clip==='slash'&&r.wind.i===1);
+  ok('회복은 끝에서 둘째 장 '+r.rec.i+'/'+r.rec.n,r.rec.clip==='slash'&&r.rec.i===r.rec.n-2);
+  ok('봉은 휘두르기, 창은 찌르기 '+r.staff.clip+' '+r.spear.clip,r.staff.clip==='slash'&&r.spear.clip==='thrust');
+  ok('창·봉 자루는 몸보다 먼저 그린다 '+r.staff.order.filter(x=>typeof x==='string')+' / '+r.spear.order.filter(x=>typeof x==='string'),r.staff.order[0]==='wpn'&&r.spear.order[0]==='wpn');
+  const bk=r.backSpear.order[r.backSpear.order.indexOf('wpn')+1],hd=r.handSword.order[r.handSword.order.indexOf('wpn')+1];
+  ok(`등에 멘 무기는 손에 든 것보다 작다 ${(+bk).toFixed(2)} < ${(+hd).toFixed(2)}`,bk<hd*.8);
+  ok('오류 없음 '+errs.join(' | ').slice(0,300),!errs.length);console.log(errs.length?'ERRORS':'no console errors');await b.close()})();
