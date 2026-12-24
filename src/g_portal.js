@@ -173,13 +173,15 @@ function ptStair(kind,i,j){if((kind!=='stairU'&&kind!=='stairD'))return false;co
 const PORTAL_K=1;   // 화면에 찍는 배율 (주인공 키와 맞춤)
 function drawPortal(g){const p=toScreen(g.x,g.y),o=g._pk||(g._pk=portalKind(g)),s=portalSprite(o),k=PORTAL_K;
   // 주인공이 그림 뒤(북쪽)에 서 있으면 비쳐 보이게
-  let a=1;if(P){const q=toScreen(P.x,P.y);if(P.x+P.y<g.x+g.y&&q.x>p.x-s.ox*k+10&&q.x<p.x+(s.W-s.ox)*k-10&&q.y<p.y&&q.y>p.y-s.top*k-10)a=.42}
-  ctx.save();ctx.globalAlpha=a;ctx.drawImage(s.cv,p.x-s.ox*k,p.y-s.oy*k,s.W*k,s.H*k);ctx.restore();
+  // 왼쪽·오른쪽 가장자리 출입구는 좌우를 뒤집어 문이 맵 안쪽을 보게 (g_facing.js portalFlip, 동훈님 2026-12-24)
+  const fl=portalFlip(g),x0=fl?p.x-(s.W-s.ox)*k:p.x-s.ox*k;
+  let a=1;if(P){const q=toScreen(P.x,P.y);if(P.x+P.y<g.x+g.y&&q.x>x0+10&&q.x<x0+s.W*k-10&&q.y<p.y&&q.y>p.y-s.top*k-10)a=.42}
+  ctx.save();ctx.globalAlpha=a;if(fl){ctx.translate(p.x,0);ctx.scale(-1,1);ctx.drawImage(s.cv,-s.ox*k,p.y-s.oy*k,s.W*k,s.H*k)}else ctx.drawImage(s.cv,p.x-s.ox*k,p.y-s.oy*k,s.W*k,s.H*k);ctx.restore();
   // 이름은 작게, 꼭대기 위에 (주인공이 가리면 머리 위로)
   const ty=portalTagY(g),tx=portalTagX(g);ctx.font='11px "Gowun Dodum",sans-serif';ctx.textAlign='center';const tw=ctx.measureText(g.label).width;
   ctx.fillStyle='rgba(10,8,6,.55)';ctx.fillRect(tx-tw/2-4,ty-11,tw+8,15);ctx.fillStyle='#ffe2a0';ctx.fillText(g.label,tx,ty)}
 // 이름표 가운데 x (화면). 그림은 고리(발 딛는 자리)가 한쪽에 치우친 것이 있어 이름은 그림 한가운데에 맞춘다 (동훈님 2026-12-24 "맵이동 오브젝트와 이름의 위치가 안맞으")
-function portalTagDx(g){return g.door||g.gyc!=null?0:portalSprite(g._pk||(g._pk=portalKind(g))).lx*PORTAL_K}
+function portalTagDx(g){return g.door||g.gyc!=null?0:portalSprite(g._pk||(g._pk=portalKind(g))).lx*PORTAL_K*(portalFlip(g)?-1:1)}
 function portalTagX(g){return toScreen(g.x,g.y).x+portalTagDx(g)}
 // 출입구 이름표 글자 바닥 y (화면). 사용자 2026-11-04: 이름표가 곁에 선 주인공을 덮지 않게, 겹치면 주인공 머리 위로 올린다.
 // 무관 길잡이 화살표(acadMarks)도 이 자리 바로 위에 찍어 이름이 두 번 겹쳐 보이지 않게 한다
