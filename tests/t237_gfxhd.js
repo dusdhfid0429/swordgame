@@ -7,7 +7,7 @@ const path=require('path');
     await p.goto('file://'+path.resolve(__dirname,'../dist/gangho.html')+'?touch&noacad'+q);await p.waitForFunction(()=>typeof loadRegion==='function');await p.evaluate(()=>localStorage.clear());
     await p.click('[data-s="new"]');await p.click('[data-s="side:정"]');await p.click('[data-s="start"]');await p.waitForFunction(()=>playing);return p};
   const p=await boot('');
-  const r=await p.evaluate(async()=>{const names=['vista','stone','grass','hall','house','pavilion','gate','hut','cherry','pine','tree','rock','bamboo','stupa','lamp'];
+  const r=await p.evaluate(async()=>{const names=['stone','grass','hall','house','pavilion','gate','hut','cherry','pine','tree','rock','bamboo','stupa','lamp'];
     await Promise.all([...Object.keys(PAINTSRC),...Object.keys(PAINT)].map(k=>pOpen(k).decode().catch(()=>0)));
     const R=REGIONS.hq_shaolin,g=R.gates[0];enterRegion('hq_shaolin',g.x,g.y+3);tod=.45;await new Promise(r=>setTimeout(r,800));
     const calls={b:0,l:0},pb=paintBuild,_lamp=PAINT.lamp;paintBuild=function(...a){calls.b++;return pb.apply(this,a)};
@@ -22,6 +22,14 @@ const path=require('path');
   ok('문루=gate, 2층 객잔=inn2, 통나무집=loghut 그림 (구조물 그림 2), 무너져 가는 객잔도 그림',r.gate==='gate'&&r.fl==='inn2'&&r.ruin==='loghut'&&r.dk==='inn2');
   ok('소나무 칸 그림이 그림 캔버스로 바뀐다',r.pineSwapped);
   ok('석등은 그림 석등',r.lamp===true);
+  // 지역별 원경 (동훈님 2026-12-24): 산 위 맵은 산 그림+벼랑, 성읍·평지는 땅이 이어지는 그림. 지난 맵 원경은 풀리고 다시 오면 열린다
+  const v=await p.evaluate(async()=>{const f=t=>Object.keys(REGIONS).find(id=>{const R=REGIONS[id];return!R.in&&!R.hall&&!R.cave&&t(R)}),o=[];
+    const L=[['gaebong','v_city',0],['hq_shaolin','vista',1],[f(R=>R.theme==='plain'),'v_field',0],[f(R=>R.theme==='gobi'),'v_sandp',0],[f(R=>R.theme==='plateau'),'v_snowp',0],[f(R=>R.theme==='karst'),'v_karst',0],
+      [f(R=>R.lm&&R.lm.t==='m'&&R.theme==='snow'),'v_snowm',1],[f(R=>R.lm&&R.lm.t==='m'&&R.theme==='canyon'),'v_canyon',1],[f(R=>R.lm&&R.theme==='dark'),'v_dark',1],[f(R=>R.lm&&R.lm.t==='m'&&R.theme==='sand'),'v_sandm',1],['gaebong','v_city',0]];
+    for(const[id,k,sea]of L){regionJump(id,20,20);for(let t=0;t<60&&!vBaked(vistaKey());t++)await new Promise(r=>setTimeout(r,50));if(vistaKey()!==k||!vBaked(k)||!!VISTA.sea!==!!sea)o.push(id+':'+vistaKey())}
+    return{bad:o,open:Object.keys(PAINT).filter(k=>VSRC[k]),src:Object.keys(VSRC).length}});
+  ok('맵마다 맞는 원경 '+v.bad.join(','),!v.bad.length);
+  ok('원경 그림 '+v.src+'장, 한 번 구우면 닫는다 ('+v.open+')',v.src===10&&!v.open.length);
   // NPC 그림 (g_npcpaint.js): 생김새 고르기, 그림으로 그린 NPC 수
   const n=await p.evaluate(async()=>{let c=0;const f=npcPaintTry;npcPaintTry=function(...a){const r=f.apply(this,a);if(r)c++;return r};for(let t=0;t<50&&!c;t++)await new Promise(r=>setTimeout(r,100));npcPaintTry=f;   /* CI가 느려 시트가 늦게 열릴 수 있어 그려질 때까지 5초 기다림 */
     return{c,ok:sheetOk('npc'),monk:npcArch({...PAL['garb_shaolin_1_검_0_0']}),short:npcArch({...PAL.bandit}),elder:npcArch({...PAL.elder,hair:'#d8d4cc'}),woman:npcArch({...PAL.matron}),bow:npcPaintTry(mobs[0]||{d:{}},PAL.archer,1,1,false,false)}});

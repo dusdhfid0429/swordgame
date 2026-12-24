@@ -52,5 +52,14 @@
   "s": {"hi": [186, 186, 192], "mid": [116, 114, 118], "dk": [52, 52, 58], "pat": "streak", "cap": 1, "tree": 0, "top": "sharp", "h": [160, 220]},
   "d": {"hi": [130, 124, 118], "mid": [82, 78, 74], "dk": [34, 32, 30], "pat": "scree", "cap": 1, "tree": 0, "top": "flat", "h": [130, 170]},
   "y": {"hi": [226, 196, 140], "mid": [186, 150, 100], "dk": [104, 80, 54], "pat": "strata", "tree": 0, "top": "flat", "h": [80, 120]}
+ },
+ "_VISTAK_NOTE": "2026-12-24 동훈님 \"성도에 있는데 원경이 위는 산, 아래는 구름인 것 자체가 어색\" + \"산 테마별 그림도 같이\": 맵마다 원경 그림(assets/paint/<이름>.webp)을 고른다. 산 위 맵(본산·명산·명소 중 mount 테마)은 mount, 성읍·개봉·세가 장원은 city, 봉우리 팔레트가 k(석회암 봉우리)면 spireK, 나머지는 plain[테마] 또는 field. sea에 든 그림(산 위 맵)은 맵 앞 가장자리에 벼랑을 달고, cloud에 든 그림은 아래를 흰 구름바다 무늬로 덮는다(새 산 그림들은 그림 자체의 구름을 쓴다). skirt: 평지 맵 앞 가장자리 비탈 색. 그림이 없으면 vista(초록 봉우리).",
+ "VISTAK": {
+  "mount": {"peak": "vista", "forest": "vista", "snow": "v_snowm", "canyon": "v_canyon", "dark": "v_dark", "sand": "v_sandm"},
+  "city": "v_city", "karstLm": ["장가계", "계림", "석림"], "spireK": "v_karst", "field": "v_field",
+  "plain": {"karst": "v_karst", "tea": "v_karst", "desert": "v_sandp", "gobi": "v_sandp", "sand": "v_sandp", "loess": "v_sandp", "plateau": "v_snowp", "cold": "v_snowp", "snow": "v_snowp", "manor": "v_city", "peak": "vista", "canyon": "v_canyon", "dark": "v_dark"},
+  "sea": ["vista", "v_snowm", "v_canyon", "v_dark", "v_sandm"],
+  "cloud": ["vista"],
+  "skirt": {"v_field": "34,40,24", "v_city": "38,38,30", "v_karst": "30,42,26", "v_sandp": "74,54,30", "v_snowp": "84,92,104"}
  }
 }
