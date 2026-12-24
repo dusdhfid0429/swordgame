@@ -106,14 +106,14 @@ hook('drawList',list=>{for(const b of gycBub){const o=b.o;list.push({L:LY.OVER,d
   ctx.beginPath();ctx.moveTo(p.x-6,y+h-1);ctx.lineTo(p.x,y+h+9);ctx.lineTo(p.x+6,y+h-1);ctx.fill();ctx.beginPath();ctx.moveTo(p.x-6,y+h);ctx.lineTo(p.x,y+h+9);ctx.lineTo(p.x+6,y+h);ctx.stroke();
   ctx.fillStyle='#2a1e10';ctx.font='12px "Gowun Dodum",sans-serif';ctx.textAlign='center';lines.forEach((l,i)=>ctx.fillText(l,p.x,y+17+i*lh));ctx.restore()}})}});
 // 입구 그림: 바위 틈 사이 검은 굴 아가리. 이름은 가까이(5칸) 가야 보인다
-function drawGycMouth(g){const p=toScreen(g.x,g.y),c=G.gyc&&G.gyc.list[g.gyc],pt=ptGyc(p),ly=pt?64:47;ctx.save();ctx.translate(p.x,p.y-4);if(!pt){
+function drawGycMouth(g){const p=toScreen(g.x,g.y),c=G.gyc&&G.gyc.list[g.gyc],pt=ptGyc(p),ly=pt?64:47,gx=p.x+(pt?pt.lx:0);ctx.save();ctx.translate(p.x,p.y-4);if(!pt){
   ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(0,6,34,13,0,0,7);ctx.fill();
   const rk=(x,y,rx,ry,c1,c2)=>{const gr=ctx.createLinearGradient(x-rx,y-ry,x+rx,y+ry);gr.addColorStop(0,c1);gr.addColorStop(1,c2);ctx.fillStyle=gr;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,7);ctx.fill()};
   rk(-22,-10,16,20,'#7a7266','#3a352e');rk(22,-10,16,20,'#6e675c','#2e2a24');rk(0,-30,30,14,'#857c6e','#3e3830');
   ctx.fillStyle='#07060a';ctx.beginPath();ctx.moveTo(-14,4);ctx.quadraticCurveTo(-16,-24,0,-26);ctx.quadraticCurveTo(16,-24,14,4);ctx.closePath();ctx.fill()}
   const t=c?c.th:'stone',col=t==='lava'?'255,110,40':t==='ice'?'170,225,255':'120,200,255',a=.18+.12*Math.sin(time*2+g.gyc);
   const gl=ctx.createRadialGradient(0,-8,1,0,-8,18);gl.addColorStop(0,`rgba(${col},${a})`);gl.addColorStop(1,`rgba(${col},0)`);ctx.fillStyle=gl;ctx.fillRect(-18,-26,36,32);
-  ctx.restore();if(dist(g,P)<5){ctx.font='12px "Gowun Dodum",sans-serif';ctx.textAlign='center';const s=`${g.label}${c&&c.done?' (빈 굴)':''}`;ctx.fillStyle='#000';ctx.fillText(s,p.x+1,p.y-ly);ctx.fillStyle='#ffe2a0';ctx.fillText(s,p.x,p.y-ly-1)}}
+  ctx.restore();if(dist(g,P)<5&&!gytMarks().some(m=>!m.tag&&Math.hypot(m.x-g.x,m.y-g.y)<1)){ctx.font='12px "Gowun Dodum",sans-serif';ctx.textAlign='center';const s=`${g.label}${c&&c.done?' (빈 굴)':''}`;ctx.fillStyle='#000';ctx.fillText(s,gx+1,p.y-ly);ctx.fillStyle='#ffe2a0';ctx.fillText(s,gx,p.y-ly-1)}}
 // ---- 세력전: 소문이 다 퍼진 동굴 입구에 다가가면 세력 무사들이 서로 싸우고 있다 (한 번 들어올 때마다 한 판) ----
 let gycWarDone=false;
 function gycWarTick(){if(gycWarDone||!G.gyc||G.duel)return;const c=G.gyc.list.find(c=>c.host===REG&&!c.done&&c.rumor>=GYC.rumor.war&&c.x!=null);if(!c||Math.hypot(c.x-P.x,c.y-P.y)>GYC.war.near)return;

@@ -24,6 +24,10 @@ const {chromium}=require(process.env.PWPATH||'playwright');
     const av=t=>{const s=ptSprite('sect',t),d=s.cv.getContext('2d').getImageData(s.cv.width*.3|0,20,60,60).data;let r=0,b=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>200){r+=d[i];b+=d[i+2]}return r/b};
     const s={i:20,j:20};return{miss:[...miss],out,roof:['','gold','ice','red'].map(av),clr:[ptMouthClear(s,'spire',21,20),ptMouthClear(s,'spire',22,21),ptMouthClear(s,'tree',26,20)]}});
   ok('출입구·동굴 종류마다 그림 '+JSON.stringify(q),!q.miss.length&&!q.out.length&&q.roof[1]>q.roof[0]*1.5&&q.roof[3]>q.roof[0]*1.5&&q.roof[2]<q.roof[0]&&q.clr[0]===''&&q.clr[1]==='rock'&&q.clr[2]==='tree');
+  // 2026-12-24 (동훈님 "맵이동 오브젝트와 이름의 위치가 안맞으"): 이름표 가운데가 그림 한가운데 셋째 토막 안, 꼭대기 바로 위
+  const lb=await p.evaluate(()=>{const bad=[],px=P.x,py=P.y;for(const n in PTP){const s=ptSprite(n),x=s.ox+s.lx;if(x<s.W*.36||x>s.W*.64)bad.push(n+' '+(x/s.W).toFixed(2))}
+    const g=REGIONS.pv_henan.gates.find(g=>portalKind(g).k==='mount'),s=portalSprite(portalKind(g));P.x=g.x+9;P.y=g.y+9;const c=toScreen(g.x,g.y),o={dx:portalTagX(g)-c.x,lx:s.lx,up:c.y-s.top-portalTagY(g)};P.x=px;P.y=py;return{bad,o}});
+  ok('이름표가 그림 한가운데 위에 있다 '+JSON.stringify(lb),!lb.bad.length&&lb.o.lx>15&&Math.abs(lb.o.dx-lb.o.lx)<.1&&lb.o.up>4&&lb.o.up<14);
   // 종류별 모음 + 실제 맵에서 한 번 그려 보기
   await p.evaluate(()=>{const g=REGIONS.pv_henan.gates.find(g=>g.to==='gaebong');enterRegion('pv_henan',g.x,g.y+2.5)});await p.waitForTimeout(600);
   const shot=await p.evaluate(()=>{const L=[['castle',{k:'castle',big:1},'성(개봉)'],['town',{k:'town'},'고을'],['pass',{k:'castle',v:'pass'},'관문'],['m',{k:'mount',v:'peak'},'산'],['ms',{k:'mount',v:'snow'},'눈산'],['md',{k:'mount',v:'canyon'},'붉은 산'],

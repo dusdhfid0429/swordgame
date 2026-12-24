@@ -45,7 +45,7 @@ function gytMarks(){if(!playing||!P||!REG||(typeof acadOn==='function'&&acadOn()
   const r=gytRouteC(t);if(!r||!r.h)return[];
   if(r.g){const g=r.g,ty=typeof portalTagY==='function'?portalTagY(g):toScreen(g.x,g.y).y-60;
     const dup=typeof sfMarks==='function'&&sfMarks().some(m=>m.x===g.x&&m.y===g.y);
-    return[{x:g.x,y:g.y,l:tag+(REGIONS[r.to]?REGIONS[r.to].name:g.label),h:toScreen(g.x,g.y).y-ty+14+(dup?24:0),tag:1,rgb:GYT_RGB,hex:GYT_HEX,gy:c.i}]}
+    return[{x:g.x,y:g.y,l:tag+(REGIONS[r.to]?REGIONS[r.to].name:g.label),h:toScreen(g.x,g.y).y-ty+14+(dup?24:0),tag:1,dx:portalTagDx(g),rgb:GYT_RGB,hex:GYT_HEX,gy:c.i}]}
   const S=N,H=NH,m=1.2,x=r.side==='w'?m:r.side==='e'?S-m:clamp(P.x,3,S-3),y=r.side==='n'?m:r.side==='s'?H-m:clamp(P.y,3,H-3);
   return[{x,y,l:tag+REGIONS[r.to].name,h:40,rgb:GYT_RGB,hex:GYT_HEX,gy:c.i,edge:1}]}
 hook('drawList',list=>{if(!G.gyc||typeof acadMarkDraw!=='function')return;for(const m of gytMarks())list.push({L:LY.TOP,d:99991,f:()=>acadMarkDraw(m)})});
