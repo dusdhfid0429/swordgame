@@ -119,5 +119,5 @@ function sfMarks(){const e=sfErrand();if(!e||!REG)return[];const R=REGIONS[REG];
   if(REG===sfId(e.s.id)){if(e.k==null)return[];const n=(R.npcs||[]).find(n=>n.sfMaster===e.k);return n?[{x:n.x,y:n.y,l:n.n,h:84,npc:1}]:[]}
   const ch=REGIONS[hqId(e.s)].chain||[hqId(e.s)],host=sfHostMap(e.s.id),ci=ch.indexOf(REG),hi=ch.indexOf(host);if(ci<0||hi<0)return[];
   const to=ci===hi?sfId(e.s.id):ch[ci<hi?ci+1:ci-1],g=(R.gates||[]).find(q=>q.to===to);if(!g)return[];
-  return[{x:g.x,y:g.y,l:ci===hi?'대연무장':g.label,h:toScreen(g.x,g.y).y-(typeof portalTagY==='function'?portalTagY(g):toScreen(g.x,g.y).y-60)+14,tag:1}]}
+  return[{x:g.x,y:g.y,l:ci===hi?'대연무장':g.label,h:toScreen(g.x,g.y).y-(typeof portalTagY==='function'?portalTagY(g):toScreen(g.x,g.y).y-60)+14,tag:1,dx:portalTagDx(g)}]}
 hook('drawList',list=>{if(!playing||typeof acadMarkDraw!=='function'||(typeof acadOn==='function'&&acadOn()))return;for(const m of sfMarks())list.push({L:LY.TOP,d:99990,f:()=>acadMarkDraw(m)})});

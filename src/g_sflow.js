@@ -106,7 +106,7 @@ function sflMarks(){if(!playing||!P||!REG||(typeof acadOn==='function'&&acadOn()
   if(t.reg===REG){if(!t.who)return[];const l=sflLoc(REG,n=>sflIsCaller(t.who,n));if(!l||l.reg!==REG)return[];const n=l.n;return[{x:n.x,y:n.y,l:tag+t.l,h:84,rgb:SFL.rgb,hex:SFL.hex}]}
   const k=REG+'|'+t.reg;let r=SFL_C[k];if(!r||time-r.t>2)r=SFL_C[k]={t:time,r:gytRoute(REG,id=>id===t.reg)};r=r.r;if(!r||!r.h)return[];
   const rn=REGIONS[t.reg]?REGIONS[t.reg].name:'',nm=tag+t.l+(rn&&rn!==t.l?' · '+rn:'');
-  if(r.g){const g=r.g,ty=typeof portalTagY==='function'?portalTagY(g):toScreen(g.x,g.y).y-60;return[{x:g.x,y:g.y,l:nm,h:toScreen(g.x,g.y).y-ty+38,tag:1,rgb:SFL.rgb,hex:SFL.hex}]}
+  if(r.g){const g=r.g,ty=typeof portalTagY==='function'?portalTagY(g):toScreen(g.x,g.y).y-60;return[{x:g.x,y:g.y,l:nm,h:toScreen(g.x,g.y).y-ty+38,tag:1,dx:portalTagDx(g),rgb:SFL.rgb,hex:SFL.hex}]}
   const S=N,H2=NH,m=1.2,x=r.side==='w'?m:r.side==='e'?S-m:clamp(P.x,3,S-3),y=r.side==='n'?m:r.side==='s'?H2-m:clamp(P.y,3,H2-3);return[{x,y,l:nm,h:40,rgb:SFL.rgb,hex:SFL.hex,edge:1}]}
 hook('drawList',list=>{if(!P||!P.story||typeof acadMarkDraw!=='function')return;for(const m of sflMarks())list.push({L:LY.TOP,d:99992,f:()=>acadMarkDraw(m)})});
 // ---- 정세 창 사건 카드에 붙는 줄 ----

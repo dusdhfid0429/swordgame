@@ -336,7 +336,7 @@ function acadTrackHtml(){if(!acadOn())return'';const a=P.acad,gs=acadGoals(),g=a
 function acadMarks(){if(!acadOn())return[];const a=P.acad,A=acadOf(P.side),R=REGIONS[REG];if(!R)return[];
   const g=acadCur(),near=(list,l,h)=>{let b=null,bd=1e9;for(const o of list){const d=Math.hypot(o.x-P.x,o.y-P.y);if(d<bd){bd=d;b=o}}return b?[{x:b.x,y:b.y,l,h}]:[]};
   const npc=(id,l)=>{const n=(R.npcs||[]).find(n=>n.id===id);return n?[{x:n.x,y:n.y,l:l||n.n,h:84,npc:1}]:[]};
-  const gate=to=>{const q=(R.gates||[]).find(q=>q.to===to);return q?[{x:q.x,y:q.y,l:q.label,h:toScreen(q.x,q.y).y-portalTagY(q)+14,tag:1}]:[]};   // 포털은 제 이름표가 있으니 화살표만 그 위에 (2026-11-04 겹침)
+  const gate=to=>{const q=(R.gates||[]).find(q=>q.to===to);return q?[{x:q.x,y:q.y,l:q.label,h:toScreen(q.x,q.y).y-portalTagY(q)+14,tag:1,dx:portalTagDx(q)}]:[]};   // 포털은 제 이름표가 있으니 화살표만 그 위에 (2026-11-04 겹침)
   const qs=P.quests.filter(q=>q.acad),qOpen=qs.filter(q=>!questProg(q).done);
   if(REG===acadField(P.side)){let w=[];
     if(g&&g.k==='boss')w=near(mobs.filter(m=>m.kind==='산적두목'&&m.hp>0),'산적두목',84);
@@ -365,9 +365,9 @@ function acadMarkDraw(m){const p=toScreen(m.x,m.y),pad=26,top=60,bot=H-120,off=p
   if(off){const pp=toScreen(P.x,P.y),x=clamp(p.x,pad,W-pad),y=clamp(p.y-m.h/2,top,bot),an=Math.atan2(p.y-pp.y,p.x-pp.x),k=.75+.25*Math.sin(time*5);
     ctx.translate(x,y);ctx.save();ctx.rotate(an);ctx.fillStyle=`rgba(${m.rgb||'255,211,106'},${k})`;ctx.strokeStyle='#2a1a06';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-6,-9);ctx.lineTo(-2,0);ctx.lineTo(-6,9);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
     if(m.l){const ty=y>H/2?-16:24,tw=ctx.measureText(m.l).width,tx=clamp(x,tw/2+6,W-tw/2-6)-x;ctx.lineWidth=3;ctx.strokeStyle='#120c04';ctx.strokeText(m.l,tx,ty);ctx.fillStyle=m.hex||'#ffd36a';ctx.fillText(m.l,tx,ty)}ctx.restore();return}
-  const k=(time*1.4)%1,b=Math.sin(time*4)*4,y=p.y-m.h+b;
+  const k=(time*1.4)%1,b=Math.sin(time*4)*4,y=p.y-m.h+b,ax=p.x+(m.dx||0);
   ctx.strokeStyle=`rgba(${m.rgb||'255,211,106'},${.9-k*.7})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(p.x,p.y,10+k*16,5+k*8,0,0,7);ctx.stroke();
-  ctx.fillStyle=m.hex||'#ffd36a';ctx.strokeStyle='#2a1a06';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(p.x-8,y-12);ctx.lineTo(p.x+8,y-12);ctx.lineTo(p.x,y);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.fillStyle=m.hex||'#ffd36a';ctx.strokeStyle='#2a1a06';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(ax-8,y-12);ctx.lineTo(ax+8,y-12);ctx.lineTo(ax,y);ctx.closePath();ctx.fill();ctx.stroke();
   if(m.l&&!m.tag){ctx.lineWidth=3;ctx.strokeStyle='#120c04';ctx.strokeText(m.l,p.x,y-17);ctx.fillStyle=m.hex||'#ffd36a';ctx.fillText(m.l,p.x,y-17)}ctx.restore()}
 hook('drawList',list=>{if(!playing||!acadOn())return;for(const m of acadMarks())list.push({L:LY.TOP,d:99990,f:()=>acadMarkDraw(m)})});
 function acadUi(){const g=acadCur(),a=P.acad;if(!g)return['[data-act="acrep"]','[data-act="acgrad"]',...(acadLow()?['#ts_gc']:[])];

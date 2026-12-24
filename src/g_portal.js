@@ -129,18 +129,18 @@ function portalSprite(o){const n=ptName(o),t=ptSprite(n,n==='sect'&&PT_ROOF[o.v]
   // 바닥 그림자
   c.fillStyle='rgba(0,0,0,.28)';c.beginPath();c.ellipse(6,-1,54,10,0,0,7);c.fill();
   const top=(PT_DRAW[o.k]||PT_DRAW.hall)(c,o)||60;
-  return PORTAL_CACHE[key]={cv,W,H,top,ox:W/2,oy:H-12}}
+  return PORTAL_CACHE[key]={cv,W,H,top,ox:W/2,oy:H-12,lx:0}}
 // ---- 그림 출입구 (2026-12-23 동훈님 "맵이동을 표시하는 배치된 오브젝트들도 개선해줘( 동굴이나 관문 등)") ----
-// 한 장씩(assets/paint/pt_이름.webp, tools/portalsheet.py): [너비, 높이, 화면 너비, 고리 자리 x·y(그림 안 px), 그림자(1 담처럼 비스듬·0 둥글게·2 없음)]
+// 한 장씩(assets/paint/pt_이름.webp, tools/portalsheet.py): [너비, 높이, 화면 너비, 고리 자리 x·y(그림 안 px), 그림자(1 담처럼 비스듬·0 둥글게·2 없음), 이름표가 고리에서 옆으로 비킬 px(그림 한가운데 위로)]
 // 그림이 아직 안 왔거나 ?gfx=old면 위의 코드 그림. 그 출입구가 있는 맵에 들어올 때 쓸 것만 열어 굽고 바로 놓는다(t145)
 /** @type {Record<string,number[]>} */
-const PTP={castle:[276,274,138,95,215,1], pass:[268,249,134,92,198,1], town:[248,227,124,105,180,1], sect:[256,258,128,127,216,1],
-  mg:[248,263,124,122,224,1], border:[224,251,112,113,204,1], pagoda:[140,293,74,38,284,0], pavilion:[192,215,100,34,208,0],
-  hall:[224,218,114,48,207,0], big:[328,327,164,107,276,1], temple:[288,271,144,120,207,1], peak:[264,261,136,75,250,0],
-  snow:[264,267,136,80,255,0], sand:[272,236,136,130,212,0], canyon:[248,247,124,118,236,0], dark:[248,246,124,105,238,0],
-  rocks:[232,257,116,112,250,0], port:[268,238,134,70,205,2], hut:[244,195,122,60,180,0], stone:[272,226,146,155,206,0],
-  ice:[272,227,146,131,206,0], lava:[272,217,146,130,204,0], blood:[272,221,146,140,190,0], shadow:[272,224,146,135,190,0],
-  gyc:[176,133,88,75,122,0], stairU:[200,207,90,36,187,0], stairD:[200,146,116,100,92,0]};
+const PTP={castle:[276,274,138,95,215,1,16], pass:[268,249,134,92,198,1,15], town:[248,227,124,105,180,1,1], sect:[256,258,128,127,216,1,-3],
+  mg:[248,263,124,122,224,1,-3], border:[224,251,112,113,204,1,-2], pagoda:[140,293,74,38,284,0,17], pavilion:[192,215,100,34,208,0,32],
+  hall:[224,218,114,48,207,0,30], big:[328,327,164,107,276,1,20], temple:[288,271,144,120,207,1,6], peak:[264,261,136,75,250,0,30],
+  snow:[264,267,136,80,255,0,27], sand:[272,236,136,130,212,0,0], canyon:[248,247,124,118,236,0,3], dark:[248,246,124,105,238,0,12],
+  rocks:[232,257,116,112,250,0,3], port:[268,238,134,70,205,2,40], hut:[244,195,122,60,180,0,29], stone:[272,226,146,155,206,0,-10],
+  ice:[272,227,146,131,206,0,4], lava:[272,217,146,130,204,0,4], blood:[272,221,146,140,190,0,-2], shadow:[272,224,146,135,190,0,1],
+  gyc:[176,133,88,75,122,0,7], stairU:[200,207,90,36,187,0,34], stairD:[200,146,116,100,92,0,-5]};
 // 종류 → 그림 이름. 산문은 회색 기와 한 장을 문파 지붕 색으로 물들인다
 function ptName(o){if(o.k==='castle')return o.v==='pass'?'pass':o.big?'big':'castle';if(o.k==='mount')return PTP[o.v]?o.v:'peak';if(o.k==='sect')return o.v==='mg'?'mg':o.v==='ochre'?'temple':'sect';return o.k}
 const PT_ROOF={green:[92,140,112],brown:[150,112,78],red:[172,74,58],ice:[150,196,226],gold:[214,166,66]};
@@ -149,14 +149,14 @@ const PT_PEND={};   // 이름 → 여는 동안 기다리는 물들임 색들
 function ptSprite(n,tint=''){if(!VISTA.on||!PTP[n])return null;const s=PORTAL_CACHE['p:'+n+tint],src=PAINTSRC['pt_'+n];if(s)return s;if(!src)return null;
   if(PT_PEND[n]){PT_PEND[n].add(tint);return null}
   const L=PT_PEND[n]=new Set([tint]),im=new Image();im.onload=()=>{for(const t of L)ptBake(im,n,t);delete PT_PEND[n]};im.src=src;return null}   // decode()는 가려진 화면에서 끝나지 않을 수 있어 onload
-function ptBake(im,n,tint){const key='p:'+n+tint;const[sw,h0,w,ax,ay,sd]=PTP[n],k=w/sw,h=h0*k,M=8,K=2,cv=document.createElement('canvas');
+function ptBake(im,n,tint){const key='p:'+n+tint;const[sw,h0,w,ax,ay,sd,lx]=PTP[n],k=w/sw,h=h0*k,M=8,K=2,cv=document.createElement('canvas');
   const W=w+M*2,H=h+M*2;cv.width=Math.ceil(W*K);cv.height=Math.ceil(H*K);const c=cv.getContext('2d');c.scale(K,K);c.translate(M,M);
   if(tint){c.drawImage(im,0,0,w,h);const D=c.getImageData(0,0,cv.width,cv.height),d=D.data,T=PT_ROOF[tint];   // 위쪽의 푸른 잿빛 화소만 = 기와 (기둥은 붉고 주춧돌은 아래)
     for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const x=(i/4%cv.width)/K-M,y=Math.floor(i/4/cv.width)/K-M,r=d[i],g=d[i+1],b=d[i+2];if(y>h*.36+x*.42||b<r-4||b<g-14)continue;const l=(r*.3+g*.59+b*.11)/128;d[i]=T[0]*l;d[i+1]=T[1]*l;d[i+2]=T[2]*l}
     c.putImageData(D,0,0);c.globalCompositeOperation='destination-over'}
   c.fillStyle='rgba(20,18,24,.3)';c.beginPath();if(sd===1)c.ellipse(w/2+4,h-w*.25,w*.53,w*.1,.46,0,7);else if(!sd)c.ellipse(w/2,h-w*.15,w*.5,w*.17,0,0,7);c.fill();
   if(!tint)c.drawImage(im,0,0,w,h);
-  return PORTAL_CACHE[key]={cv,W,H,top:ay*k,ox:ax*k+M,oy:ay*k+M}}
+  return PORTAL_CACHE[key]={cv,W,H,top:ay*k,ox:ax*k+M,oy:ay*k+M,lx}}
 hook('regionLoaded',()=>{if(!VISTA.on)return;for(const k in PORTAL_CACHE)delete PORTAL_CACHE[k];const cs=CAVE_SPOT[REG];
   for(const g of REGION().gates){if(g.gyc!=null)ptSprite('gyc');else if(g.stair){ptSprite('stairU');ptSprite('stairD')}else if(!g.door){const o=portalKind(g),n=ptName(o);ptSprite(n,n==='sect'&&PT_ROOF[o.v]?o.v:'')}}
   if(cs&&!REGION().cave)ptSprite(PTP[cs.th]?cs.th:'stone')});
@@ -167,7 +167,7 @@ function ptMouth(i,j){const s=CAVE_SPOT[REG],n=s&&PTP[s.th]?s.th:'stone';const t
 function ptMouthOn(){const s=CAVE_SPOT[REG];return s&&!REGION().cave&&objs[s.j]&&objs[s.j][s.i]==='cmouth'&&ptSprite(PTP[s.th]?s.th:'stone')?s:null}
 function ptMouthClear(s,ob,i,j){if(P.perch&&P.perch.i===i&&P.perch.j===j)return ob;const a=i-s.i,b=j-s.j,d=a+b,t=Math.abs(a-b);return t<=2&&d>=-3&&d<=1?'':t<=4&&d>=0&&d<=6&&ob!=='rock'?'rock':ob}
 // 기연동굴 입구 (g_gyc.js drawGycMouth): 이끼 낀 바위 틈
-function ptGyc(p){const t=ptSprite('gyc');if(!t)return false;ctx.drawImage(t.cv,p.x-t.ox,p.y+4-t.oy,t.W,t.H);return true}
+function ptGyc(p){const t=ptSprite('gyc');if(!t)return false;ctx.drawImage(t.cv,p.x-t.ox,p.y+4-t.oy,t.W,t.H);return t}
 // 누각 계단 두 칸(r_furn.js drawFurn): 오른쪽 칸을 그릴 때 두 칸에 걸쳐 한 번
 function ptStair(kind,i,j){if((kind!=='stairU'&&kind!=='stairD'))return false;const t=ptSprite(kind);if(!t)return false;if(objs[j][i+1]===kind)return true;const p=kind==='stairU'?scr(i+.1,j+1.5):scr(i,j+.75);ctx.drawImage(t.cv,p[0]-t.ox,p[1]-t.oy,t.W,t.H);return true}
 const PORTAL_K=1;   // 화면에 찍는 배율 (주인공 키와 맞춤)
@@ -176,12 +176,15 @@ function drawPortal(g){const p=toScreen(g.x,g.y),o=g._pk||(g._pk=portalKind(g)),
   let a=1;if(P){const q=toScreen(P.x,P.y);if(P.x+P.y<g.x+g.y&&q.x>p.x-s.ox*k+10&&q.x<p.x+(s.W-s.ox)*k-10&&q.y<p.y&&q.y>p.y-s.top*k-10)a=.42}
   ctx.save();ctx.globalAlpha=a;ctx.drawImage(s.cv,p.x-s.ox*k,p.y-s.oy*k,s.W*k,s.H*k);ctx.restore();
   // 이름은 작게, 꼭대기 위에 (주인공이 가리면 머리 위로)
-  const ty=portalTagY(g);ctx.font='11px "Gowun Dodum",sans-serif';ctx.textAlign='center';const tw=ctx.measureText(g.label).width;
-  ctx.fillStyle='rgba(10,8,6,.55)';ctx.fillRect(p.x-tw/2-4,ty-11,tw+8,15);ctx.fillStyle='#ffe2a0';ctx.fillText(g.label,p.x,ty)}
+  const ty=portalTagY(g),tx=portalTagX(g);ctx.font='11px "Gowun Dodum",sans-serif';ctx.textAlign='center';const tw=ctx.measureText(g.label).width;
+  ctx.fillStyle='rgba(10,8,6,.55)';ctx.fillRect(tx-tw/2-4,ty-11,tw+8,15);ctx.fillStyle='#ffe2a0';ctx.fillText(g.label,tx,ty)}
+// 이름표 가운데 x (화면). 그림은 고리(발 딛는 자리)가 한쪽에 치우친 것이 있어 이름은 그림 한가운데에 맞춘다 (동훈님 2026-12-24 "맵이동 오브젝트와 이름의 위치가 안맞으")
+function portalTagDx(g){return g.door||g.gyc!=null?0:portalSprite(g._pk||(g._pk=portalKind(g))).lx*PORTAL_K}
+function portalTagX(g){return toScreen(g.x,g.y).x+portalTagDx(g)}
 // 출입구 이름표 글자 바닥 y (화면). 사용자 2026-11-04: 이름표가 곁에 선 주인공을 덮지 않게, 겹치면 주인공 머리 위로 올린다.
 // 무관 길잡이 화살표(acadMarks)도 이 자리 바로 위에 찍어 이름이 두 번 겹쳐 보이지 않게 한다
 function portalTagY(g){const p=toScreen(g.x,g.y);let ty;
   if(g.door)ty=p.y-14;else{const s=portalSprite(g._pk||(g._pk=portalKind(g)));ty=p.y-s.top*PORTAL_K-8}
   if(P&&!P.dead){const q=toScreen(P.x,P.y),hh=66*Math.min(1,heroAgeK());ctx.font='11px "Gowun Dodum",sans-serif';const tw=ctx.measureText(g.label||'').width;
-    if(Math.abs(q.x-p.x)<tw/2+20&&ty-12<q.y+4&&ty+4>q.y-hh)ty=q.y-hh-6}
+    if(Math.abs(q.x-p.x-portalTagDx(g))<tw/2+20&&ty-12<q.y+4&&ty+4>q.y-hh)ty=q.y-hh-6}
   return ty}
