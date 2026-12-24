@@ -38,7 +38,7 @@ function drawBuildVec(b,alpha){
   if(pav){quad([scr(x,y,5),scr(X1,y,5),scr(X1,Y1,5),scr(x,Y1,5)],'#b4ad9e');quad([scr(x,Y1),scr(X1,Y1),scr(X1,Y1,5),scr(x,Y1,5)],'#8f897c');quad([scr(X1,Y1),scr(X1,y),scr(X1,y,5),scr(X1,Y1,5)],'#77716a');
     for(const[i,j]of[[x+.2,y+.2],[X1-.2,y+.2],[x+.2,Y1-.2],[X1-.2,Y1-.2]]){const q=scr(i,j,5);seg([q,up(q,WH-5)],4,'#7a2416')}
     const t=scr(x+w/2,y+h/2,5);ctx.fillStyle='#7a5a3a';ctx.beginPath();ctx.ellipse(t[0],t[1]-6,9,4.5,0,0,7);ctx.fill();ctx.strokeStyle=OUT;ctx.stroke()}
-  else{const old=ruin&&!REGION().dead;wallFace(scr(x,Y1),scr(X1,Y1),w,WH,old?'#b3a68a':b.wc?b.wc[0]:b.mg?'#3a2e2c':'#e4d9c0',true,b);wallFace(scr(X1,Y1),scr(X1,y),h,WH,old?'#998c72':b.wc?b.wc[1]:b.mg?'#2a2020':'#c3b69b',false,b)}
+  else{const old=ruin&&!REGION().dead;const bf=b._face||'S';wallFace(scr(x,Y1),scr(X1,Y1),w,WH,old?'#b3a68a':b.wc?b.wc[0]:b.mg?'#3a2e2c':'#e4d9c0',bf==='S',b);wallFace(scr(X1,Y1),scr(X1,y),h,WH,old?'#998c72':b.wc?b.wc[1]:b.mg?'#2a2020':'#c3b69b',bf==='E',b)}
   const RC=ruin&&!REGION().dead?['#4d524a','#424740','#575d54','#5f665b']:ru?['#2c2724','#242120','#332c28','#3b322c']:b.rc&&GD.ROOF_PAL[b.rc]||(b.mg?['#3a1414','#321010','#4a1a18','#5e2420']:GD.ROOF_PAL.gray);
   if(ru&&!pav){ctx.fillStyle='rgba(20,14,10,.45)';if(!ruin||REGION().dead){quad([scr(x,Y1),scr(X1,Y1),scr(X1,Y1,WH),scr(x,Y1,WH)],'rgba(20,14,10,.42)',null);quad([scr(X1,Y1),scr(X1,y),scr(X1,y,WH),scr(X1,Y1,WH)],'rgba(20,14,10,.5)',null)}
     ctx.strokeStyle='#1a1512';ctx.lineWidth=1.5;for(const t of[.22,.58,.8]){const q=up(lerp2(scr(x,Y1),scr(X1,Y1),t),WH);ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.lineTo(q[0]+3,q[1]+WH*.35);ctx.lineTo(q[0]-2,q[1]+WH*.6);ctx.lineTo(q[0]+2,q[1]+WH*.85);ctx.stroke()}}
@@ -76,7 +76,7 @@ function drawTowerVec(b,alpha){const{x,y,w,h}=b,X1=x+w,Y1=y+h,T=GD.TOWER.look,D=
   const noDoor={kind:'pavilion'};
   for(let k=0;k<D.n;k++){const q=D.s[k],hb=D.hb[k],wh=D.top[k]-hb,A=scr(x+q,Y1-q,hb),B=scr(X1-q,Y1-q,hb),Bk=scr(X1-q,y+q,hb);
     const wc=k?T.upper:b.wc||(b.mg?['#3a2e2c','#2a2020']:T.ground);
-    wallFace(A,B,w,wh,wc[0],!k,k?noDoor:b);wallFace(B,Bk,h,wh,wc[1],false,b);
+    wallFace(A,B,w,wh,wc[0],!k&&(b._face||'S')==='S',k?noDoor:b);wallFace(B,Bk,h,wh,wc[1],!k&&b._face==='E',k?noDoor:b);
     if(k){// 난간: 위층 벽 앞 한 뼘
       const R0=scr(x+q-.12,Y1-q+.12,hb),R1=scr(X1-q+.12,Y1-q+.12,hb),R2=scr(X1-q+.12,y+q,hb);ctx.strokeStyle=T.rail;ctx.lineWidth=1.5;
       for(const[P0,P1,m]of[[R0,R1,w*3],[R1,R2,h*3]]){for(let i=0;i<=m;i++){const t=lerp2(P0,P1,i/m);ctx.beginPath();ctx.moveTo(...t);ctx.lineTo(...up(t,10));ctx.stroke()}
@@ -117,7 +117,7 @@ function bcFrame(){const k=S*(/** @type {HTMLCanvasElement} */(C).width/Math.max
 function buildBox(b,RH){const o=.9,pts=[];for(const gx of[b.x-o,b.x+b.w+o])for(const gy of[b.y-o,b.y+b.h+o])for(const hh of[0,RH+14])pts.push(scr(gx,gy,hh));
   const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);return[Math.min(...xs)-14,Math.min(...ys)-10,Math.max(...xs)+14,Math.max(...ys)+18]}
 function drawBuild(b,alpha){if(paintBuildTry(b,alpha))return;   // 고화질 그림 건물 (g_vista.js)
-  const dpr=C.width/Math.max(1,W*S),k=S*dpr,ru=!!REGION().dead||b.form==='ruin',key=`${ru?1:0}${darkLvl()>.25?1:0}|${b.w}x${b.h}|${b.kind}|${b.mg?1:0}|${b.rc||''}|${b.wc||''}|${b.fl||''}|${ru?0:b._dk||0}|${b.form||''}|${b._rb?1:0}`;
+  const dpr=C.width/Math.max(1,W*S),k=S*dpr,ru=!!REGION().dead||b.form==='ruin',key=`${ru?1:0}${darkLvl()>.25?1:0}|${b.w}x${b.h}|${b.kind}|${b.mg?1:0}|${b.rc||''}|${b.wc||''}|${b.fl||''}|${ru?0:b._dk||0}|${b.form||''}|${b._rb?1:0}|${b._face||''}`;
   let c=BCACHE.find(o=>o.b===b);
   if(!c||c.key!==key||c.k!==k&&BC_BUDGET>0&&BC_BUDGET--){GHB=gH(b.x+.5,b.y+.5);try{const pav=b.kind==='pavilion',H0=(pav?(ru?22:34):(ru?26:38))+(pav?0:4),RH=b.form&&BFORM[b.form]?bformRH(b):b.fl>1&&!ru?towerDims(b).RH:H0+10+8*Math.min(b.w,b.h),bx=buildBox(b,RH),a=toScreen(b.x,b.y);
     const x0=Math.floor(bx[0]*k)/k,y0=Math.floor(bx[1]*k)/k,cw=Math.ceil((bx[2]-x0)*k),chh=Math.ceil((bx[3]-y0)*k);
