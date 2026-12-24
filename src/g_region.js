@@ -20,7 +20,7 @@ const GROUND={};let GAE_PLOTS=null;
 // 다 쓴 캔버스의 픽셀을 바로 돌려준다 (2026-12-23). 쓰레기 수집은 한참 뒤에야 오므로, 맵을 옮긴 직후 지난 맵 바닥(12MB)이 새 바닥과 겹쳐 메모리 최고치를 올렸다(t145). 0이 아니라 1: 혹시 남은 참조가 그려도 오류가 나지 않게
 function freeCv(c){if(c&&c.getContext){c.width=1;c.height=1}}
 // 지난 맵 바닥. 아직 굽거나 나눠 붙이는 중이면 건드리지 않는다
-function freeGround(e){if(!e||HITCH_PEND||e.baking||e.src||BAKE_LIVE.has(e))return;if(e.chunked){for(const c of e.cache.values())if(!c.baking&&!BAKE_LIVE.has(c))freeCv(c);e.cache.clear();return}freeCv(e)}
+function freeGround(e){if(!e||HITCH_PEND||e.baking||e.src||BAKE_LIVE.has(e))return;if(e.chunked){for(const c of e.cache.values())if(!c.baking&&!BAKE_LIVE.has(c))freeCv(c);e.cache.clear();return}if(e.flat)freeCv(e.flat);freeCv(e)}
 // 지역을 불러온다: 격자를 만들고, 바닥 그림은 한 번만 굽고, 밭은 개봉에만 있고 계속 자란다
 function loadRegion(id){
   {const c={id};runHooks('loadRegion',c);id=c.id}

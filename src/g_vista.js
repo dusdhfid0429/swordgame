@@ -127,7 +127,7 @@ const pOk=k=>{const im=PAINT[k]||pOpen(k);return!!im&&im.complete&&im.naturalWid
 // 원경 그림: 화면을 덮게 키우고, 카메라를 따라 조금만 움직인다
 let VPC=null;   // 원경을 기기 화소 크기로 한 번 줄여 둔 캔버스. 매 프레임은 배율 없이 정수 자리에 그대로 찍는다(배율 그리기는 휴대폰에서 무겁다)
 // 맵마다 원경 고르기 (2026-12-24 동훈님 "성도에 있는데 원경이 위는 산, 아래는 구름인 것 자체가 어색" + "산 테마별 그림도 같이"): data/terrain.json VISTAK
-// 산 위 맵만 아래를 구름바다로 덮고 앞 가장자리에 벼랑(VISTA.sea). 성읍·들판·사막·설원은 땅이 이어지는 그림. 그림이 없으면 vista(초록 봉우리)
+// 원경은 맵 뒤쪽(화면 위)에만 보인다. 앞쪽은 vistaExt가 땅을 잇는다. 그림이 없으면 vista(초록 봉우리)
 const VK=GD.VISTAK,VSRC={};
 for(const k in PAINTSRC)if(k==='vista'||k.startsWith('v_')){VSRC[k]=blobUrl(PAINTSRC[k])||PAINTSRC[k];delete PAINTSRC[k]}   // base64 글을 쥐고 있지 않게 blob으로 (메모리)
 // 원경 그림은 화면 크기로 한 번 구우면(VPC) 바로 닫는다: 풀린 그림을 두 벌 쥐지 않는다. 맵·화면 크기가 바뀌면 blob 주소로 다시 연다
@@ -138,15 +138,10 @@ function vistaKey(){if(VISTA.rk===REG)return VISTA.vk;const R=REGION(),th=R.them
   let k=sp==='k'&&th!=='dark'||m&&VK.karstLm.includes(m.n)?VK.spireK:(R.hq||R.hg||m&&(m.t==='m'||m.t==='s'))&&VK.mount[th]?VK.mount[th]:REG==='gaebong'||m&&(m.t==='c'||m.town)?VK.city:VK.plain[th]||VK.field;
   if(!VSRC[k])k='vista';
   if(VISTA.vk&&VISTA.vk!==k)vClose(VISTA.vk);
-  VISTA.rk=REG;VISTA.vk=k;VISTA.sea=VK.sea.includes(k);return k}
+  VISTA.rk=REG;VISTA.vk=k;return k}
 function vistaPaint(vk){const im=!vBaked(vk)&&pOk(vk)&&PAINT[vk];if(im)VISTA.pd=[im.naturalWidth,im.naturalHeight];
   const[iw,ih]=VISTA.pd,k=Math.max(W/iw,H/ih)*1.12,kd=Math.min(ctx.canvas.width/Math.max(1,W),1/k),cw=Math.round(iw*k*kd),ch=Math.round(ih*k*kd);   // 원본보다 크게 굽지 않는다(메모리)
   if(im){freeCv(VPC);VPC=document.createElement('canvas');VPC.width=cw;VPC.height=ch;const g=VPC.getContext('2d');VISTA.pk=vk;VISTA.psz=W+','+H+','+ctx.canvas.width;g.imageSmoothingQuality='high';g.drawImage(im,0,0,cw,ch);
-    // 아래쪽은 구름바다: 맵 앞 가장자리 너머가 벼랑 아래 구름으로 보이게 (2026-12-22 동훈님 "아래쪽은 원경이 너무 어색") — 크기 바뀔 때 한 번만 굽는다
-    if(VK.cloud.includes(vk)&&pOk('cloudsea')){const L=document.createElement('canvas');L.width=cw;L.height=ch;const q=L.getContext('2d'),t=Math.round(300*k*kd),cs=document.createElement('canvas');cs.width=t;cs.height=Math.round(t*.55);
-      cs.getContext('2d').drawImage(PAINT.cloudsea,0,0,cs.width,cs.height);q.fillStyle=q.createPattern(cs,'repeat');q.fillRect(0,0,cw,ch);
-      const gr=q.createLinearGradient(0,0,0,ch);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.36,'rgba(0,0,0,0)');gr.addColorStop(.56,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,1)');
-      q.globalCompositeOperation='destination-in';q.fillStyle=gr;q.fillRect(0,0,cw,ch);g.drawImage(L,0,0);freeCv(L);freeCv(cs)}
     vClose(vk)}
   const ox=(W-iw*k)/2-Math.max(-W*.05,Math.min(W*.05,cam.x*.02)),oy=(H-ih*k)/2-Math.max(-H*.04,Math.min(H*.04,cam.y*.015));
   const dk=ctx.canvas.width/Math.max(1,W);if(Math.abs(kd-dk)<.01&&VPC.width===cw&&VPC.height===ch){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(VPC,Math.round(ox*kd),Math.round(oy*kd));ctx.restore()}
@@ -161,7 +156,6 @@ function texTiles(nm){if(TEXT[nm])return TEXT[nm];const im=PAINT[nm],t=im.natura
     out.push(c)}
   return TEXT[nm]=out}
 function vistaGround(o){if(!VISTA.on||!P||REGION().in||REGION().hall||REGION().cave||ground.elev)return;
-  if(VISTA.sea)vistaCliff(o);else vistaSkirt(o);   // 벼랑은 산 위 맵만, 평지 맵은 비탈로 흐려진다
   if(ground.chunked){for(const c of ground.cache.values())texOnto(c)}else texOnto(ground)}
 // 바닥 그림(지역 한 장이든 큰 지역 조각이든)에 질감을 한 번만 입힌다. 매 프레임 칸마다 그리던 것(2026-12-22 CI·휴대폰에서 한 화면 그리기가 두 배로 느려짐)을 굽기로
 // c.sm(bakeHQ): 칸 (i,j) 위 꼭짓점 = ((i-j)·TW/2 - X0, (i+j)·TH/2 - Y0)·k. 일꾼이 굽는 중(c.baking)이면 기다렸다가 다 구운 뒤에 입힌다
@@ -170,21 +164,29 @@ function texOnto(c){if(!c||!c.sm)return;if(c.baking){c._tex=0;return}if(c._tex)r
   const{k,X0,Y0,x0,y0,C,CH}=c.sm,g=c.getContext('2d'),w=(TW+2/TQ)*k,h=(TH+2/TQ)*k;
   for(let j=y0;j<Math.min(NH,y0+CH);j++){const row=map[j];if(!row)continue;for(let i=x0;i<Math.min(N,x0+C);i++){const tt=T[row[i].g];if(!tt)continue;
     g.drawImage(tt[(j&1)*2+(i&1)],((i-j)*TW/2-TW/2-.5/TQ-X0)*k,((i+j)*TH/2-.5/TQ-Y0)*k,w,h)}}}
-// 맵 앞 두 가장자리(i=N-1 오른쪽 아래, j=NH-1 왼쪽 아래)에 벼랑을 단다: 질감 한 장 = CLFN칸, 칸마다 비튼 조각 하나 (미리 잘라 둠)
-const CLFN=8,CLFD=TH*5;let CLIFF=null;
-function cliffSlices(){if(CLIFF)return CLIFF;const im=PAINT.cliff,a=CLFN*TW/2/im.naturalWidth,av=CLFD/im.naturalHeight,out=[[],[]];
-  for(let side=0;side<2;side++)for(let k=0;k<CLFN;k++){const c=document.createElement('canvas');c.width=TW/2*TQ+2;c.height=(TH/2+CLFD)*TQ+2;const g=c.getContext('2d');g.scale(TQ,TQ);
-    const s=side?-.5:.5,e=-k*TW/2,f0=side?TW/4:0;g.transform(a,s*a,0,av,e,s*e+f0);g.drawImage(im,0,0);
-    if(side){g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='rgba(30,34,48,.28)';g.fillRect(0,0,c.width,c.height)}   // 오른쪽 면은 그늘
-    out[side].push(c)}
-  return CLIFF=out}
-// 평지 맵 앞 두 가장자리: 맵 땅이 뚝 끊기지 않게 어두운 흙빛 비탈이 원경 쪽으로 흐려진다 (변을 따라 비튼 그라데이션 네모 둘, 2026-12-24)
-function vistaSkirt(o){const c=VK.skirt[VISTA.vk]||VK.skirt.v_field,d=TH*4;
-  for(const s of[1,-1]){const len=(s>0?N:NH)*TW/2,x=o.x+(s>0?-NH*TW/2:N*TW/2),y=o.y+(s>0?NH:N)*TH/2,by=o.y+(N+NH)*TH/2;if(by+d<0||y>H)continue;
-    ctx.save();ctx.transform(s,TH/TW,0,1,x,y);const g=ctx.createLinearGradient(0,-1,0,d);g.addColorStop(0,`rgba(${c},1)`);g.addColorStop(.35,`rgba(${c},.72)`);g.addColorStop(1,`rgba(${c},0)`);ctx.fillStyle=g;ctx.fillRect(0,-1,len,d+1);ctx.restore()}}
-function vistaCliff(o){if(!pOk('cliff'))return;const C2=cliffSlices(),w=TW/2+2/TQ,h=TH/2+CLFD+2/TQ;
-  for(let i=0;i<N;i++){const j=NH-1,x=o.x+(i-j)*TW/2,y=o.y+(i+j)*TH/2;if(x<-TW||x>W+TW||y>H||y+CLFD<-TH)continue;ctx.drawImage(C2[0][i%CLFN],x-TW/2,y+TH/2,w,h)}
-  for(let j=0;j<NH;j++){const i=N-1,x=o.x+(i-j)*TW/2,y=o.y+(i+j)*TH/2;if(x<-TW||x>W+TW||y>H||y+CLFD<-TH)continue;ctx.drawImage(C2[1][(CLFN-j%CLFN)%CLFN],x,y+TH/2,w,h)}}
+// ---------- 맵 앞쪽으로 이어지는 땅 (동훈님 2026-12-24 "하단이 너무 어색", "맵이 공중에 있는 것 같잖아, 하늘정원이야?") ----------
+// 바깥 맵의 앞 두 변(j=NH 왼쪽 아래, i=N 오른쪽 아래) 너머에 그 맵의 바닥 그림을 변을 거울 삼아 뒤집어 깐다: 길·풀·물이 변에서 그대로 이어진다.
+// 나무·바위도 거울 자리에 그리고, 멀수록 어둡게 덮어 못 가는 곳임을 알린다. 바닥 굽기는 앞 두 변을 어둡게 바래지 않는다(vistaOpen → o.open)
+const vistaOpen=()=>{const R=REGION();return VISTA.on&&!!R&&!R.in&&!R.hall&&!R.cave};
+function vistaFlat(src){const c=document.createElement('canvas');c.width=src.width>>1;c.height=src.height>>1;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(src,0,0,c.width,c.height);return c}   // 높낮이 맵은 턱을 세우기 전 바닥을 반 크기로 쥔다
+// 거울 다섯: 왼쪽 앞, 오른쪽 앞, 맨 앞 모서리, 왼쪽·오른쪽 모서리. [칸 범위 i0,i1,j0,j1, 변환 a,b,c,d,e,f] (맵 (0,0)이 원점)
+const vExtM=()=>[[0,N,NH,2*NH,0,.5,2,0,-NH*TW,NH*TH],[N,2*N,0,NH,0,-.5,-2,0,N*TW,N*TH],[N,2*N,NH,2*NH,-1,0,0,-1,(N-NH)*TW,(N+NH)*TH],[-N,0,NH,2*NH,-1,0,0,-1,-NH*TW,NH*TH],[N,2*N,-NH,0,-1,0,0,-1,N*TW,N*TH]];
+// 화면 네 귀퉁이가 걸치는 칸 범위
+function vExtView(o){const f=(x,y)=>{const a=(x-o.x)/(TW/2),b=(y-o.y)/(TH/2);return[(a+b)/2,(b-a)/2]},a=f(0,0),b=f(W,0),c=f(0,H),d=f(W,H);return{i0:a[0],i1:d[0],j0:b[1],j1:c[1],on:d[0]>N||c[1]>NH}}
+function vistaExt(o){if(!P||!vistaOpen()||ground.chunked)return;const V=vExtView(o);if(!V.on)return;
+  const gx=o.x-NH*TW/2,gw=(N+NH)*TW/2,gh=(N+NH)*TH/2,im=ground.elev?ground.flat:ground;if(!im)return;
+  for(const m of vExtM()){if(m[0]>V.i1||m[1]<V.i0||m[2]>V.j1||m[3]<V.j0)continue;
+    if(o.x+(m[1]-m[2])*TW/2<0||o.x+(m[0]-m[3])*TW/2>W||o.y+(m[0]+m[2])*TH/2>H||o.y+(m[1]+m[3])*TH/2<0)continue;
+    ctx.save();ctx.translate(o.x,o.y);ctx.transform(m[4],m[5],m[6],m[7],m[8],m[9]);ctx.translate(-o.x,-o.y);ctx.drawImage(im,gx,o.y,gw,gh);if(!ground.elev)seasonGround(ground,gx,o.y,gw,gh);ctx.restore()}}
+hook('drawList',list=>{if(!P||!vistaOpen()||ground.chunked)return;const o=toScreen0(0,0),V=vExtView(o);if(!V.on)return;const pp=toScreen(P.x,P.y);
+  for(let j=Math.max(-NH,Math.floor(V.j0)-1);j<Math.min(2*NH,V.j1+6);j++)for(let i=Math.max(-N,Math.floor(V.i0)-1);i<Math.min(2*N,V.i1+6);i++){
+    if(i<N&&j<NH||i<0&&j<NH||j<0&&i<N)continue;const si=i<0?-1-i:i>=N?2*N-1-i:i,sj=j<0?-1-j:j>=NH?2*NH-1-j:j,ob=objs[sj][si];if(!ob||!NATURAL.has(ob))continue;
+    const x0=o.x+(i-j)*TW/2,y0=o.y+(i+j+1)*TH/2;if(x0<-90||x0>W+90||y0<-20||y0>H+190)continue;
+    const{spr,L,snow,sa}=seaSpr(ob,si,sj),tall=ob!=='rock',fade=tall&&Math.abs(x0-pp.x)<58&&y0-pp.y<spr.height-10&&y0>pp.y,a=fade?.4:1,x=x0-spr.width/2,y=y0-spr.height+(tall?12:10);
+    list.push({d:i+j+1,f:()=>{for(const[s,al]of L){ctx.globalAlpha=a*al;ctx.drawImage(s,x,y)}if(snow){ctx.globalAlpha=a*Math.min(1,sa);ctx.drawImage(snow,x,y)}ctx.globalAlpha=1}})}
+  const c=VK.dim[VISTA.vk]||VK.dim._;   // 멀수록 어둡게: 변을 따라 비튼 네모 둘
+  list.push({L:LY.ENT,d:1e6,f:()=>{for(const s of[1,-1]){const x=o.x+(s>0?-NH*TW/2:N*TW/2),y=o.y+(s>0?NH:N)*TH/2;ctx.save();ctx.transform(1,s*TH/TW,0,1,x,y);
+    const g=ctx.createLinearGradient(0,0,0,TH*VK.dimN);g.addColorStop(0,`rgba(${c},0)`);g.addColorStop(1,`rgba(${c},${VK.dimA})`);ctx.fillStyle=g;ctx.fillRect(-x,0,W,H*2);ctx.restore()}}})});
 // 벚나무 그림을 나무 칸 그림 틀(아래 12px가 뿌리 자리)에 맞춘 캔버스로
 let PCHERRY=null;
 function paintCherry(){if(PCHERRY||!pOk('cherry'))return PCHERRY;const im=PAINT.cherry,w=168,h=Math.round(im.naturalHeight*w/im.naturalWidth),c=document.createElement('canvas');c.width=w;c.height=h+14;const g=c.getContext('2d');
@@ -291,7 +293,7 @@ const PSPR=[['tree',()=>TREES,118,12],['tree',()=>MAPLES,112,12],['pine',()=>PIN
 function paintSprites(){if(!VISTA.on)return;for(const[nm,arr,w,pad]of PSPR){if(!pOk(nm))continue;const A=arr(),v=[paintSpr(nm,w,pad,0),paintSpr(nm,Math.round(w*.92),pad,1),paintSpr(nm,Math.round(w*1.06),pad,0)];for(let i=0;i<A.length;i++)A[i]=v[i%3]}}
 // 바깥 맵 어디서나 쓰는 그림은 시작할 때, 건물 그림은 그 건물이 있는 맵에 들어올 때 연다
 if(BRUSH.on)pOpen('brush');   // 이펙트 붓 질감 (r_brush.js)
-if(VISTA.on){for(const k of['stone','grass','cliff','cloudsea','cherry','spire','lamp','props','walls'])pOpen(k);
+if(VISTA.on){for(const k of['stone','grass','cherry','spire','lamp','props','walls'])pOpen(k);
   Promise.all([...new Set(PSPR.map(e=>e[0]))].map(k=>{const im=pOpen(k);return im&&im.decode?im.decode().catch(()=>0):0})).then(paintSprites)}
 hook('regionLoaded',()=>{if(VISTA.on&&(REGION().dead||builds.some(b=>b._dk||b._rb)))for(const k of['hole','rub1','rub2'])pOpen(k);
   if(VISTA.on&&!REGION().in&&!REGION().hall&&!REGION().cave)vOpen(vistaKey());   // 이 맵의 원경을 미리 연다

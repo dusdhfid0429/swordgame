@@ -143,6 +143,7 @@ function elevSil(i,j){const k=j*N+i,c=HBR[k]?Array(4).fill(ELV[k]*LH):cornerH(i,
   const ys=p.map(q=>q[1]);return{p,x0:ax-33,x1:ax+33,y0:Math.min(...ys)-1,y1:Math.max(...ys)+1,top:Math.max(...c)}}
 function elevBuild(){ESIL=null;if(!ELV||!ground||ground.chunked)return;
   if(!ground.elev){const src=ground,sm=src.sm,K=sm?sm.k:1,X0=sm?sm.X0:-NH*TW/2,Y0=sm?sm.Y0:0,pad=Math.ceil((ELMAX*LH+24)*K),padW=pad/K,s=src.getContext('2d');
+    const flat=vistaOpen()?vistaFlat(src):null;   // 맵 앞으로 이어 깔 평평한 바닥 (g_vista.js vistaExt)
     // 벼랑 발치 그늘 (낮은 칸 쪽)
     for(let j=0;j<NH;j++)for(let i=0;i<N;i++){const h=hLv(i+.5,j+.5);
       for(const[dx,dy]of[[1,0],[0,1]]){const a=i+dx,b=j+dy;if(a>=N||b>=NH)continue;const d=h-hLv(a+.5,b+.5);if(d<.9||HBR[b*N+a]||HBR[j*N+i])continue;
@@ -153,7 +154,7 @@ function elevBuild(){ESIL=null;if(!ELV||!ground||ground.chunked)return;
     const order=[];for(let j=0;j<NH;j++)for(let i=0;i<N;i++){const k=j*N+i;if(ELV[k]||HST[k]||HBR[k])order.push(k)}
     order.sort((a,b)=>(a%N+(a/N|0))-(b%N+(b/N|0))||a-b);
     for(const k of order){const i=k%N,j=(k-i)/N,cc=HBR[k]?Array(4).fill(ELV[k]*LH):cornerH(i,j),top=Math.max(...cc);elevPiece(g,i,j,(i-j)*TW/2-32,(i+j)*TH/2-top,src)}
-    c.elev=1;if(src.baking)c.src=src;c.padW=padW;c.K=K;c.X0=X0;c.Y0=Y0-padW;GROUND[REG]=c;ground=c}
+    c.elev=1;Object.assign(c,{flat});if(src.baking)c.src=src;c.padW=padW;c.K=K;c.X0=X0;c.Y0=Y0-padW;GROUND[REG]=c;ground=c}
   ESIL=new Array(N*NH);for(let j=0;j<NH;j++)for(let i=0;i<N;i++){const k=j*N+i;if(ELV[k]||HST[k]||HBR[k])ESIL[k]=elevSil(i,j)}}
 // 높은 칸 뒤(위쪽)에 서 있어 그 칸에 가려져야 하는 것: 그 칸 윤곽만 바닥 그림에서 다시 오려 그 깊이에 덮는다
 function elevRedraw(s){const ox=-cam.x+W/2,oy=-cam.y+H/2,g=ground,K=g.K;

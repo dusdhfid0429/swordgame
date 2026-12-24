@@ -84,7 +84,7 @@ function seaSpr(ob,i,j){const vt=vistaTree(ob,i,j);if(vt)return vt;const set=SPR
 // ---------- 바닥 계절 겹 ----------
 const SEA_TINT={snow:[236,241,248],fall:[158,116,48],bloom:[112,162,62]};
 // 2026-12-01: 픽셀 계산을 seaPix(o)로 떼어 일꾼에서도 돌린다 (o만 본다: 칸은 o.G). 놀이 중에 계절 겹이 처음 생길 때(알파가 아직 옅을 때)는 일꾼에 맡긴다 (g_hitch.js seaLater)
-function seaOpts(c,kind){const m=c.sm,LS=SEA.res;return{lw:Math.ceil(c.width*LS),lh:Math.ceil(c.height*LS),LS,m:{x0:m.x0,y0:m.y0,C:m.C,CH:m.CH,k:m.k,X0:m.X0,Y0:m.Y0},kind,tc:SEA_TINT[kind],N,NH,G:bakeTiles()}}
+function seaOpts(c,kind){const m=c.sm,LS=SEA.res;return{lw:Math.ceil(c.width*LS),lh:Math.ceil(c.height*LS),LS,m:{x0:m.x0,y0:m.y0,C:m.C,CH:m.CH,k:m.k,X0:m.X0,Y0:m.Y0},kind,tc:SEA_TINT[kind],N,NH,open:vistaOpen(),G:bakeTiles()}}
 function mkSeaLayer(c,kind,d0){const m=c.sm;if(!m)return null;
   const o=seaOpts(c,kind),{lw,lh,LS}=o,L=document.createElement('canvas');L.width=lw;L.height=lh;const g=L.getContext('2d');
   g.putImageData(pixImg(d0||seaPix(o),lw,lh,g),0,0);
@@ -110,7 +110,7 @@ function seaPix(o){const{lw,lh,LS,m,kind,tc,N,NH}=o,tileG=pixTile(o),d=new Uint8
       if(hash(lx*7,ly)>.996){R=Gr=B=255;al=1}}
     else if(kind==='fall'){if(t===0||t===7||t===9){al=.5;R+=f*40-20;Gr+=f*24-12}else if(t===5)al=.35}
     else if(t===0||t===9)al=.24;
-    if(!al)continue;const i=(ly*lw+lx)*4,ed=Math.min(gx,gy,N-gx,NH-gy);
+    if(!al)continue;const i=(ly*lw+lx)*4,ed=o.open?Math.min(gx,gy):Math.min(gx,gy,N-gx,NH-gy);
     d[i]=R;d[i+1]=Gr;d[i+2]=B;d[i+3]=255*al*Math.min(1,ed/1.6)}
   return d}
 // 낙엽·봄꽃 점
