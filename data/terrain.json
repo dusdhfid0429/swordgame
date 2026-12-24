@@ -52,5 +52,13 @@
   "s": {"hi": [186, 186, 192], "mid": [116, 114, 118], "dk": [52, 52, 58], "pat": "streak", "cap": 1, "tree": 0, "top": "sharp", "h": [160, 220]},
   "d": {"hi": [130, 124, 118], "mid": [82, 78, 74], "dk": [34, 32, 30], "pat": "scree", "cap": 1, "tree": 0, "top": "flat", "h": [130, 170]},
   "y": {"hi": [226, 196, 140], "mid": [186, 150, 100], "dk": [104, 80, 54], "pat": "strata", "tree": 0, "top": "flat", "h": [80, 120]}
+ },
+ "_VISTAK_NOTE": "2026-12-24 동훈님 \"성도에 있는데 원경이 위는 산, 아래는 구름인 것 자체가 어색\" + \"산 테마별 그림도 같이\": 맵마다 원경 그림(assets/paint/<이름>.webp)을 고른다. 산 위 맵(본산·명산·명소 중 mount 테마)은 mount, 성읍·개봉·세가 장원은 city, 봉우리 팔레트가 k(석회암 봉우리)면 spireK, 나머지는 plain[테마] 또는 field. 맵 앞쪽(화면 아래)은 원경 대신 그 맵의 땅이 이어지고(g_vista.js vistaExt) dim 색이 dimN칸에 걸쳐 dimA까지 어둡게 덮는다. 그림이 없으면 vista(초록 봉우리).",
+ "VISTAK": {
+  "mount": {"peak": "vista", "forest": "vista", "snow": "v_snowm", "canyon": "v_canyon", "dark": "v_dark", "sand": "v_sandm"},
+  "city": "v_city", "karstLm": ["장가계", "계림", "석림"], "spireK": "v_karst", "field": "v_field",
+  "plain": {"karst": "v_karst", "tea": "v_karst", "desert": "v_sandp", "gobi": "v_sandp", "sand": "v_sandp", "loess": "v_sandp", "plateau": "v_snowp", "cold": "v_snowp", "snow": "v_snowp", "manor": "v_city", "peak": "vista", "canyon": "v_canyon", "dark": "v_dark"},
+  "dim": {"_": "14,18,10", "v_sandp": "60,42,22", "v_sandm": "60,42,22", "v_canyon": "44,20,12", "v_snowp": "50,58,72", "v_snowm": "50,58,72", "v_dark": "8,6,10"},
+  "dimN": 9, "dimA": 0.5
  }
 }
