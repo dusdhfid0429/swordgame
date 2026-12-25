@@ -89,9 +89,9 @@ function joyDir(dx,dy){const gx=dx/TW+dy/TH,gy=dy/TH-dx/TW,l=Math.hypot(gx,gy)||
   z.addEventListener('pointerup',up);z.addEventListener('pointercancel',up);}
 // 공격: 누르면 가장 가까운 적을 잡아 자동초식으로 싸운다. 누르고 있으면 쓰러뜨린 뒤 다음 적으로 넘어간다.
 function touchTarget(){if(P.target&&P.target.hp>0&&dist(P.target,P)<10)return true;let e=nearest(8,P,reachable);if(!e&&forceAtk){const t=nearestThing(6);if(t&&t.npc&&(typeof npcCanOut==='function'?npcCanOut(t.npc):t.npc.hq))e=typeof npcOut==='function'?npcOut(t.npc):masterOut(t.npc)}if(e){P.target=e;P.repath=0;P.path=null;P.medit=false;return true}return false}
-function hold(id,down,upf){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!playing||paused)return;b.classList.add('press');down()});
-  const u=()=>{b.classList.remove('press');if(upf)upf()};b.addEventListener('pointerup',u);b.addEventListener('pointercancel',u);b.addEventListener('pointerleave',u)}
-hold('t_atk',()=>{if(atkTalk){ctxNow=ctxPick();ctxT=performance.now();atkTalkSet(talkOnAtk())}if(atkTalk){eatClick();ctxNow.fn();return}touchAtk=true;if(!touchTarget())log('가까이 싸울 상대가 없습니다.','info')},()=>{touchAtk=false});
+function hold(id,down,upf){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!playing||paused)return;b.classList.add('press');down(e)});
+  const u=e=>{b.classList.remove('press');if(upf)upf(e)};b.addEventListener('pointerup',u);b.addEventListener('pointercancel',u);b.addEventListener('pointerleave',u)}
+hold('t_atk',e=>{if(atkTalk){ctxNow=ctxPick();ctxT=performance.now();atkTalkSet(talkOnAtk())}if(atkTalk){ctxDown($('t_atk'),ctxNow,e);return}touchAtk=true;if(!touchTarget())log('가까이 싸울 상대가 없습니다.','info')},e=>{touchAtk=false;ctxUp($('t_atk'),e)});
 // v323 초식 방향 끌기 (동훈님 2026-12-18 "사용하는 무공의 초식도 공격버튼 상하좌우에 표시", "터치는 안 되고 방향 드래그로만", "이름보단 동작·효과를 아이콘으로"):
 // 공격 단추 둘레 상·좌·하·우에 익힌 초식 중 높은 것 넷의 모양 아이콘을 보여 주고(누를 수 없음), 공격 단추를 누른 채 그 쪽으로 끌면 그 초식을 쓴다.
 // 그냥 누르면 예전처럼 자동초식. 익힌 초식이 없는 쪽으로 끌면 v223처럼 위=강한 초식, 옆=범위 초식
@@ -117,7 +117,7 @@ hold('ts_jh',()=>special('점혈'));hold('ts_dk',()=>special('독공'));
 hold('ts_gc',()=>{if(P.mats.금창약>0)useCon('금창약');else log('금창약이 없습니다. 약방에서 사거나 만드세요.','info')});
 hold('ts_sh',()=>{if(P.mats.소환단>0)useCon('소환단');else log('소환단이 없습니다. 약방에서 사거나 만드세요.','info')});
 hold('ts_bd',()=>special('암기'));
-hold('t_ctx',()=>{const c=ctxPick();if(c){eatClick();c.fn()}});
+hold('t_ctx',e=>{const c=ctxPick();if(c)ctxDown($('t_ctx'),c,e)},e=>ctxUp($('t_ctx'),e));
 // 빠른 버튼 (사용자 요청 2026-10-13 "질주·탈것 등은 HUD 버튼으로"; v329 동훈님 2026-12-19 "질주는 없어도 돼 제거해" → 질주 단추 없앰): 강제공격, 말 타고 내리기(말이 곁에 있거나 탔을 때만), 운기조식(싸움 중이 아닐 때만)
 hold('t_force',()=>toggleForce());hold('t_ride',()=>rideToggle());hold('t_med',()=>meditate());
 $('tmenu').addEventListener('click',()=>{if(!playing)return;if(typeof trnOpen!=='undefined'&&trnOpen)closeTrain();openPanel('menu')});
@@ -136,7 +136,7 @@ function ctxPick(){
   if(P.perch)return{l:'내려가기',fn:()=>perchDrop()};
   const t=nearestThing();
   if(t){if(t.npc)return{l:'대화',npc:t.npc,fn:()=>openNpc(t.npc)};if(t.house)return{l:REG===HOME_ID||typeof estHomeIn==='function'&&estHomeIn()?'집':'들어가기',fn:openHouse};if(t.spouse)return{l:'가족',fn:familyTalk};
-    if(t.plot)return{l:'농사',fn:()=>interact(t)};return{l:NODEL[t.node.t]||'행동',fn:()=>interact(t)}}
+    if(t.plot)return{l:'농사',fn:()=>interact(t)};if(!(t.node.cd>0))return{l:NODEL[t.node.t]||'행동',fn:()=>interact(t)}}   // 다 캔 채집터·뒤진 자리는 다시 자랄 때까지 단추에 올리지 않는다 (공격 단추가 공격으로 돌아간다)
   const b=P.target&&P.target.hp>0&&P.target.d.beast&&P.target.d.tame&&dist(P.target,P)<3.2?P.target:null;
   if(b)return{l:'길들이기',fn:()=>tame(b)};
   return null}   // 승마·하마·운기는 빠른 버튼(t_ride·t_med)으로 옮겼다
@@ -149,8 +149,23 @@ const foeOnMe=()=>mobs.some(m=>m.hp>0&&m.aggro&&!m.tgt&&!m.d.villager&&!peaceful
 // 누르는 순간 대화 창이 손가락 밑에 열리므로, 뒤따르는 click이 창 안 단추(행낭 열기 등)를 누르지 않게 한 번 삼킨다 (CI t3: 행낭 창이 열림)
 // 방금 누른 단추의 딸림 click 하나만 삼킨다 (2026-12-23: 450ms 동안 모두 삼켜서, 대화 창을 연 직후 빠르게 누른 첫 단추가 씹혔다)
 function eatClick(){const f=e=>{e.stopPropagation();e.preventDefault();document.removeEventListener('click',f,true)};document.addEventListener('click',f,true);setTimeout(()=>document.removeEventListener('click',f,true),450)}
-function talkOnAtk(){return !!(ctxNow&&ctxNow.npc&&!forceAtk&&!atkAuto&&!(P.target&&P.target.hp>0)&&!foeOnMe()&&!G.duel&&!document.body.classList.contains('clash-on'))}
-function atkTalkSet(on){const b=$('t_atk');if(on)txt(qc(b,'.nm'),ctxNow.npc.n||'');if(on===atkTalk)return;atkTalk=on;b.classList.toggle('talk',on);if(b.dataset.lbl==null)txt(qc(b,'span'),on?'대화':'공격');if(!on)txt(qc(b,'.nm'),'');document.body.classList.toggle('atk-talk',on);if(on)touchAtk=false}   // 상황 버튼은 프레임 수가 아니라 실제 시간 0.15초마다 고른다 (느린 기기에서 늦게 뜨던 것)
+// v331 공격 단추 = 상황별 행동 단추 (동훈님 2026-12-25 "채집 버튼도 공격버튼에 포함해서 상태에 따라 변경… 공격, 대화, 채집 등 상황에 따라 인터랙션 시 받는 타임이 다르게"):
+// 대화뿐 아니라 채집·채광·벌목·낚시·뒤지기·열기·금고·농사·집·명소 등 곁에 있는 일이 모두 공격 단추에 올라온다 (싸우는 중·강제공격·자동 공격 모드는 예전처럼 공격 + 상황 단추).
+// 행동마다 단추가 받아들이는 때가 다르다 (data/fight.json act.mode): 공격 = 누르는 순간, 대화·집·농사 같은 열기 = 톡 쳤다 뗄 때(오래 누르거나 끌면 취소),
+// 채집·뒤지기 같은 일 = 누르고 있는 동안 진행(일마다 걸리는 시간이 다르고 단추 둘레가 차오른다, 손을 떼면 멈춤). 길들이기·내려가기는 누르는 순간이고 상황 단추에만 남는다.
+const ACT=GD.FIGHT.act,ctxMode=c=>c?ACT.mode[c.l]||ACT.def:'';
+let ctxHold=null;
+function ctxDown(b,c,e){if(!c)return;const m=ctxMode(c);ctxHold=null;
+  if(m==='down'){eatClick();c.fn();return}
+  if(m==='hold'){c.fn();if(P.chan){P.chan.hold=b.id;ctxHold={b,m,c}}return}   // 이미 캔 자리면 interact가 알림만 남기고 끝
+  ctxHold={b,m,c,t0:performance.now(),x:e?e.clientX:0,y:e?e.clientY:0};
+  const mv=ev=>{if(ctxHold&&ctxHold.m==='tap'&&Math.hypot(ev.clientX-ctxHold.x,ev.clientY-ctxHold.y)>ACT.drag)ctxHold=null};b.addEventListener('pointermove',mv);setTimeout(()=>b.removeEventListener('pointermove',mv),ACT.tapMax*1000+200)}
+function ctxUp(b,e){const h=ctxHold;if(!h||h.b!==b)return;ctxHold=null;
+  if(h.m==='tap'){if(performance.now()-h.t0<=ACT.tapMax*1000&&(b.id!=='t_atk'||atkTalk)){eatClick();h.c.fn()}return}
+  if(h.m==='hold'&&P.chan&&P.chan.hold===b.id){P.chan=null;log('손을 떼어 그만두었습니다.','info')}}
+function talkOnAtk(){return !!(ctxNow&&ctxMode(ctxNow)!=='down'&&!forceAtk&&!atkAuto&&!(P.target&&P.target.hp>0)&&!foeOnMe()&&!G.duel&&!document.body.classList.contains('clash-on'))}
+function atkTalkSet(on){const b=$('t_atk'),c=on?ctxNow:null,m=ctxMode(c);txt(qc(b,'.nm'),c&&c.npc?c.npc.n||'':'');b.classList.toggle('hold',m==='hold');b.dataset.ctx=c?c.l:'';if(b.dataset.lbl==null)txt(qc(b,'span'),c?c.l:'공격');
+  if(on===atkTalk)return;atkTalk=on;b.classList.toggle('talk',on);document.body.classList.toggle('atk-talk',on);if(on)touchAtk=false}   // 상황 버튼은 프레임 수가 아니라 실제 시간 0.15초마다 고른다 (느린 기기에서 늦게 뜨던 것)
 function touchHud(){
   if(P.mode!=='auto')P.mode='auto';
   for(const b of TBAR.querySelectorAll('.tbi'))b.classList.toggle('on',b.dataset.p==='train'?!!trnOpen:panel===b.dataset.p);
@@ -170,6 +185,7 @@ function touchHud(){
   for(const[id,k]of[['ts_gc','금창약'],['ts_sh','소환단']]){const b=$(id);txt(qc(b,'em'),P.mats[k]||0);b.classList.toggle('off',!(P.mats[k]>0))}
   {const b=$('ts_bd');b.hidden=!P.sp.암기;if(P.sp.암기){txt(qc(b,'em'),P.mats.비도||0);b.classList.toggle('off',!(P.mats.비도>0)||P.scd.암기>0||P.qi<SPEC.암기.qi);cd('ts_bd',P.scd.암기/SPEC.암기.cd)}}
   $('t_atk').classList.toggle('on',!!(P.target&&P.target.hp>0));
+  for(const id of['t_atk','t_ctx']){const b=$(id),on=!!(P.chan&&P.chan.hold===id);b.classList.toggle('chg',on);if(on)b.style.setProperty('--hp',clamp(P.chan.t/P.chan.dur,0,1).toFixed(3))}   // v331 누르고 있는 일의 진행 고리
   tfDraw();
   {const now=performance.now();if(now-ctxT>=150){ctxT=now;ctxNow=ctxPick();atkTalkSet(talkOnAtk());const c=$('t_ctx');c.hidden=!ctxNow||atkTalk;if(ctxNow)txt(qc(c,'span'),ctxNow.l);
     $('t_force').classList.toggle('on',forceAtk);
