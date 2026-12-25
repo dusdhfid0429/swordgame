@@ -234,6 +234,7 @@ function draw(){
     if(FURN[ob]){const mg=REGION().hall&&REGION().hall.mg;list.push({d:i+j+1,f:()=>drawFurn(ob,i,j,mg)});continue}
     if(ob.startsWith('flag:')){if(REGION().dead)continue;list.push({d:i+j+1,f:()=>drawFlag(i,j,ob.slice(5))});continue}
     if(ob==='cmouth'){const m=ptMouth(i,j);if(m){const a=i+j+1>P.x+P.y&&Math.abs(p.x-pp.x)<62&&p.y-pp.y<m.ht-20&&p.y>pp.y?.4:1;list.push({x:m.x,y:m.y,hw:m.hw,ht:/** @type {number} */(m.ht),d:i+j+1,f:()=>m.f(a)});continue}}   // 그림 동굴 입구 (g_portal.js)
+    if(edgeLow(i,j)&&NATURAL.has(ob)&&!(P.perch&&P.perch.i===i&&P.perch.j===j)&&edgeBush(list,i,j))continue;   // 맵 앞 끝 두 줄은 낮은 덤불 (g_edge.js)
     const{spr,L,snow,sa}=seaSpr(ob,i,j),tall=ob!=='rock';   // v173: 계절 그림(겹쳐 서서히 바뀜) + 쌓인 눈 겹
     const fade=tall&&!(P.perch&&P.perch.i===i&&P.perch.j===j)&&i+j+1>P.x+P.y&&Math.abs(p.x-pp.x)<(ob==='spire'?60:55)&&p.y-pp.y<spr.height-10&&p.y>pp.y;
     list.push({x:i+.5,y:j+.5,hw:spr.width/2,ht:spr.height,d:i+j+1,f:()=>{const x=p.x-spr.width/2,y=p.y-spr.height+(tall?12:10),a=fade?.4:1;for(const[s,al]of L){ctx.globalAlpha=a*al;ctx.drawImage(s,x,y)}if(snow){ctx.globalAlpha=a*Math.min(1,sa);ctx.drawImage(snow,x,y)}ctx.globalAlpha=1}})}

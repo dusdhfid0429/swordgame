@@ -178,15 +178,6 @@ function vistaExt(o){if(!P||!vistaOpen()||ground.chunked)return;const V=vExtView
   for(const m of vExtM()){if(m[0]>V.i1||m[1]<V.i0||m[2]>V.j1||m[3]<V.j0)continue;
     if(o.x+(m[1]-m[2])*TW/2<0||o.x+(m[0]-m[3])*TW/2>W||o.y+(m[0]+m[2])*TH/2>H||o.y+(m[1]+m[3])*TH/2<0)continue;
     ctx.save();ctx.translate(o.x,o.y);ctx.transform(m[4],m[5],m[6],m[7],m[8],m[9]);ctx.translate(-o.x,-o.y);ctx.drawImage(im,gx,o.y,gw,gh);if(!ground.elev)seasonGround(ground,gx,o.y,gw,gh);ctx.restore()}}
-hook('drawList',list=>{if(!P||!vistaOpen()||ground.chunked)return;const o=toScreen0(0,0),V=vExtView(o);if(!V.on)return;const pp=toScreen(P.x,P.y);
-  for(let j=Math.max(-NH,Math.floor(V.j0)-1);j<Math.min(2*NH,V.j1+6);j++)for(let i=Math.max(-N,Math.floor(V.i0)-1);i<Math.min(2*N,V.i1+6);i++){
-    if(i<N&&j<NH||i<0&&j<NH||j<0&&i<N)continue;const si=i<0?-1-i:i>=N?2*N-1-i:i,sj=j<0?-1-j:j>=NH?2*NH-1-j:j,ob=objs[sj][si];if(!ob||!NATURAL.has(ob)||gateLow(i,j))continue;
-    const x0=o.x+(i-j)*TW/2,y0=o.y+(i+j+1)*TH/2;if(x0<-90||x0>W+90||y0<-20||y0>H+190)continue;
-    const{spr,L,snow,sa}=seaSpr(ob,si,sj),tall=ob!=='rock',fade=tall&&Math.abs(x0-pp.x)<58&&y0-pp.y<spr.height-10&&y0>pp.y,a=fade?.4:1,x=x0-spr.width/2,y=y0-spr.height+(tall?12:10);
-    list.push({d:i+j+1,f:()=>{for(const[s,al]of L){ctx.globalAlpha=a*al;ctx.drawImage(s,x,y)}if(snow){ctx.globalAlpha=a*Math.min(1,sa);ctx.drawImage(snow,x,y)}ctx.globalAlpha=1}})}
-  const c=VK.dim[VISTA.vk]||VK.dim._;   // 멀수록 어둡게: 변을 따라 비튼 네모 둘
-  list.push({L:LY.ENT,d:1e6,f:()=>{for(const s of[1,-1]){const x=o.x+(s>0?-NH*TW/2:N*TW/2),y=o.y+(s>0?NH:N)*TH/2;ctx.save();ctx.transform(1,s*TH/TW,0,1,x,y);
-    const g=ctx.createLinearGradient(0,0,0,TH*VK.dimN);g.addColorStop(0,`rgba(${c},0)`);g.addColorStop(1,`rgba(${c},${VK.dimA})`);ctx.fillStyle=g;ctx.fillRect(-x,0,W,H*2);ctx.restore()}}})});
 // 벚나무 그림을 나무 칸 그림 틀(아래 12px가 뿌리 자리)에 맞춘 캔버스로
 let PCHERRY=null;
 function paintCherry(){if(PCHERRY||!pOk('cherry'))return PCHERRY;const im=PAINT.cherry,w=168,h=Math.round(im.naturalHeight*w/im.naturalWidth),c=document.createElement('canvas');c.width=w;c.height=h+14;const g=c.getContext('2d');
