@@ -3,7 +3,7 @@
 // 옛 저장을 새 형식으로 옮기는 일은 모두 여기 MIGRATE에서, 번호 순서대로 한 번씩만 한다.
 // 형식을 바꿀 때: SAVE_VER를 1 올리고 MIGRATE 끝에 "옛 번호 → 새 번호" 함수를 하나 더한다.
 // 옮기는 함수는 저장 자료(d)만 고친다. 게임 상태(P, G)는 건드리지 않는다. 테스트: tests/t34_save.js
-const SAVE_VER=11;
+const SAVE_VER=12;
 const MIGRATE=[
   // v0 → v1: 그동안 여러 파일에 흩어져 있던 옮기기를 한데 모음
   d=>{
@@ -41,13 +41,15 @@ const MIGRATE=[
   d=>beltMigrate(d),
   // v10 → v11: 세외오궁 대문파 (g_sect SEOE, 사용자 2026-11-11). 인원을 새 기준 인원 비율로 늘리고, 증축 기록을 지우고, 무공이 바뀐 장백파 초식 칸을 맞춘다
   d=>seoeMigrate(d),
+  // v11 → v12: 예도 지급(v253)이 v10→v11 안에만 있어 이미 v11이던 저장은 못 받았다 (새벽 점검 2026-12-25). 예도가 있으면 아무것도 안 한다
+  d=>yedoGift(d),
 ];
 function seoeMigrate(d){const g=d.G,W=GD.SEOE_WAS||{},B=STORY.POP.base;
   if(g)for(const[sid,was]of Object.entries(W)){const k=(B[sid]||B.big)/(B[was]||60);
     for(const m of[g.pop,g.popPrev])if(m&&m[sid]>0)m[sid]=Math.round(m[sid]*k*10)/10;
     if(g.slt)delete g.slt[sid];if(g.sbuild)delete g.sbuild[sid]}
   jbFix(d);yedoGift(d);return d}
-// 장백파 무공 초식 칸과 비급 이름을 지금 무공(ARTS)에 맞춘다 (v11 세외오궁, v12 예도)
+// 장백파 무공 초식 칸과 비급 이름을 지금 무공(ARTS)에 맞춘다 (v11 세외오궁; 예도 지급은 yedoGift, v11·v12 옮기기)
 function jbFix(d){const p=d.P,g=d.G;if(p&&p.arts)for(const[id,x]of Object.entries(p.arts))if(/^S_jangbaek_\d+$/.test(id)&&ARTS[id]&&x){const k=(x.f||[]).filter(Boolean).length;x.f=ARTS[id].forms.map((_,i)=>i<k)}
   const walk=o=>{if(!o||typeof o!=='object')return;if(Array.isArray(o)){o.forEach(walk);return}
     if(o.slot==='book'&&/^S_jangbaek_\d+$/.test(o.art||'')&&ARTS[o.art]){const a=ARTS[o.art];o.form=Math.min(o.form||0,a.forms.length-1);o.name=`${a.n} 비급 · ${a.forms[o.form].n}`}
