@@ -60,10 +60,11 @@ function gateLift(list){const R=REGION(),B=list.filter(o=>o.b);for(const o of li
   for(const q of B){const b=q.b;if(q.d<=o.d)continue;const own=g.hb?g.hb.x===b.x&&g.hb.y===b.y:g.x>b.x-1&&g.x<b.x+b.w+1&&g.y>b.y-1&&g.y<b.y+b.h+1;if(own||gateUnder(g,b))o.d=q.d+.005}}}
 function gateUnder(g,b){for(let k=1;k*TH<buildTall(b);k++)if(g.x+k>=b.x-.6&&g.x+k<b.x+b.w+.6&&g.y+k>=b.y-.6&&g.y+k<b.y+b.h+.6)return true;return false}
 // 2) 출입구 그림 앞의 키 큰 나무·봉우리: 맵 안쪽 칸은 낮은 바위로 그린다(막힌 칸 그대로). 맵 앞 끝의 덤불(g_edge.js)도 이 자리는 비운다
-let GLOW_K='',GLOW=new Set();
+//    칸마다 불리므로(g_draw·g_vista) 열쇠 글을 만들지 않고 지역·출입구 배열·수·첫 자리만 견준다 (새벽 점검 2026-12-25)
+let GLOW_R=null,GLOW_A=null,GLOW_N=-1,GLOW_X=NaN,GLOW=new Set();
 const glowKey=(i,j)=>(j+NH)*3*N+i+N;
-function gateLow(i,j){const G=REGION().gates||[],k=REG+':'+G.length+':'+(G[0]?G[0].x:0);
-  if(k!==GLOW_K){GLOW_K=k;GLOW=new Set();for(const g of G){if(g.gyc!=null)continue;const w=g.door?1.8:3,x=Math.floor(g.x),y=Math.floor(g.y);
+function gateLow(i,j){const G=REGION().gates||[],x0=G.length?G[0].x:0;
+  if(REG!==GLOW_R||G!==GLOW_A||G.length!==GLOW_N||x0!==GLOW_X){GLOW_R=REG;GLOW_A=G;GLOW_N=G.length;GLOW_X=x0;GLOW=new Set();for(const g of G){if(g.gyc!=null)continue;const w=g.door?1.8:3,x=Math.floor(g.x),y=Math.floor(g.y);
     for(let b=-6;b<=9;b++)for(let a=-6;a<=9;a++){const s=x+a+.5-g.x+y+b+.5-g.y,t=x+a-y-b-(g.x-g.y);if(s>.2&&s<8&&Math.abs(t)<w)GLOW.add(glowKey(x+a,y+b))}}}
   return GLOW.has(glowKey(i,j))}
 function faceSet(){if(!builds||!builds.length||REGION().hall)return;const est=!!REGION().est;
