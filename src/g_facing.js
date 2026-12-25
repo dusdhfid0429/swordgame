@@ -59,7 +59,7 @@ function gateLift(list){const R=REGION(),B=list.filter(o=>o.b);for(const o of li
   if(R.cave||R.tn){o.d+=9;continue}o.d+=R.hall||R.in?2:6;
   for(const q of B){const b=q.b;if(q.d<=o.d)continue;const own=g.hb?g.hb.x===b.x&&g.hb.y===b.y:g.x>b.x-1&&g.x<b.x+b.w+1&&g.y>b.y-1&&g.y<b.y+b.h+1;if(own||gateUnder(g,b))o.d=q.d+.005}}}
 function gateUnder(g,b){for(let k=1;k*TH<buildTall(b);k++)if(g.x+k>=b.x-.6&&g.x+k<b.x+b.w+.6&&g.y+k>=b.y-.6&&g.y+k<b.y+b.h+.6)return true;return false}
-// 2) 출입구 그림 앞의 키 큰 나무·봉우리: 맵 안쪽 칸은 낮은 바위로 그리고(막힌 칸 그대로), 맵 바깥 거울 땅의 것은 그리지 않는다
+// 2) 출입구 그림 앞의 키 큰 나무·봉우리: 맵 안쪽 칸은 낮은 바위로 그린다(막힌 칸 그대로). 맵 앞 끝의 덤불(g_edge.js)도 이 자리는 비운다
 let GLOW_K='',GLOW=new Set();
 const glowKey=(i,j)=>(j+NH)*3*N+i+N;
 function gateLow(i,j){const G=REGION().gates||[],k=REG+':'+G.length+':'+(G[0]?G[0].x:0);

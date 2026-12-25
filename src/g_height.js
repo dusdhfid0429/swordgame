@@ -12,7 +12,7 @@ function treeZ(ob,i,j){const set=SPRITES[ob],s=set[(i*7+j*3)%set.length];return 
 // 그 자리의 높은 곳: 지붕이나 나무
 function perchAt(x,y){const i=Math.floor(x),j=Math.floor(y);if(i<0||j<0||i>=N||j>=NH)return null;const o=objs[j][i];
   if(o==='B'){const b=buildAt(i,j);return b?{k:'roof',b,z:roofZ(b)}:null}
-  if(PERCH_TREE[o])return{k:'tree',i,j,z:treeZ(o,i,j),x:i+.5,y:j+.5};return null}
+  if(PERCH_TREE[o]&&!edgeLow(i,j))return{k:'tree',i,j,z:treeZ(o,i,j),x:i+.5,y:j+.5};return null}
 const samePerch=(a,b)=>!!a&&!!b&&a.k===b.k&&(a.k==='roof'?a.b===b.b:a.i===b.i&&a.j===b.j);
 const onRoof=(b,x,y,m=.18)=>x>b.x+m&&x<b.x+b.w-m&&y>b.y+m&&y<b.y+b.h-m;
 const perchD=()=>{const q=P.perch;return q.k==='roof'?q.b.x+q.b.w+q.b.y+q.b.h-1+.6:q.i+q.j+1.1};
