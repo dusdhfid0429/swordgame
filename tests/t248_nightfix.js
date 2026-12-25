@@ -6,7 +6,7 @@ const path=require('path');
   const p=await b.newPage({viewport:{width:900,height:700}});p.on('pageerror',e=>errs.push('PE '+e.message));
   p.on('console',m=>{if(m.type()==='warning'&&/^lin/.test(m.text()))warns.push(m.text())});
   await p.goto('file://'+path.resolve(__dirname,'../dist/gangho.html')+'?noacad');await p.waitForFunction(()=>typeof loadRegion==='function');await p.evaluate(()=>localStorage.clear());
-  const lin=await p.evaluate(()=>({miss:window.LIN_MISS||[],gae:gaePix.toString().includes('dirtC'),bake:bakePix.toString().includes('dirtC')}));
+  const lin=await p.evaluate(()=>({miss:LIN_MISS,gae:gaePix.toString().includes('dirtC'),bake:bakePix.toString().includes('dirtC')}));
   ok(`화풍 질감 앵커 모두 찾음 ${lin.miss} ${warns.join(' | ')}`,!lin.miss.length&&!warns.length);
   ok('개봉 바닥(gaePix)·지역 바닥(bakePix)에 질감 겹이 붙음',lin.gae&&lin.bake);
   await p.click('[data-s="new"]');await p.click('[data-s="side:정"]');await p.click('[data-s="start"]');await p.waitForFunction(()=>playing);
