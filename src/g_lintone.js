@@ -26,10 +26,10 @@ if(LIN||LMIX){
       if(gm>.62&&vn(gx*9,gy*9)>.55){R=R*.7+40*.3;G=G*.7+52*.3;B=B*.7+24*.3}}
     else{const m=.8+h1*.26+(f2-.5)*.18+(h2-.5)*.1;R*=m;G*=m;B*=m}
     ${LMIX?'R=oR+(R-oR)*'+LF+';G=oG+(G-oG)*'+LF+';B=oB+(B-oB)*'+LF+';':'const Lm=(R+G+B)/3;R+=(Lm-R)*.14+5;G+=(Lm-G)*.14+1;B+=(Lm-B)*.14-5;'}}`;
-  const linPatch=(f,anchor)=>{const s=f.toString(),i=s.indexOf(anchor);if(i<0){console.warn('lin: anchor 없음',f.name);return f}
+  const linPatch=(f,anchor)=>{const s=f.toString(),i=s.indexOf(anchor);if(i<0){console.warn('lin: anchor 없음',f.name);(window.LIN_MISS=window.LIN_MISS||[]).push(f.name);return f}
     return(0,eval)('('+s.slice(0,i)+LIN_PIX+'\n'+s.slice(i)+')')};
   bakePix=linPatch(bakePix,'const i=(qy*gw+qx)*4,ed=');
-  gaePix=linPatch(gaePix,'const fade=Math.min(1,Math.min(gx,gy,N-gx,NH-gy)/1.6);');
+  gaePix=linPatch(gaePix,'const fade=Math.min(1,');   // 앞부분만: 7ca0451이 fade 식을 바꿔 통째 앵커가 빗나갔었다 (t209_linanchor)
 
   // 윤곽선: 먹선을 옅은 갈색 그늘선으로
   Object.assign(window,{LIN_OUT:LMIX?'rgba(28,20,14,.46)':'rgba(36,28,20,.32)',LIN_EAVE:LMIX?'rgba(38,34,30,.7)':'rgba(44,40,36,.6)',LIN_BARK:'rgba(40,30,22,.5)'});
