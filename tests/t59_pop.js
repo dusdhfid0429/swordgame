@@ -30,7 +30,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   ok(`멸문: 가입 "${t5.join}", 폐허 ${t5.ruin0}, 대화 위패 ${t5.dlg.includes('위패')}, 되살리면 NPC ${t5.back}`,/멸문/.test(t5.join)&&t5.ruin0&&t5.dlg.includes('위패')&&t5.back>0);
   // 6. 결전에서 진 편은 8% 잃는다. 정세 창에 인원 카드
   const t6=await p.evaluate(()=>{G.pop.cheonma=400;popWarLoss(['마'],STORY.POP.roundLoss);closePanels();openPanel('story');return{c:sectPop('cheonma'),body:$('wbody').textContent}});
-  ok(`결전 패배 천마신교 400→${t6.c}, 인원 카드 ${t6.body.includes('문파 인원')}`,t6.c===368&&t6.body.includes('문파 인원')&&t6.body.includes('기준 300'));
+  ok(`결전 패배 천마신교 400→${t6.c}, 인원 카드 ${t6.body.includes('문파 인원')}`,t6.c===Math.round(400*(1-require('../data/story.json').STORY.POP.roundLoss))&&t6.body.includes('문파 인원')&&t6.body.includes('기준 300'));
   // 7. 출현: 본산에 들어서면 제 문파 무인은 상한의 60%만, 죽은 자리는 5초 뒤 출입구에서 걸어와 채운다. 인원 0이면 안 온다
   const t7=await p.evaluate(()=>{closePanels();G.pop.hwasan=300;mobs=[];loadRegion('hq_hwasan');P.reg='hq_hwasan';P.x=20.5;P.y=30;for(let i=0;i<6;i++)spawnTick();
     const own=()=>mobs.filter(m=>m.kind==='정파 무인'&&m.hp>0&&!m.fixed),cap=REGION().spawns.find(s=>s[0]==='정파 무인')[1],n0=own().length;

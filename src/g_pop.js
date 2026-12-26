@@ -35,6 +35,7 @@ function popLose(sid,n,why){popInit();if(!SECTS[sid]||!(G.pop[sid]>0))return;con
 hook('newYear',()=>{popInit();G.popPrev=JSON.parse(JSON.stringify(G.pop));
   for(const s of Object.values(SECTS)){const p=G.pop[s.id];if(!(p>0))continue;if(G.occ&&G.occ[s.id])continue;if(G.mdead&&G.mdead[s.id])continue;   // v112: 장문인이 죽어 있으면 제자를 받지 못한다
     let r=(s.tier==='one'?POP.growMagyo:POP.grow)+POP.growHi*s.arts.filter(a=>a.hi).length;if(G.seal&&G.seal[s.id])r*=POP.sealMul;
+    if(POP.logi)r*=Math.max(POP.logi,(1-p/popCap(s))/(1-1/POP.max));   // 2026-12-26 엔딩 작업(세력 균형): 상한에 가까울수록 느리게 는다. 기준 인원이면 그대로, 상한이면 logi배
     G.pop[s.id]=Math.min(popCap(s),Math.round((p+Math.max(1,p*r))*10)/10)}
   popSync()});
 // v112 (사용자: 장문인을 죽인 뒤 아무리 베어도 멸문이 안 된다): 직위가 높을수록 크게 줄고(killRank), 본산 안에서 베면 두 배(hqMul)
