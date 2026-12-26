@@ -56,10 +56,30 @@
  "_VISTAK_NOTE": "2026-12-24 동훈님 \"성도에 있는데 원경이 위는 산, 아래는 구름인 것 자체가 어색\" + \"산 테마별 그림도 같이\": 맵마다 원경 그림(assets/paint/<이름>.webp)을 고른다. 산 위 맵(본산·명산·명소 중 mount 테마)은 mount, 성읍·개봉·세가 장원은 city, 봉우리 팔레트가 k(석회암 봉우리)면 spireK, 나머지는 plain[테마] 또는 field. 맵 앞쪽(화면 아래)은 원경 대신 그 맵의 땅이 이어지고(g_vista.js vistaExt) dim 색이 dimN칸에 걸쳐 dimA까지 어둡게 덮는다. 그림이 없으면 vista(초록 봉우리).",
  "VISTAK": {
   "mount": {"peak": "vista", "forest": "vista", "snow": "v_snowm", "canyon": "v_canyon", "dark": "v_dark", "sand": "v_sandm"},
-  "city": "v_city", "karstLm": ["장가계", "계림", "석림"], "spireK": "v_karst", "field": "v_field",
-  "plain": {"karst": "v_karst", "tea": "v_karst", "desert": "v_sandp", "gobi": "v_sandp", "sand": "v_sandp", "loess": "v_sandp", "plateau": "v_snowp", "cold": "v_snowp", "snow": "v_snowp", "manor": "v_city", "peak": "vista", "canyon": "v_canyon", "dark": "v_dark"},
+  "city": "v_city", "noCherry": ["gansu", "xinjiang", "qinghai", "tibet", "mongol", "hainan", "tianzhu"],
+  "town": {"gansu": "v_sandp", "xinjiang": "v_sandp", "liaoning": "v_snowp", "qinghai": "v_snowp", "tibet": "v_snowp", "mongol": "v_steppe", "guangxi": "v_karst", "guizhou": "v_karst", "yunnan": "v_karst", "hainan": "v_sea", "tianzhu": "v_india", "shandong": "v_sea", "guangdong": "v_sea", "jiangsu": "v_canal", "zhejiang": "v_canal", "hunan": "v_canal"},
+  "lm": {"향항": "v_sea", "오문": "v_sea", "천진": "v_sea", "복주": "v_sea", "상해": "v_sea", "청주": "v_city"},
+  "karstLm": ["장가계", "계림", "석림"], "spireK": "v_karst", "field": "v_field",
+  "plain": {"highland": "v_snowp", "steppe": "v_steppe", "coast": "v_sea", "island": "v_sea", "canal": "v_canal", "lake": "v_canal", "india": "v_india",
+   "karst": "v_karst", "tea": "v_karst", "desert": "v_sandp", "gobi": "v_sandp", "sand": "v_sandp", "loess": "v_sandp", "plateau": "v_snowp", "cold": "v_snowp", "snow": "v_snowp", "manor": "v_city", "peak": "vista", "canyon": "v_canyon", "dark": "v_dark"},
   "dim": {"_": "14,18,10", "v_sandp": "60,42,22", "v_sandm": "60,42,22", "v_canyon": "44,20,12", "v_snowp": "50,58,72", "v_snowm": "50,58,72", "v_dark": "8,6,10"},
   "_edgeNote": "맵 앞쪽 끝 마감 (g_edge.js, 동훈님 2026-12-26 '앞 숲 그늘'): cam 끝에 가까우면 카메라를 올리는 몫(화면 높이), camN 몇 칸 앞부터, at 흐린 앞 숲이 시작하는 칸, step 간격, k 크기, fill 그 아래를 채우는 칸, rock 숲 대신 바위 언덕을 쓰는 원경",
-  "edge": {"cam": 0.13, "camN": 9, "at": 3.6, "step": 1.5, "k": 2.1, "fill": 4.5, "rock": ["v_sandp", "v_sandm", "v_canyon"]}
+  "edge": {"cam": 0.13, "camN": 9, "at": 3.6, "step": 1.5, "k": 2.1, "fill": 4.5, "rock": ["v_sandp", "v_sandm", "v_canyon"]},
+  "_shapeNote": "지형 따라 잡는 맵 모양 (g_shape.js, 동훈님 2026-12-27): back·front 뒤쪽·앞쪽 변을 깎는 칸 [적게, 많이], corner 네 모서리를 깎는 칸, elev 높낮이 맵 배율, gate 출입구 둘레로 남기는 칸, way 이웃 맵 어귀의 반 너비, rim 뒤쪽 끝에 나무·바위를 세우는 몫. look = 원경마다 뒤쪽 테두리: bump 언덕 [위 색, 아래 색]·high 높이·rough 거칠기·lay 지층 결, tree 먼 나무 몫·deep 깊이, haze·hz 옅게 하는 색·세기, mist·mistA·lift 안개, lip 땅 턱 색, rock 나무 대신 바위",
+  "shape": {"back": [0, 5.5], "front": [0, 4.2], "corner": [5, 10], "elev": 0.6, "gate": 3, "way": 3, "rim": 0.55, "look": {
+   "_": {"tree": 0.5, "deep": 14, "haze": "176,196,190", "hz": 0.3, "mist": "232,238,236", "mistA": 0.6, "lip": "150,140,112"},
+   "v_steppe": {"bump": ["172,180,104", "126,148,70"], "high": 40, "tree": 0.08, "deep": 24, "haze": "170,180,120", "hz": 0.24, "mist": "222,226,190", "mistA": 0.3, "lip": "142,150,80"},
+   "v_sea": {"bump": ["150,164,108", "104,128,76"], "high": 26, "tree": 0.6, "deep": 14, "haze": "150,190,200", "hz": 0.22, "mist": "214,232,232", "mistA": 0.45, "lip": "206,190,142"},
+   "v_canal": {"bump": ["140,160,106", "100,126,78"], "high": 24, "tree": 0.7, "deep": 16, "haze": "170,190,184", "hz": 0.26, "mist": "224,234,228", "mistA": 0.45, "lip": "130,142,104"},
+   "v_india": {"bump": ["190,168,102", "146,134,74"], "high": 36, "tree": 0.3, "deep": 20, "haze": "214,190,140", "hz": 0.26, "mist": "242,224,184", "mistA": 0.35, "lip": "168,148,96"},
+   "v_field": {"bump": ["150,170,104", "104,132,68"], "high": 46, "tree": 0.75, "deep": 26, "haze": "150,172,130", "hz": 0.24, "mist": "214,224,190", "mistA": 0.3, "lip": "126,140,80"},
+   "v_city": {"bump": ["132,146,100", "96,116,70"], "high": 26, "tree": 0.8, "deep": 18, "haze": "170,172,160", "hz": 0.24, "mist": "214,212,200", "mistA": 0.3, "lip": "136,140,104"},
+   "v_karst": {"bump": ["112,146,96", "80,112,70"], "high": 40, "tree": 0.6, "deep": 20, "haze": "150,184,164", "hz": 0.28, "mist": "220,234,226", "mistA": 0.5, "lip": "132,140,104"},
+   "v_sandp": {"bump": ["226,188,124", "196,150,88"], "high": 54, "lay": 1, "tree": 0.12, "deep": 20, "haze": "226,190,130", "hz": 0.35, "mist": "240,214,164", "mistA": 0.35, "lip": "214,176,112", "rock": 1},
+   "v_sandm": {"bump": ["222,182,118", "188,142,82"], "high": 60, "lay": 1, "tree": 0.18, "deep": 20, "haze": "226,190,130", "hz": 0.35, "mist": "240,214,164", "mistA": 0.35, "lip": "214,176,112", "rock": 1},
+   "v_canyon": {"bump": ["206,122,72", "150,74,42"], "high": 58, "rough": 1, "lay": 1, "tree": 0.3, "deep": 18, "haze": "214,140,92", "hz": 0.34, "mist": "236,190,150", "mistA": 0.35, "lip": "190,110,66", "rock": 1},
+   "v_snowp": {"bump": ["240,244,248", "198,208,220"], "high": 48, "tree": 0.4, "deep": 22, "haze": "214,224,234", "hz": 0.34, "mist": "240,244,248", "mistA": 0.45, "lip": "226,232,238", "snow": 1},
+   "v_snowm": {"bump": ["234,240,247", "178,194,212"], "high": 42, "rough": 1, "tree": 0.5, "deep": 16, "haze": "196,212,228", "hz": 0.3, "mist": "232,240,248", "mistA": 0.55, "lip": "222,230,238", "snow": 1},
+   "v_dark": {"tree": 0.55, "deep": 16, "haze": "44,42,52", "hz": 0.45, "mist": "92,90,104", "mistA": 0.5, "lip": "78,70,74"}}}
  }
 }

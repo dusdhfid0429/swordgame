@@ -233,7 +233,7 @@ function bakePix(o){
     else if(t===13){const pl=frac(gy*1.5)<.06||frac(gx*.5+Math.floor(gy*1.5)*.5)<.04,k=vn(gx*2,gy*7);R=(th==='dark'?74:150)+n*18+k*10;G=(th==='dark'?52:104)+n*14+k*8;B=(th==='dark'?44:66)+n*10;if(pl){R*=.55;G*=.55;B*=.55}}
     else if(t===11){const k=vn(gx*3,gy*3);R=40+n*18+k*10;G=36+n*16+k*8;B=38+n*16+k*8;if(vn(gx*11,gy*11)>.82){R+=60;G+=14;B+=8}}
     else{const big=vn(gx*.2,gy*.2);R=gc[0]+n*34+big*16;G=gc[1]+n*40+big*14;B=gc[2]+n*20;const dirt=fbm(gx*.5+20,gy*.5);if(dirt>.64){const k=Math.min(1,(dirt-.64)*5);R+=(100-R)*k;G+=(94-G)*k;B+=(80-B)*k}}
-    const i=(qy*gw+qx)*4,ed=o.open?Math.min(gx,gy):Math.min(gx,gy,N-gx,NH-gy);   // open: 앞쪽 두 변은 땅이 이어진다 (g_vista.js vistaExt)
+    const i=(qy*gw+qx)*4,ed=o.open>1?99:o.open?Math.min(gx,gy):Math.min(gx,gy,N-gx,NH-gy);   // open: 앞쪽 두 변은 땅이 이어진다 (g_vista.js vistaExt)
     if(MI){const e=clamp((ed-.4+(fbm(gx*.35,gy*.35)-.5)*2.4)/3.2,0,1),f=e*e*(3-2*e);   // 구름바다: 가장자리가 안개 빛으로 바랜다
       d[i]=R*grain*f+MI[0]*(1-f);d[i+1]=G*grain*f+MI[1]*(1-f);d[i+2]=B*grain*f+MI[2]*(1-f)}
     else{const fade=Math.min(1,ed/1.6);d[i]=R*grain*fade;d[i+1]=G*grain*fade;d[i+2]=B*grain*fade}d[i+3]=255;
@@ -243,7 +243,7 @@ function bakeHQ(th,k=Math.min(1,40/Math.max(N,NH)),x0=0,y0=0,C=N,CH=C===N&&!x0&&
   const X0=(x0-y0-CH)*TW/2,Y0=(x0+y0)*TH/2,gw=Math.round((C+CH)*TW/2*k),gh=Math.round((C+CH)*TH/2*k),c=document.createElement('canvas');c.width=gw;c.height=gh;
   c.sm={k,X0,Y0,x0,y0,C,CH,chunk:C!==N||CH!==NH||x0||y0};   // v173: 계절 겹(g_season.js)이 칸 좌표를 되찾는다
   const g=c.getContext('2d'),TR=th==='hall'||th==='dark'&&!(TP&&TP.key==='십만대산')?null:TP,gc=TR&&TR.grass||HQ_GRASS[th]||HQ_GRASS.peak,stair=th==='peak'||th==='snow',MI=TR&&TR.mist;   // v155: TR = 지역 지형(g_terrain.js)
-  const o={gw,gh,k,X0,Y0,x0,y0,C,CH,N,NH,th,gc,stair,MI,TW,TH,tw:TR?{water:TR.water,rock:TR.rock,pat:TR.pat}:null,open:vistaOpen(),G:bakeTiles()},
+  const o={gw,gh,k,X0,Y0,x0,y0,C,CH,N,NH,th,gc,stair,MI,TW,TH,tw:TR?{water:TR.water,rock:TR.rock,pat:TR.pat}:null,open:shapeOpen(),G:bakeTiles()},
     fin=(d,b=g)=>{b.putImageData(pixImg(d,gw,gh,b),0,0);bakeDeco(b,o,TR)};   // b: 일꾼 뒤에는 나눠 긋는 붓 (g_hitch.js)
   // 놀이 중에 바닥(맵 한 장이든 큰 지역 조각이든)을 구울 때는 일꾼에게 맡긴다 (지역 이동 때 0.4~1초 멈춤 없앰, pixLater)
   if(pixLater('hq',o,c,fin,decoJob('bake',TR)))return c;

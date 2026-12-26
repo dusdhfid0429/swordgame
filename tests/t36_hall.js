@@ -43,7 +43,7 @@ const path=require('path');
   ok(`성도 ${r6.n}곳 (하남은 개봉 ${r6.henan}) 도시 ${r6.towns}곳, 사천 ${r6.sichuan} ${r6.bad.join('/')}`,r6.n===21&&r6.bad.length===0&&r6.henan===null&&r6.towns>=10&&r6.sichuan==='성도부');
   const cap=await p.evaluate(()=>REGIONS[pvId('shaanxi')].marks.find(q=>q.n==='서안').gate);
   await go(cap,20.5,20.5);await p.waitForTimeout(600);
-  const r7=await p.evaluate(()=>({zone:$('zone').textContent,board:objs[12][31],stalls:[[17,19],[22,19],[17,23],[22,23]].filter(([x,y])=>objs[y][x]==='stall').length,
+  const r7=await p.evaluate(()=>({zone:$('zone').textContent,board:(([x,y])=>objs[y][x])(REGION().stage.board),stalls:REGION().stage.stallAt.filter(([x,y])=>objs[y][x]==='stall').length,
     inn:REGIONS[REGION().halls[0].id].npcs.map(n=>n.n),labels:REGION().gates.filter(g=>g.door).map(g=>g.label)}));
   ok(`서안 성도: ${r7.zone}, 의뢰판 ${r7.board}, 좌판 ${r7.stalls}, 객잔 안 ${r7.inn}, 전각 ${r7.labels.join('·')}`,r7.zone==='서안 성도'&&r7.board==='board'&&r7.stalls===4&&r7.inn.includes('서안 객잔 주인')&&r7.labels.includes('관아')&&r7.labels.includes('약방'));
   await p.screenshot({path:shot('city_seoan')});

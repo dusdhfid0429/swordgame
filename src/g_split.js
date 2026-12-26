@@ -51,18 +51,20 @@ function pvNearWalk(x,y){for(let d=0;d<8;d++)for(let j=-d;j<=d;j++)for(let i=-d;
 function pvEdgeTick(dt){
   const R=REGION();if(!R||!R.edges||!P||P.hp<=0||P.traveling||P.leap||G.duel||gateSeen)return;   // gateSeen: 이 틱에 출입구가 먼저 세고 있다 (가장자리에 놓인 성 출입구)
   const e=R.edges,m=.55,side=P.x<m?'w':P.x>N-m?'e':P.y<m?'n':P.y>NH-m?'s':null;if(!side||!e[side])return;
+  if(SHP.way&&SHP.id===REG&&!shapeWay(Math.floor(clamp(P.x,0,N-1)),Math.floor(clamp(P.y,0,NH-1))))return;   // 어귀에서만 넘어간다 (g_shape.js)
   const T=REGIONS[e[side]].win,F=pvFull(T.k),fx=T.c*PV_W,fy=T.r*PV_W;
   let tx=side==='w'?PV_W-1.1:side==='e'?1.1:P.x,ty=side==='n'?PV_W-1.1:side==='s'?1.1:P.y;
   const free=(a,b)=>a>=0&&b>=0&&a<PV_W&&b<PV_W&&F.map[b+fy][a+fx].g!==2&&!F.objs[b+fy][a+fx];
   if(!free(Math.floor(tx),Math.floor(ty))){let best=null;for(let d=1;d<6&&!best;d++)for(const s of[-d,d]){const a=side==='w'||side==='e'?Math.floor(tx):Math.floor(tx)+s,b=side==='n'||side==='s'?Math.floor(ty):Math.floor(ty)+s;if(free(a,b)){best={x:a+.5,y:b+.5};break}}
-    if(!best){P.x=clamp(P.x,m+.1,N-m-.1);P.y=clamp(P.y,m+.1,NH-m-.1);return}tx=best.x;ty=best.y}
+    if(!best){const o=laneEdgeAt(R,side);best=side==='w'||side==='e'?{x:tx,y:o+1}:{x:o+1,y:ty}}   // 물가처럼 이웃 쪽이 막힌 변은 길을 낸 자리로 (g_lane.js)
+    tx=best.x;ty=best.y}
   if(!gateHold(dt,'e:'+side))return;   // 가장자리에도 GATE_HOLD초 머물러야 넘어간다 (g_region.js)
   P.path=null;P.target=null;travel({to:e[side],tx,ty,edge:1})}
 hook('gateDone',dt=>{if(!P||P.traveling)return;if(!P.gateLock)pvEdgeTick(dt)});
 // 이웃 맵이 있는 가장자리에 가까이 가면 경계에 빛줄과 이웃 맵 이름을 띄운다
-function pvEdgeHints(){const e=REGION().edges,out=[];if(!P)return out;const near=6,q=(v,n=N)=>clamp(v,3,n-3);
-  if(e.w&&P.x<near)out.push({x:.3,y:q(P.y,NH),dx:0,dy:1,to:e.w,ar:'←'});if(e.e&&P.x>N-near)out.push({x:N-.3,y:q(P.y,NH),dx:0,dy:1,to:e.e,ar:'→'});
-  if(e.n&&P.y<near)out.push({x:q(P.x),y:.3,dx:1,dy:0,to:e.n,ar:'↑'});if(e.s&&P.y>NH-near)out.push({x:q(P.x),y:NH-.3,dx:1,dy:0,to:e.s,ar:'↓'});return out}
+function pvEdgeHints(){const e=REGION().edges,out=[];if(!P)return out;const near=6,w=SHP.id===REG&&SHP.ways,q0=(v,n=N)=>clamp(v,3,n-3),q=(v,n,s)=>w&&w[s].length?w[s].reduce((b,o)=>Math.abs(o+1-v)<Math.abs(b-v)?o+1:b,1e9):q0(v,n);   // 가장 가까운 어귀에
+  if(e.w&&P.x<near)out.push({x:.3,y:q(P.y,NH,'w'),dx:0,dy:1,to:e.w,ar:'←'});if(e.e&&P.x>N-near)out.push({x:N-.3,y:q(P.y,NH,'e'),dx:0,dy:1,to:e.e,ar:'→'});
+  if(e.n&&P.y<near)out.push({x:q(P.x,N,'n'),y:.3,dx:1,dy:0,to:e.n,ar:'↑'});if(e.s&&P.y>NH-near)out.push({x:q(P.x,N,'s'),y:NH-.3,dx:1,dy:0,to:e.s,ar:'↓'});return out}
 function drawEdgeHint(h){const a=.35+.2*Math.sin(time*3),p0=toScreen(h.x-h.dx*3,h.y-h.dy*3),p1=toScreen(h.x+h.dx*3,h.y+h.dy*3),pm=toScreen(h.x,h.y);
   ctx.save();ctx.strokeStyle=`rgba(255,220,140,${a})`;ctx.lineWidth=3;ctx.setLineDash([8,6]);ctx.beginPath();ctx.moveTo(p0.x,p0.y);ctx.lineTo(p1.x,p1.y);ctx.stroke();ctx.restore();
   ctx.font='12px "Gowun Dodum",sans-serif';ctx.textAlign='center';const s=`${h.ar} ${REGIONS[h.to].name}`;ctx.fillStyle='#000';ctx.fillText(s,pm.x+1,pm.y-11);ctx.fillStyle='#ffe2a0';ctx.fillText(s,pm.x,pm.y-12)}

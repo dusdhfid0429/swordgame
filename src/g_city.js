@@ -10,10 +10,10 @@ for(const[k,p]of Object.entries(PROV)){const F=REGIONS[pvId(k)];if(!F||!F.marks)
   const cities=F.marks.filter(m=>(m.t==='c'||m.town)&&m.gate);if(!cities.length)continue;
   p.cap=k==='henan'?null:(cities.find(m=>m.t==='c')||cities[0]).n;   // 하남성의 성도는 개봉 자체
   for(const m of cities){const id=m.gate,R=REGIONS[id],c=R.stage,cap=m.n===p.cap,bs=c.builds;R.city=cap?'cap':'town';
-    // 건물: 0 객잔(9,9) 1 관아(28,9) 2 집(9,15) 3 집(29,15) 4 대장간(9,21) 5 사당(29,21) 6 집(13,26) 7 집(25,26)
+    // 건물 번호: 0 객잔 1 관아 2 집 3 집 4 대장간 5 사당 6 집 7 집 (자리는 g_cityplan.js 틀이 정한다)
     const npc=(id,n,x,y,pal,o={})=>({id,n,x,y,pal,...o});
     R.npcs.push(npc('inn',`${m.n} 객잔 주인`,0,0,'keeper'),npc('smith',`${m.n} 대장장이`,0,0,'smithy'),npc('gen',`${m.n} 잡화상`,0,0,'keeper'),
-      npc('post','역참 마부',22.6,35.5,'keeper'),npc('board','의뢰판',31.5,12.4,null,{board:1}));
+      npc('post','역참 마부',22.6,35.5,'keeper'),npc('board','의뢰판',c.board[0]+.5,c.board[1]+.4,null,{board:1}));
     hallAdd(id,0,bs[0],'객잔',['inn']);hallAdd(id,4,bs[4],'대장간',['smith']);hallAdd(id,2,bs[2],'잡화점',['gen']);
     if(cap){
       R.npcs.push(npc('pharm',`${m.n} 약방 의원`,0,0,'keeper'),npc('cloth',`${m.n} 포목점 주인`,0,0,'keeper'),npc('bank',`${m.n} 창고지기`,0,0,'keeper'),
@@ -23,8 +23,8 @@ for(const[k,p]of Object.entries(PROV)){const F=REGIONS[pvId(k)];if(!F||!F.marks)
       R.name=m.n==='성도'?'성도부':`${m.n} 성도`}
     else hallAdd(id,1,bs[1],'관아',[]);
     // 의뢰판 팻말과 장터 좌판은 맵을 만든 뒤에 놓는다
-    const g0=R.gen;R.gen=()=>{g0();objs[12][31]='board';
-      if(cap)[[17,19,'#a3271c'],[22,19,'#2f5f8f'],[17,23,'#c9a14a'],[22,23,'#3f7f4f']].forEach(([x,y,col])=>{if(!objs[y][x]&&map[y][x].g!==2){objs[y][x]='stall';map[y][x].cloth=col}})};
+    const g0=R.gen;R.gen=()=>{g0();{const[x,y]=c.board;objs[y][x]='board';if(map[y][x].g===2)map[y][x].g=4}
+      if(cap)c.stallAt.forEach(([x,y],i)=>{const col=['#a3271c','#2f5f8f','#c9a14a','#3f7f4f'][i%4];if(!objs[y][x]&&map[y][x].g!==2){objs[y][x]='stall';map[y][x].cloth=col}})};
     R.zone=((z0)=>(x,y)=>{const z=z0(x,y);return cap&&/성내$/.test(z)?R.name:z})(R.zone)}}
 // 역참: 성도끼리도 말로 간다
 hook('npcDlg',c=>{if(c.html==null&&c.n.id==='post'){let h=postDlg();

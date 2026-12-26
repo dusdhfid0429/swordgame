@@ -227,7 +227,7 @@ const akinWhy=()=>{if(!P)return'';if(akinEvil()||(P.wanted||0)>0||chbHunted()||(
 if(SP_A.host&&REGIONS[SP_A.host]){const W=SP_A.size||40,c={pid:SP_A.host,kind:'trial',th:'shadow',n:SP_A.n,w:W,h:W,seed:SP_A.seed||6610},mid=Math.floor(W/2),rm=caveRooms(W,W),T=CAVE_TH.shadow,at=SP_A.at;
   const npc=(id,n,r,dx,pal)=>({id,akin:id,n,x:r.x+.5+dx,y:r.y+.5,pal});
   REGIONS[AK_ID]={name:SP_A.n,in:1,neutral:1,cave:{dark:T.dark,dk:T.dk,kind:'trial',th:'shadow',pid:c.pid},theme:'dark',size:W,gen:()=>genCave(c),bake:()=>bakeCave('shadow'),zone:()=>SP_A.n,spawns:[],bosses:[],
-    npcs:[npc('akchief','악인곡주 혈수',rm[2],0,'cultist'),npc('akleaf','수법 장수 귀면',rm[1],-1.5,'npc'),npc('akdoc','독의 백골노',rm[1],1.8,'npc'),npc('akspy','소식꾼 쥐눈이',rm[3],0,'npc')],
+    npcs:[npc('akchief','악인곡주 혈수',rm[2],0,'cultist'),npc('akleaf','수법 장수 귀면',rm[1],-5,'npc'),npc('akdoc','독의 백골노',rm[1],3.8,'npc'),npc('akspy','소식꾼 쥐눈이',rm[3],0,'npc')],
     gates:[{x:mid+.5,y:W-1.6,to:c.pid,tx:at[0],ty:at[1]+1.6,label:`${REGIONS[c.pid].name}(으)로`,door:1,caveOut:1}]};
   REGIONS[c.pid].gates.push({x:at[0],y:at[1],to:AK_ID,tx:mid+.5,ty:W-3.5,label:SP_A.n,door:1,need:()=>akinWhy()||null})}
 hook('enteredRegion',id=>{if(id!==AK_ID||!P)return;P.akGood=P.good||0;P.haoSold=null;mobs=mobs.filter(m=>!m.hunt);if(!P.akSeen){P.akSeen=1;feat('악인곡에 숨어들었다')}log(SP_A.say.in,'info');showBanner(SP_A.n,'쫓기는 자들의 골짜기')});

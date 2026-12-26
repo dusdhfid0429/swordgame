@@ -33,7 +33,7 @@ const {chromium}=require('playwright');
     const a=row('hq_noklim_gate'),c=row('hq_gaebang_gate'),d=row('hq_hwasan_gate');loadRegion('hq_hwasan');const hw=builds.filter(b=>b.form).map(b=>b.form).join(),hm=REGIONS[REGIONS.hq_hwasan.halls[0].id];
     loadRegion('hq_janggang');const jg=builds.some(b=>b.form);return{cave:!PROP.cwall,a,c,d,hw,hwT:hm.tower&&hm.tower.n,jg,gb:reach('hq_noklim_gate'),gg:reach('hq_gaebang_gate')}});
   ok(`산문: 녹림 ${JSON.stringify(r3.a)} 개방 ${JSON.stringify(r3.c)} 화산 ${JSON.stringify(r3.d)} · 화산 도관 ${r3.hw} 장문전 ${r3.hwT}층 · 장강수로채 수채 ${r3.jg} · 막힘 ${[...r3.gb,...r3.gg].join(',')||'없음'}`,
-    r3.a.ks.pal>20&&r3.a.tw.every(f=>f==='watch')&&r3.c.ks.mudw>20&&r3.c.tw.every(f=>f==='shack')&&r3.d.ks.rock>20&&r3.d.tw.every(f=>!f)&&r3.hw==='paifang'&&r3.hwT===3&&r3.cave&&r3.jg&&!r3.gb.length&&!r3.gg.length);
+    r3.a.ks.pal>20&&r3.a.tw.every(f=>f==='watch')&&r3.c.ks.mudw>20&&r3.c.tw.every(f=>f==='shack')&&r3.d.ks.rock+(r3.d.ks.spire||0)+(r3.d.ks.cliff||0)>20&&r3.d.tw.every(f=>!f)&&r3.hw==='paifang'&&r3.hwT===3&&r3.cave&&r3.jg&&!r3.gb.length&&!r3.gg.length);
   // 3b. 세가: 집안마다 다른 장원 (담·문루·기와집채 + 집안 특색), 모든 세가 맵 길이 닿는다
   const r3b=await p.evaluate(()=>{const cnt=(id,k)=>{loadRegion(id);let n=0;for(let y=0;y<NH;y++)for(let x=0;x<N;x++)if(objs[y][x]===k)n++;return n},wat=id=>{loadRegion(id);let n=0;for(let y=0;y<NH;y++)for(let x=0;x<N;x++)if(map[y][x].g===2)n++;return n};
     const o={};for(const sid of['namgung','moyong','paeng','jegal','dang','sama','hwangbo']){const s=SECTS[sid],ids=REGIONS[hqId(s)].chain,bad=ids.flatMap(id=>reach(id).map(x=>id+':'+x));loadRegion(hqId(s));

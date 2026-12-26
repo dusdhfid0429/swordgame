@@ -30,7 +30,7 @@ const shot=n=>__dirname+'/shots/'+n+'.png';
   ok(`개봉에서 ${h.name}(${h.reg}) 40칸, 개봉 출입구 있음`,/^pv_henan@/.test(h.reg)&&h.N===40&&h.walk&&h.back);
   // 서쪽 가장자리를 걸어 나가면 이웃 맵
   const before=await p.evaluate(()=>({reg:REG,w:REGION().edges.w}));
-  await p.evaluate(()=>{for(let y=4;y<36;y++)if(walk(0,y)&&walk(1,y)){P.x=1.2;P.y=y+.5;P.path=[{x:.2,y:y+.5}];break}});
+  await p.evaluate(()=>{for(let y=4;y<36;y++)if(shapeWay(0,y)&&walk(0,y)&&walk(1,y)){P.x=1.2;P.y=y+.5;P.path=[{x:.2,y:y+.5}];break}});
   await p.waitForFunction(w=>REG===w&&!P.traveling,before.w,{timeout:6000}).catch(()=>{});await p.waitForTimeout(400);
   const a=await p.evaluate(()=>({reg:REG,x:P.x,walk:walkAt(P.x,P.y),e:REGION().edges.e}));
   ok(`가장자리 걸어 ${before.reg} → ${a.reg} (x ${a.x.toFixed(1)})`,!!before.w&&a.reg===before.w&&a.x>37&&a.walk&&a.e===before.reg);
