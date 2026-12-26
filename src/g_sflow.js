@@ -21,14 +21,23 @@ function sflLoc(reg,pred){const R=REGIONS[reg];if(!R)return null;const ids=[reg,
 const sflRegName=id=>{const R=REGIONS[id];if(!R)return id;const pv=typeof provOf==='function'?provOf(id):null,pn=pv&&typeof pvName==='function'?pvName(pv):'';return R.name+(pn&&!R.name.startsWith(pn)&&id!=='gaebong'?` (${pn})`:'')};
 // ---- 부른 사람 ----
 function sflSectOk(id){return id&&id!=='own'&&SECTS[id]&&!(G.occ&&G.occ[id])&&!(G.seal&&G.seal[id])&&!(G.gone&&G.gone[id])&&!(P.leader&&P.leader===id)}
-function sflCaller(){
+// 2026-12-26 (동훈님 '정세 다듬기'): 사건마다 부르는 사람이 다르다. sflow.json EV[ev].who = 차례대로 찾을 자리, 첫째로 있는 사람이 부른다.
+//   hq 장문인 · law 집법 장로 · elder 전공 장로 · elder2 대장로 · jigak 지객 · hobeop 호법 · aide 장문 집사 · maeng 내 맹 총단 대장로(맹 소속일 때)
+//   다 없으면 장문인, 문파를 못 쓰면 가까운 성도의 세력 연락관 (전과 같다)
+const SFL_ROLE={hq:s=>n=>n.hq===s,elder:s=>n=>n.elder===s&&n.id==='elder',elder2:s=>n=>n.elder===s&&n.id==='elder2'};
+const sflRolePred=(r,s)=>SFL_ROLE[r]?SFL_ROLE[r](s):n=>n.ssid===s&&n.srole===r;
+function sflCaller(e){const who=(e&&sflEv(e.id).who)||[];
+  for(const r of who){
+    if(r==='maeng'){const al=typeof maengOf==='function'&&maengOf(),mid=al&&'maeng_'+al;if(!mid||!REGIONS[mid]||P.leader)continue;const l=sflLoc(mid,n=>n.id==='melder0');if(l)return{k:'npc',mg:1,reg:l.reg,nid:l.n.id,n:l.n.n};continue}
+    if(r==='hq'||!sflSectOk(P.sect))continue;const l=sflLoc('hq_'+P.sect,sflRolePred(r,P.sect));if(l)return{k:'npc',sect:P.sect,reg:l.reg,nid:l.n.id,n:l.n.n}}
   if(sflSectOk(P.sect)){const l=sflLoc('hq_'+P.sect,n=>n.hq===P.sect);if(l)return{k:'sect',reg:l.reg,hq:P.sect,n:l.n.n}}
   const f=myFac(),id={정:'jeong',사:'sa',관:'gunbu'}[f]||(P.side==='사'?'sa':'jeong');
   const L=Object.keys(REGIONS).filter(k=>REGIONS[k].city==='cap'||k==='gaebong').map(k=>sflLoc(k,n=>n.id===id)).filter(Boolean);
   let best=L.find(l=>l.reg==='gaebong')||L[0];
   if(REG&&L.length>1&&typeof regHops==='function'){const d=regHops(REG);for(const l of L)if(d[l.reg]!=null&&(d[best.reg]==null||d[l.reg]<d[best.reg]))best=l}
   return best?{k:'fac',reg:best.reg,id,n:best.n.n}:{k:'fac',reg:'gaebong',id,n:'정의맹 연락관'}}
-const sflIsCaller=(c,n)=>!!(c&&n&&(c.hq?n.hq===c.hq:n.id===c.id));
+const sflIsCaller=(c,n)=>!!(c&&n&&(c.k==='npc'?n.id===c.nid&&n.n===c.n:c.hq?n.hq===c.hq:n.id===c.id));
+const sflInSect=c=>!!(c&&(c.k==='sect'||c.sect));
 // ---- 현장 고르기 (생마다 다르다) ----
 function sflSect(sel,fac,tier,seed){const pop=s=>typeof sectPop==='function'?sectPop(s.id):0;
   const L=Object.values(SECTS).filter(s=>alFac(s.al)===fac&&(!tier||s.tier===tier)&&s.id!=='own'&&!(G.gone&&G.gone[s.id])&&REGIONS['hq_'+s.id]);if(!L.length)return null;
@@ -38,7 +47,10 @@ function sflSect(sel,fac,tier,seed){const pop=s=>typeof sectPop==='function'?sec
   L.sort((a,b)=>sel==='strong'?pop(b)-pop(a):pop(a)-pop(b));return L[0]}
 const sflGate=s=>{for(const k of['_gate','_outer','_1',''])if(REGIONS['hq_'+s.id+k])return 'hq_'+s.id+k;return null};
 function sflLm(prov,seed){const L=Object.keys(REGIONS).filter(k=>k.startsWith('lm_'+prov+'_')&&!REGIONS[k].city&&!/성도/.test(REGIONS[k].name));return L.length?L[seed%L.length]:REGIONS['pv_'+prov]?'pv_'+prov:null}
-function sflAt(at,e,c,seed){const a=String(at).split(':');
+function sflAt(at,e,c,seed){
+  // 2026-12-26: any:<at>|<at>|… = 생마다(seed) 다른 하나부터 차례로 시도한다
+  if(String(at).startsWith('any:')){const L=String(at).slice(4).split('|');for(let i=0;i<L.length;i++){const p=sflAt(L[(seed+i)%L.length],e,c,seed);if(p&&REGIONS[p.reg])return p}return null}
+  const a=String(at).split(':');
   switch(a[0]){
     case'reg':return REGIONS[a[1]]?{reg:a[1]}:null;
     case'caller':return{reg:c.reg};
@@ -54,12 +66,14 @@ function sflPlace(rules,e,c){const seed=sflSeed(e);for(const r of rules||[])if(c
   return sflAt('lmR:caller',e,c,seed)||{reg:c.reg}}
 const sflVary=e=>{const v=(sflEv(e.id).vary||[]).find(o=>condOk(o.cond));return v?v.t:''};
 const sflFill=(t,o)=>josa(String(t).replace(/\{(\w+)\}/g,(_,k)=>o[k]!=null?o[k]:''));
+// 2026-12-26: 현장 이름이 박힌 사건 글(개봉 근교·개봉에서)은 이번 생의 현장으로 (sflow.json EV[ev].t)
+const sflEvText=e=>{const t=SFL.EV[e.id]&&SFL.EV[e.id].t,f=sflOf(e);return t&&f?sflFill(t,{p:sflRegName(f.p)}):e.t};
 // ---- 사건이 열린다: 서신 ----
-function sflStart(e){const s=PS();s.fl=s.fl||{};if(s.fl[e.id])return s.fl[e.id];const c=sflCaller(),D=sflEv(e.id),p=sflPlace(D.place,e,c),b=D.branch?sflPlace(D.branch,e,c):p;
+function sflStart(e){const s=PS();s.fl=s.fl||{};if(s.fl[e.id])return s.fl[e.id];const c=sflCaller(e),D=sflEv(e.id),p=sflPlace(D.place,e,c),b=D.branch?sflPlace(D.branch,e,c):p;
   const ev=curEv(),i=ev.indexOf(e),pe=i>0?ev[i-1]:null,pk=pe&&s.pick[pe.id],prev=pe&&pk!=null&&pk>=0&&pe.ch[pk]?{e:pe.n,c:pe.ch[pk].n}:null;
   const f=s.fl[e.id]={st:'call',c,p:p.reg,sid:p.sid||null,br:b.reg,vary:sflVary(e),prev};
   const r=c.reg==='gaebong'?'개봉':sflRegName(c.reg);
-  log(sflFill(SFL.letter[c.k==='sect'?'sect':'fac'],{c:c.n,e:e.n,r}),'sys');if(prev)log(sflFill(SFL.letter.prev,{pe:prev.e,pc:prev.c}),'info');
+  log(sflFill(SFL.letter[sflInSect(c)?'sect':c.mg?'maeng':'fac'],{c:c.n,e:e.n,r}),'sys');if(prev)log(sflFill(SFL.letter.prev,{pe:prev.e,pc:prev.c}),'info');
   showBanner('서신',`${c.n} · ${e.n}`);return f}
 const sflProbe=e=>sflEv(e.id).probe||SFL.default.probe;
 // 부른 사람에게서 '맡는다'
@@ -77,7 +91,10 @@ function sflSpawn(e,kinds,want,tag){if(!P||!REGION()||G.duel)return 0;let made=0
     m[tag]=e.id;m.angry=1;m.aggro=true;m.tgt=null;m.name=`${e.n} · ${m.name}`;mobs.push(m);made++}
   return made}
 // 단서를 얻고 갈림길
-function sflClue(e){const f=sflOf(e);if(!f||f.st!=='probe')return;f.st='choose';mobs=mobs.filter(m=>m.sfp!==e.id||m.hp>0);
+// 2026-12-26: 현장에서 무엇을 알아냈는지 한 줄 (sflow.json EV[ev].clue, cond가 맞는 첫 줄). 갈림길 카드에도 남는다
+const sflClueTxt=(e,f)=>{const o=(sflEv(e.id).clue||SFL.default.clue||[]).find(o=>condOk(o.cond));return o?sflFill(o.t,{p:sflRegName(f.p),c:f.c.n}):''};
+function sflClue(e){const f=sflOf(e);if(!f||f.st!=='probe')return;f.st='choose';mobs=mobs.filter(m=>m.sfp!==e.id||m.hp>0);f.clue=sflClueTxt(e,f);
+  if(f.clue)log(`[${e.n}] 단서 · ${f.clue}`,'info');
   log(`[${e.n}] 현장을 살폈다. 이제 어느 편에 설지 정할 때다.`,'xp');
   if(typeof MADANG!=='undefined'&&MADANG.ev[e.id]){P.mdgQ=e.id;return}   // 마당 장면이 끝나면 정세 창이 열린다 (g_scene.js mdgEnd)
   if(playing&&$('win').hidden)openPanel('story')}
@@ -113,6 +130,8 @@ hook('drawList',list=>{if(!P||!P.story||typeof acadMarkDraw!=='function')return;
 function sflCardHtml(e){const f=sflOf(e);if(!f)return'';const st=sflStep(e),L=[];
   if(f.prev)L.push(`<p class="note">${esc(sflFill(SFL.letter.prev,{pe:f.prev.e,pc:f.prev.c}))}</p>`);
   if(f.vary&&f.st!=='call')L.push(`<p><b class="gold">이번 생의 정세</b> <small>${esc(f.vary)}</small></p>`);
+  // 고르는 때엔 단서가 요약 화면에서도 보이게 문단(p)이 아닌 칸으로 (터치 창은 긴 문단을 팝업으로 옮긴다, g_brief.js)
+  if(f.clue)L.push(f.st==='choose'?`<div class="sflclue"><b class="gold">단서</b> <small>${esc(f.clue)}</small></div>`:`<p><b class="gold">현장에서 알아낸 것</b> <small>${esc(f.clue)}</small></p>`);
   L.push(`<p class="note">부른 사람 <b>${esc(f.c.n)}</b> · 현장 <b>${esc(sflRegName(f.p))}</b>${f.br!==f.p?` · 임무 <b>${esc(sflRegName(f.br))}</b>`:''}</p>`);
   if(st&&!st.choose)L.push(`<p class="good">다음: ${esc(st.t)}</p>`);
   return L.join('')}
@@ -120,7 +139,7 @@ function sflCardHtml(e){const f=sflOf(e);if(!f)return'';const st=sflStep(e),L=[]
 function sflDlg(n){if(!P||!P.story)return'';const out=[];
   for(const e of curEv()){const f=sflOf(e);if(!f||!sflIsCaller(f.c,n))continue;const q=P.quests.find(q=>q.story===e.id),qi=P.quests.indexOf(q);
     if(f.st==='call'){const my=myFac(),pov=e.pov&&e.pov[my];
-      out.push(`<div class="card"><div class="row2"><h4>${esc(e.n)}</h4><span class="tag">부름</span></div><p class="note">"${esc(f.c.k==='sect'?'왔느냐. 강호가 심상치 않다.':'오셨구려. 들어 보시오.')}"</p>${f.vary?`<p><b class="gold">이번 생의 정세</b> <small>${esc(f.vary)}</small></p>`:''}<p>${esc(e.t)}</p>${pov?`<p><small>${esc(pov)}</small></p>`:''}
+      out.push(`<div class="card"><div class="row2"><h4>${esc(e.n)}</h4><span class="tag">부름</span></div><p class="note">"${esc(sflInSect(f.c)?'왔느냐. 강호가 심상치 않다.':'오셨구려. 들어 보시오.')}"</p><p>${esc(sflEvText(e))}</p>${f.vary?`<p><b class="gold">이번 생의 정세</b> <small>${esc(f.vary)}</small></p>`:''}${pov?`<p><small>${esc(pov)}</small></p>`:''}
         <p class="note">${esc(sflFill(sflProbe(e).t,{p:sflRegName(f.p)}))}.</p><div class="ib">${B('sfltake:'+e.id,'맡는다',{pri:1})}</div></div>`)}
     else if(f.st==='choose')out.push(evCard(e));
     else if(f.st==='branch'&&q)out.push(`<div class="card"><div class="row2"><h4>${esc(e.n)}</h4><span class="tag">${esc(e.ch[PS().pick[e.id]].n)}</span></div><p>임무 [${esc(q.n)}] <b class="num">${q.have}/${q.cnt}</b> · ${esc(sflRegName(f.br))}</p><div class="ib">${B('qdone:'+qi,q.have>=q.cnt?'보고하기':'진행 중',{pri:q.have>=q.cnt,d:q.have<q.cnt})}</div></div>`);
