@@ -665,6 +665,34 @@ span.bslot.empty>.ico.pi{opacity:.3}
 #wact>.ib{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;margin:0}#wact>.ib>.btn{flex:1 1 92px}#wact>.row2,#wact>.list,#wact>.card{flex:1 1 100%;margin:0}
 .wseg{display:flex;flex-wrap:wrap;gap:6px}.segb{min-height:40px;padding:6px 12px;border:1px solid #4c4a48;border-radius:20px;background:#14161c;color:var(--paper-dim);font:14px var(--body);cursor:pointer}.segb small{font-size:11px;opacity:.75}.segb.on{color:#f6e7b8;border-color:#c9a45c;background:linear-gradient(#3a3322,#211d16)}
 .touch #wbody h4.lgh{display:none!important}.ipin{display:grid;gap:8px}.ipin h5{margin:0;font:15px var(--display);color:var(--paper)}
+/* ==== 요약·상세 시트 (동훈님 2026-12-26, g_sheet.js): 창은 반 시트로 열고 같은 창을 끌어올려 상세로. 진행 단추 줄은 바닥 붙박이, 주홍 인장 = 진행 ==== */
+#wgrip,#wdeep,#wdepth{display:none}
+.touch .win.sh1,.touch .win.sh2{transition:top .22s ease,border-radius .22s ease}
+.touch .win.sh1:not(.sheet){top:38%;border-top:1px solid #b3a68c;border-radius:14px 14px 0 0;box-shadow:0 -10px 30px #000c,inset 0 1px 0 #ffffff14}
+.touch .win.sh1 .whead{padding-top:18px;padding-right:var(--gr);border-radius:14px 14px 0 0}
+.touch .win.sheet.sh2{top:0;max-height:none;border-radius:0}
+.touch #wgrip{display:block;position:absolute;left:50%;top:0;transform:translateX(-50%);width:84px;height:20px;border:0;background:none;padding:0;z-index:3;cursor:grab}
+.touch #wgrip::before{content:'';display:block;width:40px;height:4px;border-radius:2px;background:#7d7466;margin:7px auto 0}
+.touch .win.sh2:not(.sheet) #wgrip{top:calc(env(safe-area-inset-top,0px) - 2px)}
+.touch #wdeep:not([hidden]){display:inline-flex;align-items:center;margin-left:auto;min-height:34px;padding:4px 12px;border-radius:17px;font:13px var(--body);color:#e6c987;border-color:#6d665a;background:#1a1c22}
+.touch #wdepth:not([hidden]){display:flex;gap:5px;align-items:center;position:absolute;top:5px;left:calc(50% + 30px);z-index:3;pointer-events:none}   /* 자리 표시는 손잡이 옆: 머리줄 글자 자리를 먹지 않게 */
+.touch .win.sh2:not(.sheet) #wdepth{top:calc(env(safe-area-inset-top,0px) + 5px)}
+.touch #wdepth i{width:7px;height:7px;transform:rotate(45deg);border:1px solid #8a7444}.touch #wdepth i.on{background:#e6c987;border-color:#e6c987}
+.touch #wtitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}.touch .win.sh1 .whelp,.touch .win.sh2 .whelp{margin-left:0;width:32px;height:32px;min-height:32px;padding:0;align-items:center;justify-content:center;font-size:0;line-height:0;border-radius:50%}.touch .win.sh1 .whelp::after,.touch .win.sh2 .whelp::after{content:'?';font:15px/1 var(--display);color:#e6c987}   /* 설명 = 은동 동그라미 '?' (3단 풀이) */
+.touch .win.sh1 .whead,.touch .win.sh2 .whead{gap:8px}.touch .win.sh1 #wtitle,.touch .win.sh2 #wtitle{flex:1 1 auto}.touch #wdeep:not([hidden]){padding:4px 10px}.touch .whead>.btn{flex:none}
+#app:has(#win.sh1:not([hidden]),#win.sh2:not([hidden])) #tvit b{display:none}   /* 활력 숫자가 바닥 단추 줄을 가리지 않게 */
+.touch .win.sh1 .d2{display:none!important}
+.d2more{display:none}.d2w{display:grid;gap:inherit}
+.touch .d2more:not([hidden]){display:flex;align-items:center;gap:8px;width:100%;min-height:46px;padding:8px 12px;border:1px solid #4c4a48;border-radius:6px;background:#1a1c22;color:var(--paper);font:14px var(--body);text-align:left;cursor:pointer}.d2more span{flex:1}
+/* 더 들어가는 곳 표시는 한 가지: 오른쪽 은동 동그라미 안 '›' */
+.touch .iprow .ipgo,.touch .d2more .ipgo{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;border:1px solid #b3a68c;color:#e6c987;font-size:15px;line-height:1;padding-bottom:2px}
+.touch #wbody h4.lgh::after{content:'›';display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;border:1px solid #b3a68c;font-size:15px}
+/* 바닥 단추 줄: 요약·상세 같은 자리 */
+.touch #wact{background:#121318;margin:0 calc(-1 * var(--gr)) -12px calc(-1 * var(--gl));padding:10px var(--gr) 12px var(--gl);border-top-color:#2a2b30}
+.touch #wact .btn{min-height:48px}
+/* 진행 단추 = 주홍 인장 (금빛 테) */
+.uip .btn.pri:not(:disabled){background:linear-gradient(#b23a2f,#7e231d);border-color:#e0b46a;color:#fbeed2;box-shadow:inset 0 0 0 2px #0004,0 2px 6px #000a}
+.touch #wact .btn.pri:not(:disabled){font-family:var(--display);font-size:16px;flex-grow:1.7}
 </style></head><body>
 <div id="app">
   <div id="stage">
@@ -3062,8 +3090,8 @@ function pChar(){
     <p>공격력 ${atk()} · 현묘도 ${hmv()} · 받는 피해 -${Math.round(guard()*100)}% · 이동 ${moveSpd().toFixed(2)}</p>
     <p>문파 ${P.sect==='own'?esc(P.sectName)+' (문주'+(typeof foundTag==='function'&&foundTag()?' · '+foundTag():'')+')':P.sect&&SECTS[P.sect]?`<b class="gold">${esc(sectName())} ${rankName()}</b> · ${ALLY[SECTS[P.sect].al].n} · 누적 공적 ${(P.mtot||{})[P.sect]||0}`:'없음'}${typeof maengOf==='function'&&maengOf()?` · ${MAENG[maengOf()].short} <b class="gold">${maengRankName(maengOf())}</b> (맹 공적 ${(P.mpt||{})[maengOf()]||0})`:''}</p></div>
     ${realmCard(c)}
-    ${typeof wuCard==='function'?wuCard():''}${typeof tcCard==='function'?tcCard():''}
-    <div class="card"><h4>기본기 <small class="dim">활력을 들여 언제든 다질 수 있다</small></h4><div class="list">${stats}</div><div class="row2"><span class="note">기본기와 내공은 수련 창에서 다진다. 수련 창은 화면 아래에 열려 캐릭터가 보인다.</span>${B('trainwin','수련하기'+(TOUCH?'':' (U)'),{pri:1})}</div></div>`],['업보·평판',`
+    <div class="d2 d2w">${typeof wuCard==='function'?wuCard():''}${typeof tcCard==='function'?tcCard():''}
+    <div class="card"><h4>기본기 <small class="dim">활력을 들여 언제든 다질 수 있다</small></h4><div class="list">${stats}</div><div class="row2"><span class="note">기본기와 내공은 수련 창에서 다진다. 수련 창은 화면 아래에 열려 캐릭터가 보인다.</span>${TOUCH?'':B('trainwin','수련하기 (U)',{pri:1})}</div></div></div>`],['업보·평판',`
     ${typeof maraHtml==='function'?maraHtml():''}${typeof sinHtml==='function'?sinHtml():''}${typeof diffHtml==='function'?diffHtml():''}
     <div class="card"><h4>업보와 명성</h4><p>선업 <span class="good">${P.good}</span> · 악업 <span class="bad">${P.evil}</span> · 명성 ${P.fame} · 처치 ${P.kills} · 우두머리 ${P.bosses}</p>
       <p>죽으면 업보와 명성으로 다음 생의 신분과 보상 활력이 정해진다.</p></div>
@@ -6011,7 +6039,7 @@ addEventListener('resize',rotCheck);if(screen.orientation)screen.orientation.add
 
 {let y0=null;const h=document.querySelector('#win .whead');
   h.addEventListener('pointerdown',e=>{if(TOUCH&&!e.target.closest('button'))y0=e.clientY});
-  h.addEventListener('pointerup',e=>{if(y0!=null&&e.clientY-y0>60)closePanels();y0=null});h.addEventListener('pointercancel',()=>{y0=null})}
+  h.addEventListener('pointerup',e=>{if(y0!=null){const d=e.clientY-y0;if(typeof sheetDrag==='function')sheetDrag(d);else if(d>60)closePanels()}y0=null});h.addEventListener('pointercancel',()=>{y0=null})}
 
 function gameBack(){if(typeof IPSEL!=='undefined'&&IPSEL&&$('ipop')&&!$('ipop').hidden){ipClose();return true}
   if(typeof qsOpen==='function'&&$('qsr')&&!$('qsr').hidden){qsOpen(false);return true}
@@ -13331,6 +13359,50 @@ document.addEventListener('click',e=>{const t=/** @type {any} */(e.target);if(!t
   if(ipOpen(ip.dataset.ip)){e.stopPropagation();e.preventDefault()}},true);
 {const wh=document.querySelector('#win .whead');if(wh&&!$('whelp')){const b=document.createElement('button');b.className='btn whelp';b.id='whelp';b.type='button';b.textContent='설명';b.hidden=true;b.dataset.ip='win';b.setAttribute('aria-haspopup','dialog');wh.prepend(b)}}
 hook('panelDrawn',()=>briefWin($('wbody')));
+
+
+
+
+
+
+
+let SHEET=1;
+
+const SHEET_FULL={world:1,logs:1,hist:1,help:1,menu:1};   // 설정(menu)은 목록뿐이라 가득
+
+const WACT_DEF={
+  char:()=>B('trainwin','수련하기',{pri:1}),
+};
+function sheetOn(){return TOUCH&&!!panel&&!$('win').hidden}
+function sheetApply(){const w=$('win');if(!w)return;const t=TOUCH&&!!panel;w.classList.toggle('sh1',t&&SHEET===1);w.classList.toggle('sh2',t&&SHEET===2);
+  const d=$('wdeep');if(d){d.hidden=!t||!!SHEET_FULL[panel];d.textContent=SHEET===2?'요약 ▼':'상세 ▲';d.setAttribute('aria-expanded',String(SHEET===2))}
+  const g=$('wdepth');if(g){g.hidden=!t;g.innerHTML=`<i class="on"></i><i${SHEET===2?' class="on"':''}></i><i></i>`;g.setAttribute('aria-label',SHEET===2?'상세':'요약')}
+  const m=/** @type {HTMLElement|null} */($('wbody')&&$('wbody').querySelector(':scope>.d2more'));if(m)m.hidden=SHEET===2}
+function sheetSet(n){if(!TOUCH)return;n=n===2?2:1;if(SHEET_FULL[panel])n=2;if(SHEET===n)return;SHEET=n;sheetApply()}
+
+function sheetDrag(dy){if(dy<-40)sheetSet(2);else if(dy>60){if(SHEET===2&&!SHEET_FULL[panel])sheetSet(1);else closePanels()}}
+hook('panelOpen',id=>{SHEET=SHEET_FULL[id]?2:1;sheetApply()});
+
+function sheetScroll(){if(!sheetOn()||SHEET!==1)return;const b=$('wbody');if(b&&b.scrollTop>48)sheetSet(2)}
+
+function sheetBar(){if(!TOUCH||!panel||typeof wpBar!=='function')return;const bar=wpBar();
+  if(!bar.hidden&&bar.children.length)return;const f=WACT_DEF[panel];const h=f?f():'';
+  if(!h){bar.hidden=true;return}bar.innerHTML=`<div class="ib wdef">${h}</div>`;bar.hidden=false}
+
+function sheetMore(){const b=$('wbody');if(!TOUCH||!b||!panel)return;
+  if(b.querySelector('.d2')&&!b.querySelector(':scope>.d2more')){const m=document.createElement('button');m.type='button';m.className='d2more';m.dataset.sheet='2';
+    m.innerHTML='<span>자세히 보기</span><i class="ipgo">›</i>';b.appendChild(m)}sheetApply()}
+{const w=$('win'),h=w&&w.querySelector('.whead');
+  if(h&&!$('wdeep')){const d=document.createElement('button');d.type='button';d.className='btn wdeep';d.id='wdeep';d.hidden=true;d.dataset.sheet='t';h.prepend(d);
+    const g=document.createElement('span');g.id='wdepth';g.className='wdepth';g.hidden=true;$('win').prepend(g)}
+  if(w&&!$('wgrip')){const g=document.createElement('button');g.type='button';g.id='wgrip';g.setAttribute('aria-label','창 펼치기·접기');g.dataset.sheet='t';w.prepend(g);
+    let y0=null;g.addEventListener('pointerdown',e=>{y0=e.clientY});g.addEventListener('pointerup',e=>{if(y0!=null&&Math.abs(e.clientY-y0)>24){sheetDrag(e.clientY-y0);g.dataset.moved='1'}y0=null});
+    g.addEventListener('pointercancel',()=>{y0=null})}
+  const b=$('wbody');if(b)b.addEventListener('scroll',sheetScroll,{passive:true})}
+document.addEventListener('click',e=>{const t=/** @type {any} */(e.target);const s=t&&t.closest&&t.closest('[data-sheet]');if(!s)return;
+  if(s.dataset.moved){delete s.dataset.moved;return}
+  const v=s.dataset.sheet;sheetSet(v==='t'?(SHEET===2?1:2):+v)});
+addEventListener('load',()=>{hook('panelDrawn',sheetMore);hook('panelDrawn',sheetBar)});
 
 
 

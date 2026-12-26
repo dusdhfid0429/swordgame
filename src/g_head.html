@@ -665,6 +665,34 @@ span.bslot.empty>.ico.pi{opacity:.3}
 #wact>.ib{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;margin:0}#wact>.ib>.btn{flex:1 1 92px}#wact>.row2,#wact>.list,#wact>.card{flex:1 1 100%;margin:0}
 .wseg{display:flex;flex-wrap:wrap;gap:6px}.segb{min-height:40px;padding:6px 12px;border:1px solid #4c4a48;border-radius:20px;background:#14161c;color:var(--paper-dim);font:14px var(--body);cursor:pointer}.segb small{font-size:11px;opacity:.75}.segb.on{color:#f6e7b8;border-color:#c9a45c;background:linear-gradient(#3a3322,#211d16)}
 .touch #wbody h4.lgh{display:none!important}.ipin{display:grid;gap:8px}.ipin h5{margin:0;font:15px var(--display);color:var(--paper)}
+/* ==== 요약·상세 시트 (동훈님 2026-12-26, g_sheet.js): 창은 반 시트로 열고 같은 창을 끌어올려 상세로. 진행 단추 줄은 바닥 붙박이, 주홍 인장 = 진행 ==== */
+#wgrip,#wdeep,#wdepth{display:none}
+.touch .win.sh1,.touch .win.sh2{transition:top .22s ease,border-radius .22s ease}
+.touch .win.sh1:not(.sheet){top:38%;border-top:1px solid #b3a68c;border-radius:14px 14px 0 0;box-shadow:0 -10px 30px #000c,inset 0 1px 0 #ffffff14}
+.touch .win.sh1 .whead{padding-top:18px;padding-right:var(--gr);border-radius:14px 14px 0 0}
+.touch .win.sheet.sh2{top:0;max-height:none;border-radius:0}
+.touch #wgrip{display:block;position:absolute;left:50%;top:0;transform:translateX(-50%);width:84px;height:20px;border:0;background:none;padding:0;z-index:3;cursor:grab}
+.touch #wgrip::before{content:'';display:block;width:40px;height:4px;border-radius:2px;background:#7d7466;margin:7px auto 0}
+.touch .win.sh2:not(.sheet) #wgrip{top:calc(env(safe-area-inset-top,0px) - 2px)}
+.touch #wdeep:not([hidden]){display:inline-flex;align-items:center;margin-left:auto;min-height:34px;padding:4px 12px;border-radius:17px;font:13px var(--body);color:#e6c987;border-color:#6d665a;background:#1a1c22}
+.touch #wdepth:not([hidden]){display:flex;gap:5px;align-items:center;position:absolute;top:5px;left:calc(50% + 30px);z-index:3;pointer-events:none}   /* 자리 표시는 손잡이 옆: 머리줄 글자 자리를 먹지 않게 */
+.touch .win.sh2:not(.sheet) #wdepth{top:calc(env(safe-area-inset-top,0px) + 5px)}
+.touch #wdepth i{width:7px;height:7px;transform:rotate(45deg);border:1px solid #8a7444}.touch #wdepth i.on{background:#e6c987;border-color:#e6c987}
+.touch #wtitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}.touch .win.sh1 .whelp,.touch .win.sh2 .whelp{margin-left:0;width:32px;height:32px;min-height:32px;padding:0;align-items:center;justify-content:center;font-size:0;line-height:0;border-radius:50%}.touch .win.sh1 .whelp::after,.touch .win.sh2 .whelp::after{content:'?';font:15px/1 var(--display);color:#e6c987}   /* 설명 = 은동 동그라미 '?' (3단 풀이) */
+.touch .win.sh1 .whead,.touch .win.sh2 .whead{gap:8px}.touch .win.sh1 #wtitle,.touch .win.sh2 #wtitle{flex:1 1 auto}.touch #wdeep:not([hidden]){padding:4px 10px}.touch .whead>.btn{flex:none}
+#app:has(#win.sh1:not([hidden]),#win.sh2:not([hidden])) #tvit b{display:none}   /* 활력 숫자가 바닥 단추 줄을 가리지 않게 */
+.touch .win.sh1 .d2{display:none!important}
+.d2more{display:none}.d2w{display:grid;gap:inherit}
+.touch .d2more:not([hidden]){display:flex;align-items:center;gap:8px;width:100%;min-height:46px;padding:8px 12px;border:1px solid #4c4a48;border-radius:6px;background:#1a1c22;color:var(--paper);font:14px var(--body);text-align:left;cursor:pointer}.d2more span{flex:1}
+/* 더 들어가는 곳 표시는 한 가지: 오른쪽 은동 동그라미 안 '›' */
+.touch .iprow .ipgo,.touch .d2more .ipgo{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;border:1px solid #b3a68c;color:#e6c987;font-size:15px;line-height:1;padding-bottom:2px}
+.touch #wbody h4.lgh::after{content:'›';display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;border:1px solid #b3a68c;font-size:15px}
+/* 바닥 단추 줄: 요약·상세 같은 자리 */
+.touch #wact{background:#121318;margin:0 calc(-1 * var(--gr)) -12px calc(-1 * var(--gl));padding:10px var(--gr) 12px var(--gl);border-top-color:#2a2b30}
+.touch #wact .btn{min-height:48px}
+/* 진행 단추 = 주홍 인장 (금빛 테) */
+.uip .btn.pri:not(:disabled){background:linear-gradient(#b23a2f,#7e231d);border-color:#e0b46a;color:#fbeed2;box-shadow:inset 0 0 0 2px #0004,0 2px 6px #000a}
+.touch #wact .btn.pri:not(:disabled){font-family:var(--display);font-size:16px;flex-grow:1.7}
 </style></head><body>
 <div id="app">
   <div id="stage">

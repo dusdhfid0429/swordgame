@@ -243,10 +243,10 @@ function rotCheck(){if(DEV)return;const t=screen.orientation&&screen.orientation
   if(on&&typeof playing!=='undefined'&&playing&&!paused){paused=true;rotPaused=true}
   else if(!on&&rotPaused){rotPaused=false;if($('win').hidden&&!(typeof trnOpen!=='undefined'&&trnOpen))paused=false}}
 addEventListener('resize',rotCheck);if(screen.orientation)screen.orientation.addEventListener('change',rotCheck);rotCheck();
-// 창: 아래에서 올라오는 시트. 머리줄을 아래로 끌면 닫힌다
+// 창: 아래에서 올라오는 시트. 머리줄을 위로 끌면 상세로 펼치고, 아래로 끌면 요약으로 접거나 닫는다 (g_sheet.js sheetDrag)
 {let y0=null;const h=document.querySelector('#win .whead');
   h.addEventListener('pointerdown',e=>{if(TOUCH&&!e.target.closest('button'))y0=e.clientY});
-  h.addEventListener('pointerup',e=>{if(y0!=null&&e.clientY-y0>60)closePanels();y0=null});h.addEventListener('pointercancel',()=>{y0=null})}
+  h.addEventListener('pointerup',e=>{if(y0!=null){const d=e.clientY-y0;if(typeof sheetDrag==='function')sheetDrag(d);else if(d>60)closePanels()}y0=null});h.addEventListener('pointercancel',()=>{y0=null})}
 // 뒤로 가기(안드로이드·토스): 열린 것부터 닫는다. 닫은 게 있으면 true
 function gameBack(){if(typeof IPSEL!=='undefined'&&IPSEL&&$('ipop')&&!$('ipop').hidden){ipClose();return true}
   if(typeof qsOpen==='function'&&$('qsr')&&!$('qsr').hidden){qsOpen(false);return true}
