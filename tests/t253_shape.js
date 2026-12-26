@@ -17,7 +17,7 @@ const path=require('path');
       out.push({id,cut:cut/(N*NH),w:walkN/(N*NH),mid,gate,col,lo});delete GROUND[id]}
     return out},[w,WN])))).flat();
   const av=k=>all.reduce((s,a)=>s+a[k],0)/all.length,bad=f=>all.filter(f).map(a=>a.id).slice(0,20).join(' ');
-  ok(`바깥 맵 ${all.length}장 모두 깎임, 평균 ${(av('cut')*100).toFixed(1)}% (3%~32%) ${bad(a=>a.cut<.03||a.cut>.32)}`,all.length>400&&!bad(a=>a.cut<.03||a.cut>.32));
+  ok(`바깥 맵 ${all.length}장 모두 깎임, 평균 ${(av('cut')*100).toFixed(1)}% (3%~35%) ${bad(a=>a.cut<.03||a.cut>.35)}`,all.length>400&&!bad(a=>a.cut<.03||a.cut>.35));
   ok(`출입구·도착 자리는 깎지 않음 ${bad(a=>a.gate)}`,!bad(a=>a.gate));
   ok(`깎인 칸은 가장자리에만 ${bad(a=>a.mid)}`,!bad(a=>a.mid));
   ok(`위 끝이 아래 끝보다 위 ${bad(a=>a.col)}`,!bad(a=>a.col));

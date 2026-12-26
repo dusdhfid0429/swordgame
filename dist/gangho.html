@@ -16303,8 +16303,13 @@ function shapeKeep(R,id){const K=new Uint8Array(N*NH),put=(x,y,r)=>{for(const k 
   for(const n of R.npcs||[])if(n.x>=0)put(n.x,n.y,2);
   for(const[x,y]of shapeArrive(id))put(x,y,2);
   return K}
+
+function shapeWorn(sd){const D=new Int8Array(N*NH).fill(99),near=new Int8Array(N*NH).fill(-1),q=[],keep=new Uint8Array(N*NH);
+  for(let j=0;j<NH;j++)for(let i=0;i<N;i++){const k=j*N+i,g=map[j][i].g,o=objs[j][i];if(o&&!NATURAL.has(o)&&o!=='lamp')for(const a of laneAround(i,j,1))keep[a]=1;if([0,6,7,8,9,10,11,12].includes(g)){D[k]=0;near[k]=g;q.push(k)}}
+  for(let h=0;h<q.length;h++){const k=q[h],x=k%N,y=k/N|0;if(D[k]>=3)continue;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=x+dx,b=y+dy,t=b*N+a;if(a<0||b<0||a>=N||b>=NH||D[t]<99||map[b][a].g!==4)continue;D[t]=D[k]+1;near[t]=near[k];q.push(t)}}
+  for(let k=0;k<D.length;k++){const x=k%N,y=k/N|0;if(D[k]<1||D[k]>3||keep[k]||map[y][x].g!==4)continue;if(vn(x*.31+sd,y*.31)*1.15+vn(x*.9,y*.9+sd)*.3-D[k]*.2>.42)map[y][x].g=near[k]}}
 function shapeGen(id){const R=REGIONS[id];SHP.id=id;SHP.out=null;SHP.way=null;SHP.cut=shapeCutOn(R);if(!SHP.cut)return;
-  let sd=7;for(const c of id)sd=(sd*31+c.charCodeAt(0))%9973;SHP.sd=sd;const s=sd/13,O=SHP.out=new Uint8Array(N*NH),K=shapeKeep(R,id),wy=SHP.way=new Uint8Array(N*NH);
+  let sd=7;for(const c of id)sd=(sd*31+c.charCodeAt(0))%9973;SHP.sd=sd;const s=sd/13,O=SHP.out=new Uint8Array(N*NH);if(R.lm||/^ar_|^acad_/.test(id)||R.hq)shapeWorn(sd%31);const K=shapeKeep(R,id),wy=SHP.way=new Uint8Array(N*NH);
   const flat=ELV?SK.elev:1,wave=(t,q,m)=>{const v=clamp((vn(t*.15+s,q)*.72+vn(t*.42+s,q+9)*.28-.24)*1.9,0,1);return(m[0]+(m[1]-m[0])*v)*flat};
 
   const way={};for(const e of['w','e','n','s'])way[e]=laneEdges(R,e);

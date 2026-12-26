@@ -21,10 +21,13 @@ const J=4,errs=[],ok=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
           // 사람: 말을 걸 만한 거리(1.5칸)까지 걸어서 닿는지
           for(const n of NPCF){if(!(n.x>=0))continue;npcs++;{const x=Math.floor(n.x),y=Math.floor(n.y);if(map[y]&&map[y][x]&&(map[y][x].g===2||NATURAL.has(objs[y][x])))off.push(`${id} ${R.name} ${n.n||n.id} (물·나무 위)`)}let hit=false;for(const k of laneAround(n.x,n.y,2))if(C.id[k]===C.main&&Math.hypot(k%N+.5-n.x,(k/N|0)+.5-n.y)<=1.9)hit=true;if(!hit)off.push(`${id} ${R.name} ${n.n||n.id}`)}
           if(!laneOn(R))continue;
-          const M=laneMap(C,2);for(const g of gs){if(g.door)continue;const x=Math.floor(g.x),y=Math.floor(g.y);
+          const M=laneMap(C,2);
+          // 걷어낼 수 있던 것(나무·물·깎인 가장자리)을 모두 벽으로 치고도 두 칸 너비로 닿는가
+          const sv=objs,so=SHP.out;SHP.out=null;objs=objs.map((r,y)=>r.map((o,x)=>o&&NATURAL.has(o)||map[y][x].g===2?'cliff':o));const M0=laneMap(C,2);objs=sv;SHP.out=so;
+          for(const g of gs){if(g.door)continue;const x=Math.floor(g.x),y=Math.floor(g.y);
             // 담문·벼랑 계단처럼 구조물이 좁힌 곳(두 칸 길이 아예 없음)은 셈하지 않는다
             const ks=M?laneAround(x-.5,y-.5,1).filter(k=>M.D[k]<1/0):[];if(!ks.length){tight++;continue}
-            if(!ks.some(k=>{for(let q=k;q>=0;q=M.prev[q])for(const d of[0,1,N,N+1])if(!walk((q+d)%N,(q+d)/N|0))return false;return true}))thin.push(`${id} ${R.name}→${g.label||g.to}`)}
+            if(!M0||!ks.some(k=>M0.D[k]<1/0))thin.push(`${id} ${R.name}→${g.label||g.to}`)}
           if(edges&&R.edges)for(const side of['w','e','n','s']){if(!R.edges[side])continue;load(id);cross++;const t=laneEdgeAt(R,side),e=side==='w'?[0,t]:side==='e'?[N-1,t]:side==='n'?[t,0]:[t,NH-1],C0=laneComps();
             if(C0.id[e[1]*N+e[0]]!==C0.main){bad.push(`${id} ${side} 변이 막힘`);continue}
             P.x=e[0]+.5;P.y=e[1]+.5;P.hp=P.maxHp;P.traveling=false;P.leap=null;G.duel=null;gateSeen=false;went=null;pvEdgeTick(9);
