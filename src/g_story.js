@@ -99,6 +99,8 @@ hook('tick',()=>{if(!P||!playing)return;wld();const s=PS();
 });
 // ---- 해마다: 마교는 저절로 세를 불린다. 지난 대전의 패자는 서서히 힘을 되찾는다 ----
 hook('newYear',()=>{const last=G.wars[G.wars.length-1];if(last&&last.lost)for(const f of last.lost)powAdd(f,STORY.WIN.loserDrift)});
+// 2026-12-26 엔딩 작업(세력 균형): 세력 사이 관계는 해마다 RULES.relBack만큼 처음 값(INIT.rel)으로 돌아간다. 윤회를 거듭해도 ±100에 굳어 구도가 늘 같던 것(12-17 시뮬)
+hook('newYear',()=>{const R=STORY.RULES;if(!R.relBack)return;const w=wld();for(const k in w.rel){const t=STORY.INIT.rel[k]||0;w.rel[k]=Math.round((w.rel[k]+(t-w.rel[k])*R.relBack)*10)/10}});
 // ---- 처치와 임무가 세력의 힘을 움직인다 ----
 hook('questDone',q=>{if(q.sect&&SECTS[q.sect])powAdd(alFac(SECTS[q.sect].al),1);else if(q.maeng&&typeof MAENG!=='undefined')powAdd(alFac(q.maeng),1.5)});
 // ---- 죽음: 이번 생의 선택과 대전을 강호사에 남긴다. 세상 상태(G.W 등)는 그대로 다음 생으로 ----

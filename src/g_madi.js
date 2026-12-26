@@ -132,9 +132,10 @@ hook('died',(e,cause)=>{const I=P.iny||{log:[]};e.iny=(I.log||[]).map(l=>`${l.ag
   e.by=cause!=='천수'&&cause!=='좌화'&&cause!=='은거'&&P.lastFoe?P.lastFoe:'';e.lifeT=Math.round((P.playT||0)/60)});
 hook('tick',dt=>{if(P)P.playT=(P.playT||0)+dt});
 function lifeSum(e,cause){const how=cause==='천수'?'천수를 누리고 눈을 감았다':cause==='좌화'?'스스로 좌화했다':cause==='은거'?'금분세수하고 강호를 떠났다':cause==='주화입마'?'주화입마로 쓰러졌다':e.by?`${e.by}에게 쓰러졌다`:'싸움에서 쓰러졌다';
-  const cell=(k,v)=>`<div><small>${k}</small><b>${v}</b></div>`;
-  return `<div class="card lifesum"><small class="dim">제${e.life||G.lives}생 결산</small><h3>${esc(e.name)}</h3><p>${e.age}세 · ${esc(how)}</p>
-    <div class="lsgrid">${cell('최고 경지',esc(e.realm))}${cell('문파',esc(e.sect||'낭인'))}${cell('천하대전',esc(e.war||'-'))}${cell('명성',e.fame)}${cell('처치',e.kills)}${cell('선업 · 악업',`<span class="good">${e.good}</span> · <span class="bad">${e.evil}</span>`)}</div>
+  const cell=(k,v)=>`<div><small>${k}</small><b>${v}</b></div>`,E=e.end;   // 엔딩 칭호·별호·1·2차 대전 (g_ending.js, 2026-12-26)
+  return `<div class="card lifesum"><small class="dim">제${e.life||G.lives}생 결산</small>${E?`<div class="endt">${esc(E.n)}</div><p class="endl">${esc(E.line)}</p>`:''}
+    <h3>${e.byh?`<small class="gold">「${esc(e.byh)}」</small> `:''}${esc(e.name)}</h3><p>${e.age}세 · ${esc(how)}</p>
+    <div class="lsgrid">${cell('최고 경지',esc(e.realm))}${cell('문파',esc((e.sect||'낭인')+(e.rankN?` · ${e.rankN}`:'')))}${cell('제1차 천하대전',esc(e.war1||e.war||'-'))}${cell('제2차 천하대전',esc(e.war2||'-'))}${cell('명성',e.fame)}${cell('처치',e.kills)}</div>
+    ${E&&E.subs&&E.subs.length?`<p class="note">또한 ${E.subs.map(esc).join(' · ')}</p>`:''}
     ${e.iny&&e.iny.length?`<p><small class="dim">인연</small> ${e.iny.map(esc).join(' · ')}</p>`:''}
-    ${e.feats.length?`<p class="note">${e.feats.filter(f=>!/인연: |숙적 /.test(f)).slice(-4).map(f=>esc(josa(f))).join(' · ')}</p>`:''}
-    <p class="dim" style="font-size:11px">${e.status} · ${e.side==='정'?'정파':'사파'} · ${e.gg}${e.lifeT?` · 이번 생 ${e.lifeT}분`:''}</p></div>`}
+    <p class="dim" style="font-size:11px">선업 <span class="good">${e.good}</span> · 악업 <span class="bad">${e.evil}</span> · ${e.status} · ${e.side==='정'?'정파':'사파'} · ${e.gg}${e.lifeT?` · 이번 생 ${e.lifeT}분`:''}</p></div>`}

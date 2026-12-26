@@ -18,7 +18,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
     const shares=DIFF.map((d,i)=>{G.diff=i;rebirthVit(0);return G.bonusParts.share});G.diff=gd;P.vit=0;
     die('test');
     return{earned,earned2,inh,bonus:G.bonusVit,parts:G.bonusParts,share:diffOf().carry,shares}});
-  await p.waitForTimeout(1300);r.html=await p.evaluate(()=>document.body.innerText);
+  await p.waitForTimeout(1300);await p.click('[data-s="rbmore"]');r.html=await p.evaluate(()=>document.body.innerText);   // 2026-12-26: 보상 계산은 윤회 화면 '자세히 보기'에
   ok(`번 활력 ${r.earned} = 2000`,r.earned===2000);
   ok(`전생 몫 300은 그대로 ${r.inh}, 이번 생 벌이 그대로 ${r.earned2}`,r.inh===300&&r.earned2===2000);
   ok(`보상 활력 ${r.bonus} = 2000 × ${r.share} (${r.parts&&r.parts.fromVit}) + 업적 ${r.parts&&r.parts.deed}`,r.bonus===Math.round(2000*r.share)+r.parts.deed&&r.parts.fromVit===600);

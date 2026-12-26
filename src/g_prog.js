@@ -64,7 +64,7 @@ function pevTrackHtml(){if(!pevPending())return'';const v=PEVS.find(x=>x.id===pe
 function pevOpen(){if(!pevPending())return;const v=PEVS.find(x=>x.id===pevS().q[0]);openPanel('npc',{id:'pev',n:v?v.n:'강호의 일'})}
 function pevNeedOk(c){return !c.need||!(c.need.silver&&P.silver<c.need.silver)}
 function pevCard(){const v=PEVS.find(x=>x.id===pevS().q[0]);if(!v)return'<p class="note">지금은 처리할 강호의 일이 없다.</p>';
-  return `<p class="note">${Math.floor(P.age)}세 · ${esc(v.t)}</p><div class="choice">${v.ch.map((c,i)=>`<button type="button" class="opt" data-act="pevgo:${i}"${pevNeedOk(c)?'':' disabled'}><b>${esc(c.n)}</b><span>${esc(c.d||'')}</span></button>`).join('')}</div>`}
+  return `<p class="note">${Math.floor(P.age)}세 · ${esc((typeof endPevPre==='function'?endPevPre(v):'')+v.t)}</p><div class="choice">${v.ch.map((c,i)=>`<button type="button" class="opt" data-act="pevgo:${i}"${pevNeedOk(c)?'':' disabled'}><b>${esc(c.n)}</b><span>${esc(c.d||'')}</span></button>`).join('')}</div>`}
 function pevFx(f){if(!f)return'';const o=[];
   if(f.fame){P.fame=Math.max(0,P.fame+f.fame);o.push(`명성 ${f.fame>0?'+':''}${f.fame}`)}if(f.good){P.good+=f.good;o.push(`선업 +${f.good}`)}if(f.evil){P.evil+=f.evil;o.push(`악업 +${f.evil}`)}
   if(f.silver){P.silver=Math.max(0,P.silver+f.silver);o.push(`은자 ${f.silver>0?'+':''}${f.silver}`)}if(f.enl){P.enl=Math.round(((P.enl||0)+f.enl)*100)/100;o.push(`깨달음 +${f.enl}`);if(typeof wallCheck==='function')wallCheck()}
