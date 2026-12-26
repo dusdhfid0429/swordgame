@@ -55,7 +55,8 @@ function pvEdgeTick(dt){
   let tx=side==='w'?PV_W-1.1:side==='e'?1.1:P.x,ty=side==='n'?PV_W-1.1:side==='s'?1.1:P.y;
   const free=(a,b)=>a>=0&&b>=0&&a<PV_W&&b<PV_W&&F.map[b+fy][a+fx].g!==2&&!F.objs[b+fy][a+fx];
   if(!free(Math.floor(tx),Math.floor(ty))){let best=null;for(let d=1;d<6&&!best;d++)for(const s of[-d,d]){const a=side==='w'||side==='e'?Math.floor(tx):Math.floor(tx)+s,b=side==='n'||side==='s'?Math.floor(ty):Math.floor(ty)+s;if(free(a,b)){best={x:a+.5,y:b+.5};break}}
-    if(!best){P.x=clamp(P.x,m+.1,N-m-.1);P.y=clamp(P.y,m+.1,NH-m-.1);return}tx=best.x;ty=best.y}
+    if(!best){const o=laneEdgeAt(R,side);best=side==='w'||side==='e'?{x:tx,y:o+1}:{x:o+1,y:ty}}   // 물가처럼 이웃 쪽이 막힌 변은 길을 낸 자리로 (g_lane.js)
+    tx=best.x;ty=best.y}
   if(!gateHold(dt,'e:'+side))return;   // 가장자리에도 GATE_HOLD초 머물러야 넘어간다 (g_region.js)
   P.path=null;P.target=null;travel({to:e[side],tx,ty,edge:1})}
 hook('gateDone',dt=>{if(!P||P.traveling)return;if(!P.gateLock)pvEdgeTick(dt)});
