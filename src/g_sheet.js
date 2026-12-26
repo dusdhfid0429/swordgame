@@ -15,7 +15,7 @@ function sheetOn(){return TOUCH&&!!panel&&!$('win').hidden}
 function sheetApply(){const w=$('win');if(!w)return;const t=TOUCH&&!!panel;w.classList.toggle('sh1',t&&SHEET===1);w.classList.toggle('sh2',t&&SHEET===2);
   const d=$('wdeep');if(d){d.hidden=!t||!!SHEET_FULL[panel];d.textContent=SHEET===2?'요약 ▼':'상세 ▲';d.setAttribute('aria-expanded',String(SHEET===2))}
   const g=$('wdepth');if(g){g.hidden=!t;g.innerHTML=`<i class="on"></i><i${SHEET===2?' class="on"':''}></i><i></i>`;g.setAttribute('aria-label',SHEET===2?'상세':'요약')}
-  const m=$('wbody')&&$('wbody').querySelector(':scope>.d2more');if(m)m.hidden=SHEET===2}
+  const m=/** @type {HTMLElement|null} */($('wbody')&&$('wbody').querySelector(':scope>.d2more'));if(m)m.hidden=SHEET===2}
 function sheetSet(n){if(!TOUCH)return;n=n===2?2:1;if(SHEET_FULL[panel])n=2;if(SHEET===n)return;SHEET=n;sheetApply()}
 // 머리줄·손잡이 끌기: 위로 → 상세, 아래로 → 상세면 요약, 요약이면 닫기 (g_touch.js 머리줄 손잡이가 부른다)
 function sheetDrag(dy){if(dy<-40)sheetSet(2);else if(dy>60){if(SHEET===2&&!SHEET_FULL[panel])sheetSet(1);else closePanels()}}
