@@ -57,6 +57,7 @@ function laneFix(id){const R=REGIONS[id];if(!laneOn(R))return;shapeGen(id);
     const wide=laneCut(M2,laneAround(x-.5,y-.5,1));   // 넓은 길은 둘레까지, 마지막 한 칸은 출입구 칸까지 꼭 (굴 어귀는 바위에 둘려 있다)
     laneCut(M1,[y*N+x])||wide||laneCut(M1,laneAround(x,y,1))}
   for(const[s,t]of edges){const k=s==='w'?t*N:s==='e'?t*N+N-2:s==='n'?t:(NH-2)*N+t;laneCut(M2,[k])||laneCut(M1,[k])}
+  for(const[x,y]of shapeArrive(id))if(x>=0&&y>=0&&x<N&&y<NH&&C.id[Math.floor(y)*N+Math.floor(x)]!==C.main)laneCut(M1,[Math.floor(y)*N+Math.floor(x)]);   // 다른 맵에서 넘어와 내려서는 자리
   // 외딴 빈터: 가장 싼 문을 하나 낸다 (담·벼랑에 둘린 곳은 그대로)
   const E=laneComps();E.size.forEach((v,c)=>{if(c===E.main||v<LANE_POCKET)return;const ks=[];for(let k=0;k<E.id.length;k++)if(E.id[k]===c)ks.push(k);laneCut(M1,ks)})}
 hook('regionGen',laneFix);

@@ -9,8 +9,8 @@
 // 줄 번호 c = i-j (화면 가로 TW/2 간격), 깊이 r = i+j (화면 세로 TH/2 간격).
 // 값: data/terrain.json VISTAK.shape. 시험: tests/t253_shape.js. 문서: docs/tdd/05_지형_높낮이_계절_화풍.md
 const SK=VK.shape;
-/** @type {{id:string,cut:boolean,out:Uint8Array|null,B:Float32Array|null,F:Float32Array|null,hB:Float32Array|null,hF:Float32Array|null,cL:number,cR:number,rL:number,rR:number,way:Uint8Array|null,sd:number}} */
-const SHP={id:'',cut:false,out:null,B:null,F:null,hB:null,hF:null,cL:0,cR:0,rL:0,rR:0,way:null,sd:0};
+/** @type {{id:string,cut:boolean,out:Uint8Array|null,B:Float32Array|null,F:Float32Array|null,hB:Float32Array|null,hF:Float32Array|null,cL:number,cR:number,rL:number,rR:number,way:Uint8Array|null,ways:Record<string,number[]>|null,sd:number}} */
+const SHP={id:'',cut:false,out:null,B:null,F:null,hB:null,hF:null,cL:0,cR:0,rL:0,rR:0,way:null,ways:null,sd:0};
 const shapeCutOn=R=>VISTA.on&&laneOn(R)&&!R.hg;   // 현공사는 벼랑 자체가 맵 모양이다
 // 다른 맵의 출입구가 내려놓는 자리 (한 번 모아 둔다)
 let SHP_ARR=null;
@@ -29,21 +29,24 @@ function shapeWorn(sd){const D=new Int8Array(N*NH).fill(99),near=new Int8Array(N
   for(let j=0;j<NH;j++)for(let i=0;i<N;i++){const k=j*N+i,g=map[j][i].g,o=objs[j][i];if(o&&!NATURAL.has(o)&&o!=='lamp')for(const a of laneAround(i,j,1))keep[a]=1;if([0,6,7,8,9,10,11,12].includes(g)){D[k]=0;near[k]=g;q.push(k)}}
   for(let h=0;h<q.length;h++){const k=q[h],x=k%N,y=k/N|0;if(D[k]>=3)continue;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=x+dx,b=y+dy,t=b*N+a;if(a<0||b<0||a>=N||b>=NH||D[t]<99||map[b][a].g!==4)continue;D[t]=D[k]+1;near[t]=near[k];q.push(t)}}
   for(let k=0;k<D.length;k++){const x=k%N,y=k/N|0;if(D[k]<1||D[k]>3||keep[k]||map[y][x].g!==4)continue;if(vn(x*.31+sd,y*.31)*1.15+vn(x*.9,y*.9+sd)*.3-D[k]*.2>.42)map[y][x].g=near[k]}}
-function shapeGen(id){const R=REGIONS[id];SHP.id=id;SHP.out=null;SHP.way=null;SHP.cut=shapeCutOn(R);if(!SHP.cut)return;
+function shapeGen(id){const R=REGIONS[id];SHP.id=id;SHP.out=null;SHP.way=SHP.ways=null;SHP.cut=shapeCutOn(R);if(!SHP.cut)return;
   let sd=7;for(const c of id)sd=(sd*31+c.charCodeAt(0))%9973;SHP.sd=sd;const s=sd/13,O=SHP.out=new Uint8Array(N*NH);if(R.lm||/^ar_|^acad_/.test(id)||R.hq)shapeWorn(sd%31);const K=shapeKeep(R,id),wy=SHP.way=new Uint8Array(N*NH);
   const flat=ELV?SK.elev:1,wave=(t,q,m)=>{const v=clamp((vn(t*.15+s,q)*.72+vn(t*.42+s,q+9)*.28-.24)*1.9,0,1);return(m[0]+(m[1]-m[0])*v)*flat};
   // 이웃 맵으로 난 어귀: 그 둘레는 끝까지 열어 둔다. 두 맵이 같은 자리를 연다 (laneEdges)
-  const way={};for(const e of['w','e','n','s'])way[e]=laneEdges(R,e);
+  /** @type {Record<string,number[]>} */
+  const way={};for(const e of['w','e','n','s'])way[e]=laneEdges(R,e);SHP.ways=way;
   const lim=(e,t)=>{let d=99;for(const o of way[e])d=Math.min(d,Math.max(0,Math.abs(t-o-.5)-SK.way));return d};
+  // 이웃과 맞닿은 변은 어귀 말고는 적어도 한 칸 깎는다: 한쪽만 열려 넘어간 자리가 막히지 않게
+  const dep=(e,t,v)=>{if(!way[e].length)return v;const l=lim(e,t);return l?Math.min(Math.max(1,v),Math.max(1,l)):0};
   const m=Math.min(N,NH)/40,cn=q=>(SK.corner[0]+(SK.corner[1]-SK.corner[0])*hash(sd,q))*m;
   const cb=[cn(1)*1.15,cn(2),cn(3),cn(4)*.7];   // 위·왼쪽·오른쪽·아래 모서리
   for(let j=0;j<NH;j++)for(let i=0;i<N;i++){const k=j*N+i,I=N-1-i,J=NH-1-j;if(K[k])continue;
-    const w=Math.min(wave(j,1.3,SK.back),lim('w',j)),n=Math.min(wave(i,5.1,SK.back),lim('n',i)),e=Math.min(wave(j,9.7,SK.front),lim('e',j)),so=Math.min(wave(i,13.3,SK.front),lim('s',i)),z=(vn(i*.5+s,j*.5)-.5)*1.6;
+    const w=dep('w',j,wave(j,1.3,SK.back)),n=dep('n',i,wave(i,5.1,SK.back)),e=dep('e',j,wave(j,9.7,SK.front)),so=dep('s',i,wave(i,13.3,SK.front)),z=(vn(i*.5+s,j*.5)-.5)*1.6;
     const near=(p,a)=>way[p].some(o=>Math.abs(a-o-.5)<=SK.way+1);
     const corner=(i+j+z<cb[0]&&!near('w',j)&&!near('n',i))||(i+J+z<cb[1]&&!near('w',j)&&!near('s',i))||(I+j+z<cb[2]&&!near('e',j)&&!near('n',i))||(I+J+z<cb[3]&&!near('e',j)&&!near('s',i));
     if(i<w||j<n||I<e||J<so||corner)O[k]=1}
   // 어귀 표시 (덤불을 세우지 않고 땅이 이어지게)
-  for(const[p,L]of Object.entries(way))for(const o of L)for(let t=Math.ceil(o-SK.way);t<=o+1+SK.way;t++)for(let d=0;d<3;d++){const x=p==='w'?d:p==='e'?N-1-d:t,y=p==='n'?d:p==='s'?NH-1-d:t;if(x>=0&&y>=0&&x<N&&y<NH)wy[y*N+x]=1}
+  for(const[p,L]of Object.entries(way))for(const o of L)for(let t=Math.ceil(o-SK.way);t<=o+1+SK.way;t++)for(let d=0;d<3;d++){const x=p==='w'?d:p==='e'?N-1-d:t,y=p==='n'?d:p==='s'?NH-1-d:t;if(x>=0&&y>=0&&x<N&&y<NH){wy[y*N+x]=1;if(d<2&&NATURAL.has(objs[y][x]))objs[y][x]=null}}
   // 바깥으로 돌리고, 새 뒤쪽 끝에는 그 맵에 있던 나무·바위를 옮겨 세운다
   const kinds=[];for(let j=0;j<NH;j++)for(let i=0;i<N;i++)if(objs[j][i]&&NATURAL.has(objs[j][i]))kinds.push(objs[j][i]);
   for(let k=0;k<O.length;k++)if(O[k])objs[k/N|0][k%N]='cliff';
