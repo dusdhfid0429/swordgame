@@ -131,12 +131,12 @@ let VPC=null;   // 원경을 기기 화소 크기로 한 번 줄여 둔 캔버�
 const VK=GD.VISTAK,VSRC={};
 for(const k in PAINTSRC)if(k==='vista'||k.startsWith('v_')){VSRC[k]=blobUrl(PAINTSRC[k])||PAINTSRC[k];delete PAINTSRC[k]}   // base64 글을 쥐고 있지 않게 blob으로 (메모리)
 // 원경 그림은 화면 크기로 한 번 구우면(VPC) 바로 닫는다: 풀린 그림을 두 벌 쥐지 않는다. 맵·화면 크기가 바뀌면 blob 주소로 다시 연다
-function vClose(k){if(PAINT[k]){PAINT[k].src='';delete PAINT[k]}}
-function vOpen(k){if(!PAINT[k]&&VSRC[k]){const im=new Image();im.src=VSRC[k];PAINT[k]=im}return pOk(k)}
+function vClose(k){if(PAINT[k]){if(VTEMP[k]&&!VSRC[k])PAINT[k].width=PAINT[k].height=0;else PAINT[k].src='';delete PAINT[k]}}
+function vOpen(k){if(!PAINT[k]&&VSRC[k]){const im=new Image();im.src=VSRC[k];PAINT[k]=im}vtOpen(k);return pOk(k)}
 const vBaked=vk=>!!VPC&&VISTA.pk===vk&&VISTA.psz===W+','+H+','+ctx.canvas.width;
 function vistaKey(){if(VISTA.rk===REG)return VISTA.vk;const R=REGION(),th=R.theme,m=R.lm,sp=TP&&TP.spire;
-  let k=sp==='k'&&th!=='dark'||m&&VK.karstLm.includes(m.n)?VK.spireK:(R.hq||R.hg||m&&(m.t==='m'||m.t==='s'))&&VK.mount[th]?VK.mount[th]:REG==='gaebong'||m&&(m.t==='c'||m.town)?VK.town[R.prov]||VK.city:VK.plain[th]||VK.field;
-  if(!VSRC[k])k='vista';
+  let k=m&&VK.lm[m.n]?VK.lm[m.n]:sp==='k'&&th!=='dark'||m&&VK.karstLm.includes(m.n)?VK.spireK:(R.hq||R.hg||m&&(m.t==='m'||m.t==='s'))&&VK.mount[th]?VK.mount[th]:REG==='gaebong'||m&&(m.t==='c'||m.town)?VK.town[R.prov]||VK.city:VK.plain[th]||VK.field;
+  if(!VSRC[k]&&!VTEMP[k])k='vista';
   if(VISTA.vk&&VISTA.vk!==k)vClose(VISTA.vk);
   VISTA.rk=REG;VISTA.vk=k;return k}
 function vistaPaint(vk){const im=!vBaked(vk)&&pOk(vk)&&PAINT[vk];if(im)VISTA.pd=[im.naturalWidth,im.naturalHeight];
