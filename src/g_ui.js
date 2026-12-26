@@ -272,7 +272,7 @@ function pLife(){
 }
 function pHist(){
   const h=G.history.slice().reverse();
-  return (P&&playing&&typeof loreVerTxt==='function'?`<div class="card"><h4>이번 생의 강호</h4><p class="note">${loreVerTxt()}</p></div>`:'')+(h.length?h.map(e=>`<div class="card"><div class="row2"><h4>제${e.life}생 ${esc(e.name)}</h4><span class="tag">${e.status} · ${e.side==='정'?'정파':'사파'} · ${e.gg}</span></div>
+  return (typeof endBookHtml==='function'&&h.length?endBookHtml():'')+(P&&playing&&typeof loreVerTxt==='function'?`<div class="card"><h4>이번 생의 강호</h4><p class="note">${loreVerTxt()}</p></div>`:'')+(h.length?h.map(e=>`<div class="card"><div class="row2"><h4>제${e.life}생 ${e.byh?`「${esc(e.byh)}」 `:''}${esc(e.name)}${e.end?` <small class="gold">${esc(e.end.n)}</small>`:''}</h4><span class="tag">${e.status} · ${e.side==='정'?'정파':'사파'} · ${e.gg}</span></div>
     <p>${e.age}세에 ${e.cause==='천수'?'천수를 누리고 눈을 감았다':e.cause==='좌화'?`${e.realm}에 이르러 스스로 좌화했다`:e.cause==='은거'?'금분세수하고 강호를 떠났다':e.cause==='독'?'독에 쓰러졌다':'싸움에서 쓰러졌다'}. 경지 ${e.realm} · 명성 ${e.fame} · 선업 ${e.good} · 악업 ${e.evil} · 처치 ${e.kills}</p>
     ${e.arts.length?`<p>무공: ${e.arts.map(esc).join(', ')}</p>`:''}${e.sect?`<p>문파: ${esc(e.sect)}</p>`:''}${e.spouse?`<p>배우자 ${esc(e.spouse)}${e.children.length?' · 자식 '+e.children.map(esc).join(', '):''}</p>`:''}
     ${e.feats.length?`<p>${e.feats.map(f=>esc(josa(f))).join(' · ')}</p>`:''}</div>`).join(''):'<p class="note">아직 기록된 생이 없습니다. 한 생이 끝나면 이곳에 강호의 역사로 남는다.</p>');

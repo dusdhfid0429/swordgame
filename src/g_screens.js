@@ -63,6 +63,7 @@ box.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||b.d
   else if(s==='new'){const sv=loadGame();if(sv&&sv.G){G=Object.assign(G,sv.G);if(sv.alive){G.nextStatus=G.nextStatus??1}}showCreate()}
   else if(s==='hist'){const sv=loadGame();if(sv)G=Object.assign(G,sv.G);box.innerHTML=`<h2 class="title" style="font-size:40px">강호사</h2>${pHist()}<div class="center"><button class="btn" data-s="back" type="button">돌아가기</button></div>`}
   else if(s==='back')showTitle();
+  else if((s==='rbmore'||s==='rbless')&&rbLast){showRebirth(rbLast[0],rbLast[1],s==='rbmore');scrEl.scrollTop=0}
   else if(s==='thelp'){titleView='help';renderTitle()}
   else if(s==='reset'){slotAsk=true;refreshSlots()}
   else if(s==='del'){slotAsk='del';refreshSlots()}
@@ -164,13 +165,20 @@ function startPlay(fresh){
   const at=start==='gaebong'?{x:20.5,y:20.5}:arriveAt(start);P.x=at.x;P.y=at.y;const t=iso(P.x,P.y);cam.x=t.x;cam.y=t.y-camDY();spawnTick();spawnTick();
   if(!fresh&&start!=='gaebong')log(`${REGIONS[start].name}에서 다시 길을 나섭니다.`,'sys');saveGame(true);
 }
-function showRebirth(e,cause){
-  scrEl.hidden=false;const ns=STATUS[G.nextStatus];
-  box.innerHTML=josa(`<h2 class="title" style="font-size:46px">${cause==='천수'?'천수를 다하다':cause==='좌화'?'좌화하다':cause==='은거'?'강호를 떠나다':'쓰러지다'}</h2>
-   ${typeof lifeSum==='function'?lifeSum(e,cause):''}${typeof pastCard==='function'?pastCard():''}${typeof rbCard==='function'?rbCard():''}${e.arts.length?`<div class="card"><h4>익힌 무공</h4><p class="note">${e.arts.map(esc).join(', ')}</p></div>`:''}
+// 윤회 화면 (엔딩 2026-12-26): 첫 장 = 제목·결산(칭호)·그 뒤의 강호·다음 생 요약, '자세히 보기' = 업적·흔적·윤회록·익힌 무공·보상 계산
+let rbLast=null;
+function showRebirth(e,cause,more){
+  scrEl.hidden=false;rbLast=[e,cause];if(typeof endQuiet==='function')endQuiet();const ns=STATUS[G.nextStatus];
+  const head=`<h2 class="title" style="font-size:46px">${cause==='천수'?'천수를 다하다':cause==='좌화'?'좌화하다':cause==='은거'?'강호를 떠나다':'쓰러지다'}</h2>`;
+  if(!more){box.innerHTML=josa(`${head}${typeof lifeSum==='function'?lifeSum(e,cause):''}${typeof endEpiHtml==='function'?endEpiHtml(e):''}${typeof endNextHtml==='function'?endNextHtml(e):''}
+   <div class="center"><button class="btn" type="button" data-s="rbmore">자세히 보기</button><button class="btn pri" type="button" data-s="rebirth">다시 태어나기</button></div>`);return}
+  const feats=(e.feats||[]).filter(f=>!/인연: |숙적 /.test(f));
+  box.innerHTML=josa(`<h2 class="title" style="font-size:36px">제${e.life||G.lives}생 자세히</h2>
+   ${feats.length?`<div class="card"><h4>남긴 일</h4><p class="note">${feats.map(f=>esc(josa(f))).join(' · ')}</p></div>`:''}
+   ${typeof pastCard==='function'?pastCard():''}${typeof rbCard==='function'?rbCard():''}${e.arts.length?`<div class="card"><h4>익힌 무공</h4><p class="note">${e.arts.map(esc).join(', ')}</p></div>`:''}
    <div class="card"><h4>윤회의 수레바퀴</h4><p>업보에 따라 다음 생은 <b class="gold">${ns.n}</b>(으)로 태어난다. 보상 활력 <b class="gold">${G.bonusVit}</b> (다음 생에서 생일마다 다섯 번 나눠 받음)${G.bonusParts?` · 이번 생에 얻은 활력 ${G.bonusParts.earned}의 ${Math.round(G.bonusParts.share*100)}% ${G.bonusParts.fromVit} + 명성·선업·경지·나이 ${G.bonusParts.deed}`:''}${G.wisCarry?`, 선업으로 오성 +${G.wisCarry}`:''}.</p>
    <p>${G.heir?`자식 ${G.heir.children.map(c=>esc(c.name)).join(', ')}(으)로 이어 살 수 있다.`:'이어 살 자식이 없어 집과 창고는 남에게 넘어갔다.'} 이 생은 강호사에 기록되었다.</p></div>
-   <div class="center"><button class="btn pri" type="button" data-s="rebirth">다시 태어나기</button></div>`);
+   <div class="center"><button class="btn" type="button" data-s="rbless">돌아가기</button><button class="btn pri" type="button" data-s="rebirth">다시 태어나기</button></div>`);
 }
 
 // ================= input =================
