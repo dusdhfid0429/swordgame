@@ -91,7 +91,8 @@ function shapeRimBake(){const R=SK.look[VISTA.vk]||SK.look._,snow=!!SM&&SM.snow>
     const col=snow&&!dry?['236,240,245','196,206,218']:R.bump;g.beginPath();g.moveTo(0,h);for(let x=0;x<=w;x+=2)g.lineTo(x,top(x));g.lineTo(w,h);g.closePath();const gr=g.createLinearGradient(0,4,0,h);gr.addColorStop(0,`rgb(${col[0]})`);gr.addColorStop(1,`rgb(${col[1]})`);g.fillStyle=gr;g.fill();g.save();g.clip();
     const lg=g.createLinearGradient(0,0,w,0);lg.addColorStop(0,'rgba(255,246,220,.16)');lg.addColorStop(.5,'rgba(0,0,0,0)');lg.addColorStop(1,'rgba(10,14,20,.2)');g.fillStyle=lg;g.fillRect(0,0,w,h);
     for(let n=0;n<240;n++){const x=r()*w,y=top(x)+2+r()*h*.8;g.fillStyle=r()<.5?'rgba(255,250,225,.12)':'rgba(16,22,12,.14)';if(R.lay)g.fillRect(x,y,9+r()*16,1);else{g.beginPath();g.arc(x,y,.8+r()*1.6,0,7);g.fill()}}
-    g.restore();SHR.bump.push(c)}
+    // 밑동을 풀어 땅 끝선이 낮아진 곳에서 반듯하게 잘린 밑면이 보이지 않게
+    g.restore();const ft=g.createLinearGradient(0,h*.45,0,h-2);ft.addColorStop(0,'rgba(0,0,0,0)');ft.addColorStop(1,'#000');g.globalCompositeOperation='destination-out';g.fillStyle=ft;g.fillRect(0,0,w,h);SHR.bump.push(c)}
   {const c=SHR.mist=cv(160,60),g=c.getContext('2d'),gr=g.createRadialGradient(80,30,0,80,30,80);gr.addColorStop(0,`rgba(${R.mist||R.haze},.9)`);gr.addColorStop(.45,`rgba(${R.mist||R.haze},.42)`);gr.addColorStop(1,`rgba(${R.mist||R.haze},0)`);g.setTransform(1,0,0,.375,0,18.75);g.fillStyle=gr;g.fillRect(0,-60,160,220)}
   return SHR}
 // g_draw.js draw가 바닥·물을 다 그린 뒤, 지물을 그리기 전에 부른다
