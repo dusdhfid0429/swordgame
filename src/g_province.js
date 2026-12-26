@@ -120,7 +120,8 @@ function mobNearest(kind,from=REG){const sp=mobSpots(kind);if(!sp.length)return 
 const mobNearTxt=b=>!b?'':b.h===0?`바로 이 지역 (${b.n})`:b.h>=999?b.n:`${b.n} · 여기서 지역 ${b.h}곳 건너`;
 // 새로 맡은 사냥 임무를 찾아 한 번 알린다 (임무를 주는 곳이 여러 군데라 맡는 자리마다 넣지 않고 여기서 본다)
 let qNearT=0;hook('tick',dt=>{if(!P||!P.quests||(qNearT-=dt)>0)return;qNearT=.5;
-  for(const q of P.quests){if(q.kind!=='kill'||q.near)continue;q.near=[...new Set(q.mob)].map(k=>{const b=mobNearest(k);return{k,t:mobNearTxt(b)}});
+  for(const q of P.quests){if(q.kind!=='kill'||q.near)continue;if(q.story&&q.reg){q.near=[];continue}   // 2026-12-26: 정세 갈래 임무 적은 사건 현장에서 나오고 화살표가 거기를 가리킨다. 다른 출몰지를 알리면 길이 두 갈래가 된다
+    q.near=[...new Set(q.mob)].map(k=>{const b=mobNearest(k);return{k,t:mobNearTxt(b)}});
     const w=q.near.filter(o=>o.t);if(w.length)log(`[${q.n}] 가장 가까운 출몰지: ${w.map(o=>`${o.k} ${o.t}`).join(' / ')}`,'info')}});
 const mobTxt=list=>{const w=[...new Set(list.map(mobWhere).filter(Boolean))];return list.join('·')+(w.length?` <small class="dim">(${w.join(' / ')})</small>`:'')};
 // 무림전도의 도시·명소·산·지형 자리 (g_landmark.js). 출입구·소굴이 정해진 뒤에 놓는다

@@ -77,18 +77,19 @@ function openEvent(e){const s=PS();s.open=e.id;sflStart(e);feat(`${e.n}을(를) 
 function storyRows(){if(!P||!P.story)return[];const s=PS(),out=[],sec=a=>(a-realAge())*YEAR_SEC;
   if(s.open){const ev=curEv(),e=evOf(s.open),i=ev.indexOf(e),nx=ev.slice(i+1).find(o=>s.pick[o.id]==null),due=nx?nx.age:warAge(),st=sflStep(e);out.push({n:`사건 · ${e.n}`,prog:st?st.t:'선택 대기',left:sec(due),lbl:'흘러가기까지'})}
   for(const q of P.quests||[]){if(!q.story&&!q.war&&!q.sq)continue;const p=questProg(q);
+    if(q.story){const e=evOf(q.story),st=e&&sflStep(e);if(e&&st){out.push({q,n:`사건 · ${e.n}`,prog:p.done?esc(st.t):`${esc(st.t)} ${p.have}/${q.cnt}`,done:p.done,left:realAge()<warAge()?sec(warAge()):null,lbl:warLbl()+'까지'});continue}}   // 2026-12-26: 갈래 임무도 사건 이름·현장·보고할 사람과 함께
     const left=q.war?sec(Math.floor(realAge())+1):q.story&&realAge()<warAge()?sec(warAge()):null,lbl=q.war?'이번 결전 끝까지':warLbl()+'까지';out.push({q,n:q.n,prog:`${p.have}/${q.cnt}`,done:p.done,left,lbl})}
   return out}
 function pickChoice(e,i,auto){const s=PS(),ch=e.ch[i];if(!ch||s.pick[e.id]!=null)return false;if(!auto&&ch.role&&ch.role!==myRole()){log(`${ch.role==='rule'?'천하를 쥔 편':'맞서는 편'}의 길이다.`,'info');return false}if(!auto&&ch.fac&&ch.fac!==myFac()){log(`${FAC4N[ch.fac]}의 길이다. ${FAC4N[myFac()]}인 당신은 고를 수 없다.`,'info');return false}if(!auto&&!condOk(ch.req)){log(`아직 할 수 없다: ${condTxt(ch.req)}`,'info');return false}
   s.pick[e.id]=i;if(s.open===e.id)s.open=null;
   log(auto?`[${e.n}] 손쓰지 못한 채 흘러갔다: ${ch.n}`:`[${e.n}] ${ch.n}`,auto?'info':'xp');
-  applyFx(ch.fx,e.n);
+  const fr=applyFx(ch.fx,e.n);if(fr&&fr.length){s.res=s.res||{};s.res[e.id]=fr}   // 2026-12-26: 끝난 사건 카드에 결과를 남긴다
   if(ch.quest){const q={...ch.quest,mob:ch.quest.mob||act2Kinds(ch.quest.foe),kind:'kill',have:0,story:e.id,ci:i,key:'story:'+e.id};P.quests.push(q);if(!auto)log(`임무 [${q.n}]을(를) 맡았습니다.`,'sys')}
   else s.done[e.id]=true;
   sflPicked(e,i,auto);   // v317 갈래 임무의 현장·보고 (g_sflow.js)
   if(e.id===lastEv().id)warStart();
   return true}
-hook('questDone',q=>{if(!q.story)return;const e=evOf(q.story),ch=e&&e.ch[q.ci];if(!ch)return;PS().done[e.id]=true;applyFx(ch.done,e.n);feat(`${e.n}: ${ch.n}`)});
+hook('questDone',q=>{if(!q.story)return;const e=evOf(q.story),ch=e&&e.ch[q.ci];if(!ch)return;const s=PS();s.done[e.id]=true;const fr=applyFx(ch.done,e.n);if(fr&&fr.length){s.res=s.res||{};s.res[e.id]=(s.res[e.id]||[]).concat(fr)}feat(`${e.n}: ${ch.n}`)});
 // 매 틱: 나이가 사건의 때를 지나면 연다. 먼저 열린 사건이 남아 있으면 기본 선택으로 흘려보낸다. 마지막 사건을 미루면 전쟁이 나는 해에 흘러간다
 hook('tick',()=>{if(!P||!playing)return;wld();const s=PS();
   const ev=curEv(),last=ev[ev.length-1],due=ev.filter(e=>s.pick[e.id]==null&&realAge()>=e.age);
@@ -115,9 +116,10 @@ function storyCard(){const w=wld(),plan=warPlan();return `<div class="card"><h4>
 function evCard(e){const s=PS(),st=evState(e),pk=s.pick[e.id],past=pastPicks(e);
   if(st==='wait')return `<div class="card dim"><div class="row2"><h4>${e.n}</h4><span class="tag">${Number.isInteger(e.age)?e.age+'세':Math.floor(e.age)+'세 하반기'}</span></div>${TOUCH?'':'<p class="note">아직 오지 않았다.</p>'}</div>`;
   if(st==='done'){const ch=e.ch[pk],q=P.quests.find(q=>q.story===e.id),qi=P.quests.indexOf(q);
-    return `<div class="card"><div class="row2"><h4>${e.n}</h4><span class="tag">${pk<0?'지나감':ch.n}</span></div>${q?`<p>임무 [${esc(q.n)}] ${q.have}/${q.cnt}${q.have>=q.cnt?' <span class="good">완료</span>':''}</p>${sflReportOk(q)?`<div class="ib">${B('qdone:'+qi,'보고하기',{pri:q.have>=q.cnt,d:q.have<q.cnt})}</div>`:sflCardHtml(e)}`:pk>=0&&!s.done[e.id]?'<p class="note">임무를 포기해 끝맺지 못했다.</p>':''}</div>`}
+    const res=s.res&&s.res[e.id];
+    return `<div class="card"><div class="row2"><h4>${e.n}</h4><span class="tag">${pk<0?'지나감':ch.n}</span></div>${res&&res.length?`<p class="note">결과 ${esc(res.join(' · '))}</p>`:''}${q?`<p>임무 [${esc(q.n)}] ${q.have}/${q.cnt}${q.have>=q.cnt?' <span class="good">완료</span>':''}</p>${sflReportOk(q)?`<div class="ib">${B('qdone:'+qi,'보고하기',{pri:q.have>=q.cnt,d:q.have<q.cnt})}</div>`:sflCardHtml(e)}`:pk>=0&&!s.done[e.id]?'<p class="note">임무를 포기해 끝맺지 못했다.</p>':''}</div>`}
   const my=myFac(),role=myRole(),pov=e.pov&&(e.pov[my]||e.pov[role]);
-  return `<div class="card"><div class="row2"><h3>${e.n}</h3><span class="tag">열린 사건</span></div><p>${e.t}</p>${pov?`<p><b style="color:${FACC[my]}">${FAC4N[my]}의 눈${e.pov[my]?'':role==='rule'?' · 천하를 쥔 편':' · 맞서는 편'}</b> <small>${pov}</small></p>`:''}
+  return `<div class="card"><div class="row2"><h3>${e.n}</h3><span class="tag">열린 사건</span></div><p>${typeof sflEvText==='function'?sflEvText(e):e.t}</p>${pov?`<p><b style="color:${FACC[my]}">${FAC4N[my]}의 눈${e.pov[my]?'':role==='rule'?' · 천하를 쥔 편':' · 맞서는 편'}</b> <small>${pov}</small></p>`:''}
     ${sflCardHtml(e)}<div class="list">${e.ch.map((c,i)=>{if(c.fac&&c.fac!==my||c.role&&c.role!==role)return '';const f=sflOf(e);if(f&&f.st!=='choose')return `<div class="it dim"><div>${c.n}<span>현장을 살핀 뒤에 고를 수 있다</span></div></div>`;const ok=condOk(c.req);return `<div class="it"><div>${c.n}${c.req?` <small class="${ok?'good':'bad'}">${condTxt(c.req)}</small>`:''}<span>${c.d}${c.quest?` <small class="dim">임무: ${(c.quest.mob||act2Kinds(c.quest.foe)).join('·')} ${c.quest.cnt}</small>`:''}</span></div><div class="ib">${B('spick:'+e.id+':'+i,'고르기',{pri:ok,d:!ok})}</div></div>`}).join('')}</div>
     ${past.length?`<p class="note">전생의 흔적: ${past.join(' · ')}</p>`:'<p class="note">마지막 선택은 고르지 않아도 다음 사건이 오면 저절로 흘러간다.</p>'}</div>`}
 function pStory(){const w=wld(),plan=warPlan(),s=PS(),war=G.war&&G.war.life===P.lifeNo;
