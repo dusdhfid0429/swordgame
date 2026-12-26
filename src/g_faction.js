@@ -18,7 +18,7 @@ const facFoe=(a,b)=>{if(!a||!b||a===b)return false;const w=typeof warFoe==='func
 const outlaw=()=>!!P&&(P.good-P.evil<=-100||P.wanted>0)&&pfac()!=='관';
 // 이 무인이 플레이어에게 적인가: 다른 편이거나, 같은 편이라도 공격당해 등을 돌렸으면 적
 // v182: 세력·문파 우호도(g_rep.js)가 적대 단계면 적. 우호도를 올리면 적 세력도 먼저 덤비지 않는다
-const mobFoeP=e=>e.angry||(e.d.fac==='관'&&outlaw())||(typeof repFoe==='function'?repFoe(e):facFoe(e.d.fac,pfac()));
+const mobFoeP=e=>e.angry||(e.d.fac==='관'&&outlaw())||(typeof mgrSafe==='function'&&mgrSafe(e)?false:typeof repFoe==='function'?repFoe(e):facFoe(e.d.fac,pfac()));   // 마교 추천서를 지니면 마교 무인이 먼저 덤비지 않는다 (g_mgrec.js)
 // 강제공격 (사용자 요청 2026-10-13, 리니지식 토글): 켜면 같은 편 무인도 공격 대상이 되고 범위 초식에도 맞는다 (치면 그대로 배신·악업). 양민은 켜고 직접 눌러야 맞는다.
 // PC는 T 키·HUD '강제' 단추, 터치는 오른쪽 세로 열의 네모 단추. 불러오기·새 생에서는 꺼져 있다.
 let forceAtk=false;
