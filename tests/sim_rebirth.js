@@ -65,7 +65,7 @@ const AGES=opt('--ages','52,30,52,24,52,72,30,52').split(',').map(Number);
             pick:pk==null?'(열린 채 죽음)':pk<0?'지나감':e.ch[pk].n,by:pk==null?'':f&&f.auto?'흘러감':'직접',quest:pk!=null&&pk>=0&&e.ch[pk].quest?e.ch[pk].quest.n:'',qdone:!!s.done[e.id]})}
         L.wars=G.wars.filter(w=>w.life===P.lifeNo).map(w=>({n:w.n,won:w.won,me:w.me,rounds:w.rounds,occ:w.occ}));
         L.end=simSnap();L.age=Math.floor(P.age);L.realm=rk(realmIdx());L.fame=P.fame;
-        if(playing)die('전사');L.after=simSnap();
+        if(playing)die(P.age>=60?'천수':'전사');L.after=simSnap();{const h=G.history[G.history.length-1];L.ending=h&&h.end?h.end.id:null;L.endSubs=h&&h.end?h.end.subs:[]}
         delete L._sqTry;return L};
     });
     const lives=[];
@@ -81,5 +81,8 @@ const AGES=opt('--ages','52,30,52,24,52,72,30,52').split(',').map(Number);
     if(errs.length){console.log('ERRORS',sc);errs.slice(0,8).forEach(e=>console.log(' ',e))}
     await p.close();
   }
+  // 엔딩 칭호 분포 (2026-12-26 엔딩 작업): 생마다 고른 주 칭호, 2막 갈래, 통일 횟수
+  {const cnt={},br={};let uni=0,n=0;for(const sc in all)for(const L of all[sc].lives){n++;cnt[L.ending]=(cnt[L.ending]||0)+1;if(L.act2)br[L.act2.br]=(br[L.act2.br]||0)+1;if((L.wars||[]).some(w=>w.won&&w.won.length===1)&&L.after.unified&&L.after.unified.life===L.life)uni++}
+    console.log(`엔딩 분포 (${n}생): ${Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+' '+v).join(' · ')}`);console.log(`2막 갈래: ${JSON.stringify(br)} · 이번 생 통일 ${uni}`)}
   if(JSON_OUT)require('fs').writeFileSync(JSON_OUT,JSON.stringify(all,null,1));
   await b.close();process.exit(0)})();

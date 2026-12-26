@@ -62,7 +62,7 @@ UI 개편 계획 https://claude.ai/artifact/VgYdpss2KuWX2coEr7duXy , [38 터치]
 | 파일 | 줄 | 첫 줄 설명 |
 |---|---|---|
 | `src/g_ui.js` | 463 | log, banner |
-| `src/g_screens.js` | 231 | title, 캐릭터 생성, 윤회 |
+| `src/g_screens.js` | 239 | title, 캐릭터 생성, 윤회 |
 | `src/g_brief.js` | 123 | v230 창 설명 줄이기 (동훈님 2026-11-02 "이런 설명들이 너무 글이 많아"): 개선 계획 3절. |
 | `src/g_sheet.js` | 44 | 요약·상세 시트 (동훈님 2026-12-26 "간결하지만 자세한 내용을 볼 수 있는 뎁스가 존재하고 둘 모두에서 진행이 가능해야 해") |
 | `src/g_gloss.js` | 35 | 용어 눌러서 풀이 (v219, 개선 계획 3절 · 동훈님 2026-11-01) |
