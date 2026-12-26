@@ -75,3 +75,20 @@ function endBookHtml(){const got=G.ends||{},n=Object.keys(got).length;
 function endPevPre(v){if(!v||!END.PEV[v.id]||actOf()!==2)return'';const st=endW2State();if(st==='fall')return'';const t=END.PEV[v.id][PS().br];return t?t+' ':''}
 // 생이 끝나 윤회 화면이 열리면 게임 위 알림을 치운다 (2026-12-26 점검: 입문 알림이 결산 글을 덮었다)
 function endQuiet(){if(typeof SYS!=='undefined')SYS.innerHTML='';document.body.classList.remove('sys-on');for(const id of['banner','sban']){const b=$(id);if(b)b.classList.remove('on')}}
+// ---- 마지막 장면 (엔딩 2단계): 죽음과 윤회 화면 사이 ①끝난 길별 장면 ②칭호 카드 ③그 뒤의 강호 한 줄씩. 화면을 누르면 건너뛴다 ----
+// 새 그림 없이 멈춘 게임 화면에 색 걸름(쓰러짐 잿빛·천수 저녁빛·좌화 빛·은거 따뜻함)과 글만 얹는다. 시간은 ENDING.SCENE(초).
+// 자동 시험(navigator.webdriver)에서는 바로 윤회 화면으로 간다 (시험 수십 개가 죽은 뒤 결산을 바로 읽는다). t251은 END_FORCE=true로 장면을 본다.
+let END_FORCE=false,endScT=[];
+function endSceneKind(e,cause){return cause==='좌화'?'jwa':cause==='은거'?'retire':cause==='천수'?'age':e&&e.end&&e.end.id==='warfall'?'war':'fall'}
+function endScene(e,cause,done){const S=END.SCENE;if((navigator.webdriver&&!END_FORCE)||!S||!e||!e.end){done();return}
+  const k=endSceneKind(e,cause),st=$('stage');let el=$('endsc');if(!el){el=document.createElement('div');el.id='endsc';st.appendChild(el)}
+  const fin=()=>{endScT.forEach(clearTimeout);endScT=[];el.className='';el.innerHTML='';document.body.classList.remove('end-on','end-'+k);done()};
+  document.body.classList.add('end-on','end-'+k);endQuiet();
+  const at=(t,f)=>endScT.push(setTimeout(f,t*1000));
+  el.className='on';el.innerHTML=`<div class="es1">${esc(josa(endFill(S.line[k],{n:e.name})))}</div>`;
+  at(S.t1,()=>{el.innerHTML=`<div class="es2">${e.byh?`<small>「${esc(e.byh)}」</small>`:''}<b>${esc(e.name)}</b><div class="endt">${esc(e.end.n)}</div><p>${esc(e.end.line)}</p></div>`});
+  const lines=[e.epi&&e.epi.world,...(e.epi?e.epi.kin:[])].filter(Boolean);
+  at(S.t1+S.t2,()=>{el.innerHTML=`<div class="es3"><h4>그 뒤의 강호</h4></div>`;const box3=el.querySelector('.es3');
+    lines.forEach((t,i)=>at(i*S.per,()=>{const p=document.createElement('p');p.textContent=t;box3.appendChild(p)}));
+    at(lines.length*S.per+S.hold,fin)});
+  el.onclick=fin}

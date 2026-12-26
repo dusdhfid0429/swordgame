@@ -45,6 +45,15 @@ const GD={ENDING:require('../data/ending.json').ENDING};   // 노드 쪽 비교�
   r=await p.evaluate(()=>{const s=PS();s.act=2;s.br='사';s.rule=['사'];G.wars.length=0;const v=GD.PEV.find(x=>x.id==='e1');const a=endPevPre(v);
     G.wars.push({life:P.lifeNo,n:'1',won:['사'],me:'-'},{life:P.lifeNo,n:'2',won:['정'],me:'-'});const c=endPevPre(v);return{a,c}});
   ok(`원로 사건 앞 줄 '${r.a}' / 무너진 뒤 '${r.c}'`,r.a===GD.ENDING.PEV.e1['사']+' '&&r.c==='');
+  // 8. 마지막 장면: 장면 글 → 칭호 카드 → 누르면 윤회 화면 (시험에선 END_FORCE로 켠다)
+  await again();
+  await p.evaluate(()=>{END_FORCE=true;GD.ENDING.SCENE.t1=.8;P.age=70;die('천수')});await p.waitForTimeout(700);
+  r=await p.evaluate(()=>({s1:!!document.querySelector('#endsc .es1'),age:document.body.classList.contains('end-age'),scr:!scrEl.hidden}));
+  await p.waitForTimeout(900);
+  r={...r,...await p.evaluate(()=>({s2:document.querySelector('#endsc .es2 .endt')&&document.querySelector('#endsc .es2 .endt').textContent}))};
+  await p.click('#endsc');await p.waitForTimeout(200);
+  r={...r,...await p.evaluate(()=>({after:!scrEl.hidden&&!!box.querySelector('.lifesum'),off:!document.body.classList.contains('end-on')}))};
+  ok(`마지막 장면: 장면 글 ${r.s1}·저녁빛 ${r.age}·윤회 화면 아직 ${!r.scr} → 칭호 '${r.s2}' → 누르면 결산 ${r.after}`,r.s1&&r.age&&!r.scr&&!!r.s2&&r.after&&r.off);
   ok(`오류 없음 ${errs.join(' | ')}`,!errs.length);
   await b.close();process.exit(fails?1:0);
 })();
