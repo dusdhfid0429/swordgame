@@ -97,7 +97,7 @@ function mkCherry(seed){const c=document.createElement('canvas');c.width=170;c.h
 let CHERRY=null;
 // 봄 바깥 맵(본산·성읍·명소·개봉)의 활엽수 일부와 매화를 벚나무로 (g_season.js seaSpr 첫머리)
 function vistaTree(ob,i,j){if(VISTA.on&&(ob==='tree'||ob==='maple'))VISTA.lfN=(VISTA.lfN||0)+1;if(!VISTA.on||(ob!=='tree'&&ob!=='plum')||REGION().in||REGION().hall)return null;
-  if(typeof season==='function'&&season()!=='봄')return null;const R=REGION();if(!(R.hq||R.city||R.lm||REG==='gaebong'))return null;
+  if(typeof season==='function'&&season()!=='봄')return null;const R=REGION();if(!(R.hq||R.city||R.lm||REG==='gaebong')||VISTA.vk==='v_canyon')return null;
   if(hash(i*17+3,j*29+7)>(ob==='plum'?.5:.28))return null;
   VISTA.chN=(VISTA.chN||0)+1;const pc=paintCherry();if(pc)return{spr:pc[0],L:[[pc[0],1]]};if(!CHERRY)CHERRY=[mkCherry(301),mkCherry(317),mkCherry(331)];const s=CHERRY[(i*7+j*3)%3];return{spr:s,L:[[s,1]]}}
 // ---------- 꽃잎·낮 색보정 ----------

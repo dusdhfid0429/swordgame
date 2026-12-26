@@ -6,7 +6,7 @@
 // 시험: tests/t252_lane.js (모든 맵을 훑는다). 문서: docs/tdd/04_월드_지역_이동.md
 const LANE_TREE=6,LANE_WET=14,LANE_POCKET=5;   // 나무·바위 한 칸, 물 한 칸을 걷는 셈(빈칸은 1), 이만큼 넓은 외딴 빈터는 잇는다
 const laneOn=R=>!!R&&!R.in&&!R.hall&&!R.cave;
-const laneCost=(x,y)=>x<0||y<0||x>=N||y>=NH?1/0:objs[y][x]&&!NATURAL.has(objs[y][x])?1/0:map[y][x].g===2?LANE_WET:objs[y][x]?LANE_TREE:1;
+const laneCost=(x,y)=>x<0||y<0||x>=N||y>=NH?1/0:shapeOut(x,y)?LANE_TREE*2:objs[y][x]&&!NATURAL.has(objs[y][x])?1/0:map[y][x].g===2?LANE_WET:objs[y][x]?LANE_TREE:1;
 // 이어진 칸 묶음 번호 (높낮이까지 본다)
 function laneComps(){const id=new Int32Array(N*NH).fill(-1),size=[];
   for(let k=0;k<id.length;k++){if(id[k]>=0||!walk(k%N,k/N|0))continue;const c=size.length,q=[k];id[k]=c;
@@ -27,7 +27,7 @@ function laneMap(C,w){const n=N*NH,D=new Float64Array(n).fill(1/0),prev=new Int3
   return{D,prev,w}}
 // ends(후보 칸) 가운데 가장 싸게 닿는 곳까지 길을 낸다. 못 닿으면 false
 function laneCut(M,ends){if(!M)return false;let e=-1;for(const k of ends)if(k>=0&&(e<0||M.D[k]<M.D[e]))e=k;if(e<0||M.D[e]===1/0)return false;
-  for(let k=e;k>=0;k=M.prev[k])for(let j=0;j<M.w;j++)for(let i=0;i<M.w;i++){const x=k%N+i,y=(k/N|0)+j;if(NATURAL.has(objs[y][x]))objs[y][x]=null;if(map[y][x].g===2)map[y][x].g=3}
+  for(let k=e;k>=0;k=M.prev[k])for(let j=0;j<M.w;j++)for(let i=0;i<M.w;i++){const x=k%N+i,y=(k/N|0)+j;if(shapeOut(x,y)){SHP.out[y*N+x]=0;objs[y][x]=null}if(NATURAL.has(objs[y][x]))objs[y][x]=null;if(map[y][x].g===2)map[y][x].g=3}
   return true}
 // 이웃 맵과 맞닿은 변에서 넘어가는 자리(칸 번호): 두 맵이 같은 답을 얻게 성 전체 그림으로 고른다. 길 > 빈 땅 > 나무 > 물, 같으면 가운데
 function laneEdgeAt(R,side){const w=R.win;if(!w||!R.edges||!R.edges[side])return-1;
@@ -35,13 +35,22 @@ function laneEdgeAt(R,side){const w=R.win;if(!w||!R.edges||!R.edges[side])return
   const v=(a,b)=>{const g=F.map[b][a].g,ob=F.objs[b][a];return g===1||g===3?0:ob&&!NATURAL.has(ob)?99:g===2?9:ob?3:1};
   let best=20,bs=1/0;for(let t=3;t<PV_W-4;t++){let s=Math.abs(t-20)*.05;for(let i=0;i<2;i++)for(const d of[-1,0])s+=ns?v(o+t+i,L+d):v(L+d,o+t+i);if(s<bs){bs=s;best=t}}
   return best}
+// 그 변의 어귀들: 넘어가는 자리 하나 + 성 전체 자리로 정한 둘째 어귀 (두 맵이 같다)
+function laneEdges(R,side){const a=laneEdgeAt(R,side);if(a<0)return[];const w=R.win,ns=side==='n'||side==='s',L=(ns?w.r+(side==='s'?1:0):w.c+(side==='e'?1:0)),h=hash(L*7+(ns?3:0),(ns?w.c:w.r)*5+w.k.length*11);
+  const b=a>19?Math.round(5+h*(a-19)):Math.round(a+14+h*(33-a-14)),out=[a];
+  // 변을 가로지르는 길은 모두 어귀 (변을 따라 길게 뻗은 길은 빼고)
+  const F=pvFull(w.k),o=(ns?w.c:w.r)*PV_W,rd=t=>[0,-1].every(d=>{const g=ns?F.map[L*PV_W+d][o+t].g:F.map[o+t][L*PV_W+d].g;return g===1||g===3});
+  for(let t=3;t<PV_W-3;t++){if(!rd(t))continue;let e=t;while(e+1<PV_W-3&&rd(e+1))e++;const c=(t+e)>>1;if(e-t<7&&out.every(q=>Math.abs(q-c)>=6))out.push(c);t=e}
+  if(b>3&&b<35&&out.every(q=>Math.abs(q-b)>=11))out.push(b);
+  return out}
 const laneAround=(x,y,r)=>{const o=[];x=Math.floor(x);y=Math.floor(y);for(let j=y-r;j<=y+r;j++)for(let i=x-r;i<=x+r;i++)if(i>=0&&j>=0&&i<N&&j<NH)o.push(j*N+i);return o};
 // 경공으로만 오르는 언덕(HKN) 위에 동굴 입구가 놓이면 그 언덕을 둘레 땅 높이로 내린다 (태산·태항산·나부산 석굴이 걸어서 못 들어가는 곳이었다)
 function laneKnoll(g){if(!HKN||!g.caveIn||!(g.x>=0))return;const q=laneAround(g.x,g.y,1).filter(k=>HKN[k]);if(!q.length)return;
   const seen=new Set(q);let lv=99;for(let h=0;h<q.length;h++){const x=q[h]%N,y=q[h]/N|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=x+dx,b=y+dy,k=b*N+a;if(a<0||b<0||a>=N||b>=NH||seen.has(k))continue;if(HKN[k]){seen.add(k);q.push(k)}else if(!HST[k])lv=Math.min(lv,ELV[k])}}
   if(lv<99)for(const k of q){ELV[k]=lv;HKN[k]=0}}
-function laneFix(id){const R=REGIONS[id];if(!laneOn(R))return;
-  const edges=R.win?['w','e','n','s'].map(s=>/** @type {[string,number]} */([s,laneEdgeAt(R,s)])).filter(e=>e[1]>=0):[];
+function laneFix(id){const R=REGIONS[id];if(!laneOn(R))return;shapeGen(id);
+  /** @type {[string,number][]} */
+  const edges=[];for(const s of['w','e','n','s'])for(const t of laneEdges(R,s))edges.push([s,t]);
   for(const g of R.gates||[])laneKnoll(g);
   const C=laneComps();if(!C.size.length)return;const M2=laneMap(C,2),M1=laneMap(C,1);
   for(const g of R.gates||[]){if(g.x<0||g.gyc!=null&&!(g.x>=0))continue;const x=Math.floor(g.x),y=Math.floor(g.y);

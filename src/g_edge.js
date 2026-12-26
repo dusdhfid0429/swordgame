@@ -10,8 +10,8 @@
 const EK=VK.edge;
 const edgeOn=()=>!!P&&vistaOpen()&&!!ground&&!ground.chunked;
 // 이 칸(맵 바깥이면 바로 바깥 줄)의 변이 이웃 맵으로 열려 있나
-function edgeWay(i,j){const e=REGION().edges;return!!e&&(!!e.e&&i>=N-2||!!e.s&&j>=NH-2)}
-function edgeLow(i,j){return(i>=N-2||j>=NH-2)&&edgeOn()&&!edgeWay(i,j)}
+function edgeWay(i,j){const e=REGION().edges;return!!e&&(!!e.e&&i>=N-2||!!e.s&&j>=NH-2)&&(!SHP.way||shapeWay(Math.min(i,N-1),Math.min(j,NH-1)))}
+function edgeLow(i,j){return shapeFr(i,j)<=2&&edgeOn()&&!edgeWay(i,j)}
 const edgeRock=()=>EK.rock.includes(VISTA.vk);
 // 구워 둔 그림: low 낮은 덤불, far 흐린 앞 숲. 원경 종류·계절 눈·그림이 바뀌면 다시 굽는다
 /** @type {{key:string,low:HTMLCanvasElement[],far:HTMLCanvasElement[]}} */
@@ -33,16 +33,21 @@ function edgePut(list,i,j,h){const p=toScreen(Math.min(i,N-1)+.5,Math.min(j,NH-1
 hook('drawList',list=>{if(!edgeOn())return;const o=toScreen0(0,0),V=vExtView(o);if(!V.on)return;
   for(let k=Math.max(0,Math.floor(V.i0));k<Math.min(N,V.i1+3);k++){const h=hash(k*3+1,NH*5+2);if(h>.12&&!edgeWay(k,NH)&&!gateLow(k,NH)&&!gateLow(k-1,NH-1))edgePut(list,k,NH,h)}
   for(let k=Math.max(0,Math.floor(V.j0));k<Math.min(NH,V.j1+3);k++){const h=hash(N*3+1,k*5+2);if(h>.12&&!edgeWay(N,k)&&!gateLow(N,k)&&!gateLow(N-1,k-1))edgePut(list,N,k,h)}
+  // 깎인 앞쪽 바깥 칸: 끝선 가까이는 촘촘한 덤불, 멀수록 드물게 (g_shape.js)
+  if(SHP.cut&&SHP.out&&SHP.id===REG){const c0=Math.floor(-o.x/(TW/2))-1,c1=Math.ceil((W-o.x)/(TW/2))+1;for(let c=Math.max(1-NH,c0);c<Math.min(N,c1);c++){const m=isNaN(SHP.F[c+NH])?2*Math.max(0,-c)+c:Math.round(SHP.F[c+NH])-1;
+    for(let r=m+((m+c)&1);r<m+12;r+=2){const i=(r+c)/2,j=(r-c)/2;if(i<0||j<0||i>=N||j>=NH||!SHP.out[j*N+i]||map[j][i].g===2||gateLow(i,j))continue;const h=hash(i*3+1,j*5+2);if(h>(r<m+4?.18:.5))edgePut(list,i,j,h)}}}
   list.push({L:LY.ENT,d:1e6,edge:2,f:()=>edgeFront(o)})});
-// 앞 숲 띠와 그 아래 그늘
-function edgeFront(o){const A=edgeBake().far,T=EK.at,at=(x,y)=>[o.x+(x-y)*TW/2,o.y+(x+y)*TH/2],L=[];
-  const put=(x,y,h)=>{const q=at(x,y),c=A[Math.floor(h*97)%3];if(q[0]>-c.width&&q[0]<W+c.width&&q[1]>-10&&q[1]<H+c.height)L.push([q[1],q[0],c])};
-  for(let k=-4;k<Math.max(N,NH)+T;k+=EK.step){const h=hash(Math.round(k*20),7),g=hash(Math.round(k*20),11);if(k<N+T)put(k,NH+T+h*1.1,h);if(k<NH+T)put(N+T+g*1.1,k,g)}
-  put(N+T+.4,NH+T+.4,.2);put(N+T+1.8,NH+T+1.8,.6);   // 맨 앞 모서리의 틈
+// 앞 숲 띠와 그 아래 그늘: 땅의 앞 끝 선(shF, g_shape.js)을 따라간다
+let EDGE_RAMP=null;
+function edgeRamp(c){if(EDGE_RAMP&&EDGE_RAMP._k===c)return EDGE_RAMP;if(!EDGE_RAMP){EDGE_RAMP=document.createElement('canvas');EDGE_RAMP.width=4;EDGE_RAMP.height=128}const g=EDGE_RAMP.getContext('2d');g.clearRect(0,0,4,128);EDGE_RAMP._k=c;
+  const q=g.createLinearGradient(0,0,0,128);q.addColorStop(0,`rgba(${c},0)`);q.addColorStop(.4,`rgba(${c},.72)`);q.addColorStop(1,`rgba(${c},.97)`);g.fillStyle=q;g.fillRect(0,0,4,128);return EDGE_RAMP}
+function edgeFront(o){if(!SHP.F||SHP.id!==REG)return;const A=edgeBake().far,T=EK.at*TH,L=[],c0=-o.x/(TW/2)-4,c1=(W-o.x)/(TW/2)+4;
+  const put=(c,h,d)=>{const x=o.x+c*TW/2,y=o.y+shF(c)+T+d*TH,s=A[Math.floor(h*97)%3];if(y>-10&&y<H+s.height*2)L.push([y,x,s])};
+  for(let k=Math.floor(c0/EK.step);k*EK.step<c1;k++){const h=hash(k*30,7);put(k*EK.step,h,h*1.1)}
   L.sort((a,b)=>a[0]-b[0]);for(const[y,x,c]of L)ctx.drawImage(c,x-c.width,y-c.height*1.1,c.width*2,c.height*2);
-  // 그늘: 두 변을 따라 비튼 네모 둘 (모서리에서는 겹쳐 더 어둡다)
-  const c=(VK.dim[VISTA.vk]||VK.dim._).split(',').map(v=>Math.round(+v*.55)).join();
-  for(const s of[1,-1]){const x=o.x+(s>0?-NH*TW/2:N*TW/2),y=o.y+(s>0?NH:N)*TH/2+(T+.3)*TH;ctx.save();ctx.transform(1,s*TH/TW,0,1,x,y);
-    const g=ctx.createLinearGradient(0,0,0,TH*EK.fill);g.addColorStop(0,`rgba(${c},0)`);g.addColorStop(.4,`rgba(${c},.72)`);g.addColorStop(1,`rgba(${c},.97)`);ctx.fillStyle=g;ctx.fillRect(-x,0,W,H*2);ctx.restore()}}
+  // 그늘: 기기 화소에 맞춘 좁은 세로 띠마다 앞 끝 선에 맞춰 내린다 (이음매가 보이지 않게)
+  const c=(VK.dim[VISTA.vk]||VK.dim._).split(',').map(v=>Math.round(+v*.55)).join(),rp=edgeRamp(c),M=ctx.getTransform(),w=8,cw=ctx.canvas.width,fh=EK.fill*TH;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=`rgba(${c},.97)`;
+  for(let x=0;x<cw;x+=w){const g=((x+w/2-M.e)/M.a-o.x)/(TW/2),y=Math.round((o.y+(shF(g-1.5)+shF(g)*2+shF(g+1.5))/4+T+.3*TH)*M.d+M.f),e=Math.round(fh*M.d);if(y>=ctx.canvas.height)continue;ctx.drawImage(rp,x,y,w,e);if(y+e<ctx.canvas.height)ctx.fillRect(x,y+e,w,ctx.canvas.height-y-e)}
+  ctx.restore()}
 // 앞 끝에 가까울수록 카메라를 올리는 px
-function edgeCam(){if(!P||typeof EDGE==='undefined'||!edgeOn())return 0;const e=Math.min(N-P.x,NH-P.y),k=clamp((EK.camN-e)/(EK.camN-1),0,1);return H*EK.cam*k*k*(3-2*k)}
+function edgeCam(){if(!P||typeof EDGE==='undefined'||!edgeOn())return 0;const e=SHP.F&&SHP.id===REG?((shF(P.x-P.y)+(ELV?gH(P.x,P.y):0))/(TH/2)-P.x-P.y)/2:Math.min(N-P.x,NH-P.y),k=clamp((EK.camN-e)/(EK.camN-1),0,1);return H*EK.cam*k*k*(3-2*k)}
