@@ -8,7 +8,8 @@ const GD={ENDING:require('../data/ending.json').ENDING};   // 노드 쪽 비교�
   await p.evaluate(()=>localStorage.clear());await p.click('[data-s="new"]');await p.click('[data-s="start"]');await p.waitForFunction(()=>playing);await p.waitForTimeout(300);
   await p.evaluate(()=>{P.side='정';openPanel('npc',{hq:'hwasan'});act('sjoin:hwasan');closePanels()});
   // 다시 살려 같은 인물로 또 끝내기 (판정만 보는 시험)
-  const again=()=>p.evaluate(()=>{scrEl.hidden=true;playing=true;paused=false;P.hp=P.maxHp});
+  // 앞 죽음의 결산은 0.4~0.9초 뒤에 뜬다. 그 화면이 뜬 다음에 되살려야 늦게 뜬 결산이 다음 시험에 끼어들지 않는다
+  const again=async()=>{await p.waitForFunction(()=>playing||!scrEl.hidden);await p.evaluate(()=>{scrEl.hidden=true;playing=true;paused=false;P.hp=P.maxHp})};
   // 1. 젊어서 쓰러짐 → 요절한 기재, 알림 치움, 세 장 + 단추 둘
   let r=await p.evaluate(()=>{P.age=18;sysMsg('입문 알림이 결산을 덮으면 안 된다');die('싸움');return 1});
   await p.waitForTimeout(1300);
