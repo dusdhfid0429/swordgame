@@ -368,7 +368,7 @@ function acadMarkDraw(m){const p=toScreen(m.x,m.y),pad=26,top=60,bot=H-120,off=p
   const k=(time*1.4)%1,b=Math.sin(time*4)*4,y=p.y-m.h+b,ax=p.x+(m.dx||0);
   ctx.strokeStyle=`rgba(${m.rgb||'255,211,106'},${.9-k*.7})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(p.x,p.y,10+k*16,5+k*8,0,0,7);ctx.stroke();
   ctx.fillStyle=m.hex||'#ffd36a';ctx.strokeStyle='#2a1a06';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(ax-8,y-12);ctx.lineTo(ax+8,y-12);ctx.lineTo(ax,y);ctx.closePath();ctx.fill();ctx.stroke();
-  if(m.l&&!m.tag){ctx.lineWidth=3;ctx.strokeStyle='#120c04';ctx.strokeText(m.l,p.x,y-17);ctx.fillStyle=m.hex||'#ffd36a';ctx.fillText(m.l,p.x,y-17)}ctx.restore()}
+  if(m.l&&!m.tag){const tw=ctx.measureText(m.l).width,tx=clamp(p.x,tw/2+6,W-tw/2-6);ctx.lineWidth=3;ctx.strokeStyle='#120c04';ctx.strokeText(m.l,tx,y-17);ctx.fillStyle=m.hex||'#ffd36a';ctx.fillText(m.l,tx,y-17)}ctx.restore()}   // 2026-12-26: 맵 가장자리 화살표 이름이 화면 밖으로 잘리지 않게
 hook('drawList',list=>{if(!playing||!acadOn())return;for(const m of acadMarks())list.push({L:LY.TOP,d:99990,f:()=>acadMarkDraw(m)})});
 function acadUi(){const g=acadCur(),a=P.acad;if(!g)return['[data-act="acrep"]','[data-act="acgrad"]',...(acadLow()?['#ts_gc']:[])];
   const tabs=TOUCH&&!DEV;   // v204: 터치 화면은 행낭·수련이 아래 탭바에 있다
