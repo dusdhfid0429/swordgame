@@ -2907,6 +2907,7 @@ const wpOn=(s,k)=>WSEL===s+'|'+k;
 const wpA=(s,k)=>`data-act="wp:${s}|${k}" data-wp="${s}|${k}"`;
 function wpHtml(){if(!WSEL)return'';const i=WSEL.indexOf('|'),f=WPD[WSEL.slice(0,i)];if(!f)return'';
   try{return f(WSEL.slice(i+1))||''}catch(e){typeof crashErr==='function'&&crashErr('wpop '+WSEL+': '+e.message);return''}}
+let WP_MOVED=false;   // 말풍선을 보이려고 스크롤을 옮겼으면 renderOpen이 읽던 자리로 되돌리지 않는다
 function wpToggle(k){WSEL=WSEL===k?null:k;renderOpen()}
 
 function wpRow(s,k,ico,col,name,sub,tag,on,btn,mo){
@@ -2937,7 +2938,7 @@ function wpPlace(){const wb=$('wbody');{const e=$('wact');if(e){e.hidden=true;e.
 
   const ic=a.querySelector('.ico')||a,ir=ic.getBoundingClientRect(),pr=pop.getBoundingClientRect();
   pop.style.setProperty('--ax',Math.round(Math.max(18,Math.min(pr.width-18,ir.left+ir.width/2-pr.left)))+'px');
-  const r=pop.getBoundingClientRect();if(r.bottom>wr.bottom||r.top<wr.top)pop.scrollIntoView({block:'nearest'})}
+  const r=pop.getBoundingClientRect();if(r.bottom>wr.bottom||r.top<wr.top){WP_MOVED=true;pop.scrollIntoView({block:'nearest'})}}
 
 
 
@@ -3086,15 +3087,20 @@ function plabel(f){
 let panel=null;
 const TITLES=GD.TITLES;
 let panelAt=0;
-function openPanel(id,arg){if(trnOpen)closeTrain();if(panel===id&&id!=='npc'){closePanels();return}panel=id;panelAt=performance.now();panelArg=arg;$('win').hidden=false;{const sb=$('sban');if(sb)sb.classList.remove('on')}   // v195: 창을 열면 정세 배너를 걷는다 (정세 창을 가렸다)
-  paused=true;renderOpen();$('wbody').scrollTop=0;runHooks('panelOpen',id)}
+
+let panelSame=false;
+function openPanel(id,arg){if(trnOpen)closeTrain();if(panel===id&&id!=='npc'){closePanels();return}
+  panelSame=panel===id&&!$('win').hidden&&(panelArg===arg||!!(panelArg&&arg&&panelArg.n&&panelArg.n===arg.n));
+  panel=id;panelAt=performance.now();panelArg=arg;$('win').hidden=false;{const sb=$('sban');if(sb)sb.classList.remove('on')}   // v195: 창을 열면 정세 배너를 걷는다 (정세 창을 가렸다)
+  paused=true;const st=$('wbody').scrollTop;renderOpen();$('wbody').scrollTop=panelSame?st:0;runHooks('panelOpen',id);panelSame=false}
 let panelArg=null;
 function closePanels(){$('wnote').hidden=true;document.body.classList.remove('won');panel=null;$('win').hidden=true;if(playing)paused=false}
 function renderOpen(){if(!panel||$('win').hidden)return;const f={quest:pQuest,char:pChar,arts:pArts,bag:pBag,ally:pAlly,life:pLife,hist:pHist,npc:pNpc,house:pHouse,help:pHelp,menu:pMenu,world:pWorld,logs:pLogs,story:pStory}[panel];
   $('wtitle').innerHTML=panel==='npc'?esc(panelArg.n):TITLES[panel]+(panel==='bag'?`<small>${P.bag.length}/24</small>`:'');
 
   let h;try{h=f(panelArg)}catch(e){if(typeof crashErr==='function')crashErr('panel '+panel+': '+e.message);console.warn(e);h=`<p class="note bad">이 창을 그리다 문제가 생겼습니다. 물건과 기록은 그대로 있습니다. 닫고 다시 열거나 게임을 새로 켜 주세요.</p>`}
-  $('wbody').innerHTML=josa(h);runHooks('panelDrawn',panel)}   // v219: 용어 풀이 표시 (g_gloss.js)
+
+  const wb=$('wbody'),st=wb.scrollTop;WP_MOVED=false;wb.innerHTML=josa(h);runHooks('panelDrawn',panel);if(wb.scrollTop!==st&&!WP_MOVED)wb.scrollTop=st}   // v219: 용어 풀이 표시 (g_gloss.js)
 
 const WTAB={};
 function wtabs(id,tabs){if(!TOUCH)return tabs.map(t=>t[1]).join('');const cur=Math.min(WTAB[id]||0,tabs.length-1);
@@ -13441,7 +13447,7 @@ function sheetApply(){const w=$('win');if(!w)return;const t=TOUCH&&!!panel;w.cla
 function sheetSet(n){if(!TOUCH)return;n=n===2?2:1;if(SHEET_FULL[panel])n=2;if(SHEET===n)return;SHEET=n;sheetApply()}
 
 function sheetDrag(dy){if(dy<-40)sheetSet(2);else if(dy>60){if(SHEET===2&&!SHEET_FULL[panel])sheetSet(1);else closePanels()}}
-hook('panelOpen',id=>{SHEET=SHEET_FULL[id]?2:1;sheetApply()});
+hook('panelOpen',id=>{if(!panelSame)SHEET=SHEET_FULL[id]?2:1;sheetApply()});   // 같은 창을 새로 그린 것이면 단을 그대로
 
 function sheetScroll(){if(!sheetOn()||SHEET!==1)return;const b=$('wbody');if(b&&b.scrollTop>48)sheetSet(2)}
 
