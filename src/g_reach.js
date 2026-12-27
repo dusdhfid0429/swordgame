@@ -33,6 +33,8 @@ hook('regionLoaded',id=>{if(isPvFull(id))return;reachScan();
     if(p){n.x=p.x;n.y=p.y}else lost.push(n)}
   if(lost.length)nodes=nodes.filter(n=>!lost.includes(n));
   for(const t of G.tombs||[])if(t.reg===id&&!reachBy(t.x,t.y)){const p=reachNear(t.x,t.y,reachFree,N);if(p){t.x=p.x;t.y=p.y}}
-  for(const m of mobs)if(m.fixed&&!reachBy(m.x,m.y)){const p=reachNear(m.x,m.y,(i,j)=>reachFree(i,j)&&!mobs.some(o=>o!==m&&Math.hypot(o.x-i-.5,o.y-j-.5)<1),N);
+  // 무인: 다른 이가 선 칸은 피하고(빈 칸이 없으면 겹쳐서라도 닿는 곳에)
+  const cell=(i,j)=>j*N+i,at=new Set(mobs.map(m=>cell(Math.floor(m.x),Math.floor(m.y))));
+  for(const m of mobs)if(m.fixed&&!reachBy(m.x,m.y)){const p=reachNear(m.x,m.y,(i,j)=>!at.has(cell(i,j))&&reachFree(i,j),N)||reachNear(m.x,m.y,null,N);
     // 지키는 자리(post)도 같이 옮긴다: 두면 막힌 옛 자리로 되돌아가려 한다
-    if(p){m.x=p.x;m.y=p.y;if(m.post){m.post.x=p.x;m.post.y=p.y}if(m.home){m.home.x=p.x;m.home.y=p.y}}}});
+    if(p){m.x=p.x;m.y=p.y;at.add(cell(Math.floor(p.x),Math.floor(p.y)));if(m.post){m.post.x=p.x;m.post.y=p.y}if(m.home){m.home.x=p.x;m.home.y=p.y}}}});
