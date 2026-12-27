@@ -39,14 +39,15 @@ function gyclNpcSync(){const arrs=[NPCS,...Object.values(REGIONS).map(R=>R.npcs)
     a.push({id:'gyw',gyw:[c.i,wi],n:w.n,x:w.x,y:w.y,pal:w.pal})})}
   if(P&&typeof refreshNPCF==='function')refreshNPCF()}
 // 맵을 처음 열 때 증인과 흔적 자리를 정한다: 도착 자리에서 걸어 닿는 칸, 출입구·다른 사람과 떨어진 곳 (맵은 씨앗으로 늘 같게 만들어진다)
-hook('regionGen',id=>{if(!G.gyc)return;let ch=0;
-  const free=(x,y)=>walk(x,y)&&!objs[y][x]&&(REGIONS[id].gates||[]).every(g=>Math.hypot(g.x-x,g.y-y)>2.5)&&npcsHere().every(n=>n.x==null||Math.hypot(n.x-x,n.y-y)>1.6);
+// gycPlace 다음에 g_reach.js가 부른다. 옛 저장의 자리가 막힌 땅이 됐으면 다시 고른다
+function gyclPlace(id){if(!G.gyc)return;let ch=0;
+  const free=(x,y)=>reachAt(x,y)&&!objs[y][x]&&(REGIONS[id].gates||[]).every(g=>Math.hypot(g.x-x,g.y-y)>2.5)&&npcsHere().every(n=>n.x==null||Math.hypot(n.x-x,n.y-y)>1.6);
   const near=(x0,y0,dmin,dmax,seed)=>{const o=[];for(let j=1;j<NH-1;j++)for(let i=1;i<N-1;i++){const d=Math.hypot(i-x0,j-y0);if(d>=dmin&&d<=dmax&&free(i,j))o.push([i,j])}
     if(!o.length)return null;return o[gyclHash(seed)%o.length]};
   for(const c of G.gyc.list){if(!c.wit)continue;
-    c.wit.forEach((w,wi)=>{if(w.r!==id||w.x!=null)return;const a=arriveAt(id),p=near(a.x,a.y,4,14,c.seed+':'+wi)||near(a.x,a.y,1,40,c.seed+':'+wi);if(p){w.x=p[0]+.5;w.y=p[1]+.5;ch=1}});
-    if(c.host===id&&c.x!=null&&c.tx==null){const o=GYCL.traceOff,p=near(c.x,c.y,o[0],o[1],c.seed+':t')||{0:c.x,1:c.y+1};c.tx=p[0]+.5;c.ty=p[1]+.5}}
-  if(ch)gyclNpcSync()});
+    c.wit.forEach((w,wi)=>{if(w.r!==id||w.x!=null&&reachBy(w.x,w.y))return;const a=arriveAt(id),p=near(a.x,a.y,4,14,c.seed+':'+wi)||near(a.x,a.y,1,40,c.seed+':'+wi);if(p){w.x=p[0]+.5;w.y=p[1]+.5;ch=1}});
+    if(c.host===id&&c.x!=null&&(c.tx==null||!reachXY(c.tx,c.ty))){const o=GYCL.traceOff,p=near(c.x,c.y,o[0],o[1],c.seed+':t')||{0:c.x,1:c.y+1};c.tx=p[0]+.5;c.ty=p[1]+.5}}
+  if(ch)gyclNpcSync()}
 // ---- 칸 채우기 ----
 const GYCL_L={pv:0,map:1,sign:1,dir:2,trace:3};
 function gyclGive(c,ks,txt){gyclEnsure(c);const got=[];for(const k of ks)if(!c.k[k]){c.k[k]=1;got.push(k)}

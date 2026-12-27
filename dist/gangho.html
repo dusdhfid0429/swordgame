@@ -15551,16 +15551,17 @@ function gycDefine(c){const T=CAVE_TH[c.th],sp=GYC.spawns[c.th]||[];
     bake:()=>bakeCave(c.th),zone:()=>c.name,spawns:sp.map(([k,n,y])=>[k,n,(x,yy)=>yy<y]),bosses:[],npcs:[],
     gates:[{x:22.5,y:42.4,to:c.host,tx:(c.x??c.ax)+.5,ty:(c.y??c.ay)+1.6,label:'동굴 밖'}]}}
 
-hook('regionGen',id=>{if(!G.gyc)return;for(const c of G.gyc.list){if(c.host!==id)continue;
-  if(c.x==null){const R=REGIONS[id],gs=R.gates.filter(g=>g.gyc==null),s0=gs.length?{x:Math.floor(gs[0].x),y:Math.floor(gs[0].y)}:{x:N>>1,y:NH>>1};
-    let st=null;for(let r=0;r<20&&!st;r++)for(let j=-r;j<=r&&!st;j++)for(let i=-r;i<=r;i++){const X=clamp(s0.x+i,1,N-2),Y=clamp(s0.y+j,1,NH-2);if(walk(X,Y)){st=[X,Y];break}}
-    const seen=new Set(),q=st?[st]:[];let best=null,bd=1e9;
-    for(let h=0;h<q.length&&h<20000;h++){const[x,y]=q[h];const k=x+','+y;if(seen.has(k))continue;seen.add(k);
-      if(walk(x,y)&&walk(x,y+1)&&y<NH-2&&gs.every(g=>Math.hypot(g.x-x,g.y-y)>4)){const d=Math.hypot(x-c.ax,y-c.ay);if(d<bd){bd=d;best={x,y}}}
-      for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(X>0&&Y>0&&X<N-1&&Y<NH-1&&walk(X,Y)&&!seen.has(X+','+Y))q.push([X,Y])}}
-    const p=best||{x:clamp(c.ax,2,N-3),y:clamp(c.ay,2,NH-3)};c.x=p.x;c.y=p.y;
-    const g=REGIONS[id].gates.find(g=>g.gyc===c.i);if(g){g.x=c.x+.5;g.y=c.y+.5}const cg=REGIONS[gycId(c.i)].gates[0];cg.tx=c.x+.5;cg.ty=c.y+1.6}
-  for(let j=c.y-1;j<=c.y+1;j++)for(let i=c.x-1;i<=c.x+1;i++)if(map[j]&&map[j][i]){objs[j][i]=null;if(map[j][i].g===2)map[j][i].g=1}}});
+
+function gycPlace(id){if(!G.gyc)return;
+  const soft=(x,y)=>!objs[y][x]||NATURAL.has(objs[y][x]),clear=(x,y)=>{for(let j=y-1;j<=y+1;j++)for(let i=x-1;i<=x+1;i++)if(!map[j]||!map[j][i]||shapeOut(i,j)||!soft(i,j))return false;return true};
+  for(const c of G.gyc.list){if(c.host!==id)continue;
+    let ax=c.ax,ay=c.ay;if(c.x!=null&&!(clear(c.x,c.y)&&(reachAt(c.x,c.y+1)||reachAt(c.x,c.y)))){ax=c.x;ay=c.y;c.x=c.y=c.tx=c.ty=null}
+    if(c.x==null){const gs=REGIONS[id].gates.filter(g=>g.gyc==null);
+      const find=open=>{let best=null,bd=1/0;for(let y=2;y<NH-2;y++)for(let x=2;x<N-2;x++){const d=Math.hypot(x-ax,y-ay);if(d>=bd||!reachAt(x,y)||!reachAt(x,y+1)||open&&!clear(x,y)||gs.some(g=>Math.hypot(g.x-x,g.y-y)<=4))continue;bd=d;best={x,y}}return best};
+      const p=find(true)||find(false)||{x:clamp(ax,2,N-3),y:clamp(ay,2,NH-3)};c.x=p.x;c.y=p.y;
+      const g=REGIONS[id].gates.find(g=>g.gyc===c.i);if(g){g.x=c.x+.5;g.y=c.y+.5}const cg=REGIONS[gycId(c.i)]&&REGIONS[gycId(c.i)].gates[0];if(cg){cg.tx=c.x+.5;cg.ty=c.y+1.6}}
+    for(let j=c.y-1;j<=c.y+1;j++)for(let i=c.x-1;i<=c.x+1;i++)if(map[j]&&map[j][i]&&!shapeOut(i,j)&&soft(i,j)){objs[j][i]=null;if(map[j][i].g===2)map[j][i].g=1}}
+  reachScan()}
 
 hook('regionLoaded',id=>{gycWarDone=false;const c=gycOf(id);if(!c)return;
   if(!c.seen){c.seen=1;log(`${c.name}. 소문의 기연동굴이다. 안쪽 깊은 곳에 무언가가 잠들어 있다.`,'sys');feat(`소문을 좇아 ${REGIONS[c.host].name}의 ${c.name}을(를) 찾아냈다`)}
@@ -15784,14 +15785,15 @@ function gyclNpcSync(){const arrs=[NPCS,...Object.values(REGIONS).map(R=>R.npcs)
     a.push({id:'gyw',gyw:[c.i,wi],n:w.n,x:w.x,y:w.y,pal:w.pal})})}
   if(P&&typeof refreshNPCF==='function')refreshNPCF()}
 
-hook('regionGen',id=>{if(!G.gyc)return;let ch=0;
-  const free=(x,y)=>walk(x,y)&&!objs[y][x]&&(REGIONS[id].gates||[]).every(g=>Math.hypot(g.x-x,g.y-y)>2.5)&&npcsHere().every(n=>n.x==null||Math.hypot(n.x-x,n.y-y)>1.6);
+
+function gyclPlace(id){if(!G.gyc)return;let ch=0;
+  const free=(x,y)=>reachAt(x,y)&&!objs[y][x]&&(REGIONS[id].gates||[]).every(g=>Math.hypot(g.x-x,g.y-y)>2.5)&&npcsHere().every(n=>n.x==null||Math.hypot(n.x-x,n.y-y)>1.6);
   const near=(x0,y0,dmin,dmax,seed)=>{const o=[];for(let j=1;j<NH-1;j++)for(let i=1;i<N-1;i++){const d=Math.hypot(i-x0,j-y0);if(d>=dmin&&d<=dmax&&free(i,j))o.push([i,j])}
     if(!o.length)return null;return o[gyclHash(seed)%o.length]};
   for(const c of G.gyc.list){if(!c.wit)continue;
-    c.wit.forEach((w,wi)=>{if(w.r!==id||w.x!=null)return;const a=arriveAt(id),p=near(a.x,a.y,4,14,c.seed+':'+wi)||near(a.x,a.y,1,40,c.seed+':'+wi);if(p){w.x=p[0]+.5;w.y=p[1]+.5;ch=1}});
-    if(c.host===id&&c.x!=null&&c.tx==null){const o=GYCL.traceOff,p=near(c.x,c.y,o[0],o[1],c.seed+':t')||{0:c.x,1:c.y+1};c.tx=p[0]+.5;c.ty=p[1]+.5}}
-  if(ch)gyclNpcSync()});
+    c.wit.forEach((w,wi)=>{if(w.r!==id||w.x!=null&&reachBy(w.x,w.y))return;const a=arriveAt(id),p=near(a.x,a.y,4,14,c.seed+':'+wi)||near(a.x,a.y,1,40,c.seed+':'+wi);if(p){w.x=p[0]+.5;w.y=p[1]+.5;ch=1}});
+    if(c.host===id&&c.x!=null&&(c.tx==null||!reachXY(c.tx,c.ty))){const o=GYCL.traceOff,p=near(c.x,c.y,o[0],o[1],c.seed+':t')||{0:c.x,1:c.y+1};c.tx=p[0]+.5;c.ty=p[1]+.5}}
+  if(ch)gyclNpcSync()}
 
 const GYCL_L={pv:0,map:1,sign:1,dir:2,trace:3};
 function gyclGive(c,ks,txt){gyclEnsure(c);const got=[];for(const k of ks)if(!c.k[k]){c.k[k]=1;got.push(k)}
@@ -16289,7 +16291,8 @@ function laneFix(id){const R=REGIONS[id];if(!laneOn(R))return;shapeGen(id);
   const edges=[];for(const s of['w','e','n','s'])for(const t of laneEdges(R,s))edges.push([s,t]);
   for(const g of R.gates||[])laneKnoll(g);
   const C=laneComps();if(!C.size.length)return;const M2=laneMap(C,2),M1=laneMap(C,1);
-  for(const g of R.gates||[]){if(g.x<0||g.gyc!=null&&!(g.x>=0))continue;const x=Math.floor(g.x),y=Math.floor(g.y);
+  for(const g of R.gates||[]){if(g.gyc!=null||!(g.x>=0))continue;   // 기연동굴은 길을 다 낸 땅에서 자리를 고른다 (g_reach.js)
+    const x=Math.floor(g.x),y=Math.floor(g.y);
     const wide=laneCut(M2,laneAround(x-.5,y-.5,1));   // 넓은 길은 둘레까지, 마지막 한 칸은 출입구 칸까지 꼭 (굴 어귀는 바위에 둘려 있다)
     laneCut(M1,[y*N+x])||wide||laneCut(M1,laneAround(x,y,1))}
   for(const[s,t]of edges){const k=s==='w'?t*N:s==='e'?t*N+N-2:s==='n'?t:(NH-2)*N+t;laneCut(M2,[k])||laneCut(M1,[k])}
@@ -16316,14 +16319,16 @@ const SHP={id:'',cut:false,out:null,B:null,F:null,hB:null,hF:null,cL:0,cR:0,rL:0
 const shapeCutOn=R=>VISTA.on&&laneOn(R)&&!R.hg;   // 현공사는 벼랑 자체가 맵 모양이다
 
 let SHP_ARR=null;
-function shapeArrive(id){if(!SHP_ARR){SHP_ARR={};for(const k in REGIONS)for(const g of REGIONS[k].gates||[])if(g.to&&g.tx!=null)(SHP_ARR[g.to]=SHP_ARR[g.to]||[]).push([g.tx,g.ty])}return SHP_ARR[id]||[]}
+function shapeArrive(id){if(!SHP_ARR){SHP_ARR={};for(const k in REGIONS)if(!k.startsWith('gyc_'))for(const g of REGIONS[k].gates||[])if(g.to&&g.tx!=null)(SHP_ARR[g.to]=SHP_ARR[g.to]||[]).push([g.tx,g.ty])}return SHP_ARR[id]||[]}
 function shapeKeep(R,id){const K=new Uint8Array(N*NH),put=(x,y,r)=>{for(const k of laneAround(x,y,r))K[k]=1};
   for(let j=0;j<NH;j++)for(let i=0;i<N;i++){const k=j*N+i,g=map[j][i].g,o=objs[j][i];
     const rim=R.edges&&(R.edges.w&&i<2||R.edges.n&&j<2||R.edges.e&&i>N-3||R.edges.s&&j>NH-3);   // 이웃 변을 따라 뻗은 길은 지키지 않는다 (어귀는 lim이 연다)
     if((g===1||g===3)&&!rim||g===4||g===13||o&&!NATURAL.has(o)&&o!=='cliff'||HWL&&HWL[k]||HST&&HST[k]||HBR&&HBR[k])put(i,j,1)}
   for(const b of builds||[])for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)put(x,y,2);
-  for(const g of R.gates||[])if(g.x>=0)put(g.x,g.y,SK.gate);
-  for(const n of R.npcs||[])if(n.x>=0)put(n.x,n.y,2);
+  for(const g of R.gates||[])if(g.x>=0&&g.gyc==null)put(g.x,g.y,SK.gate);
+  for(const p of plots||[])put(p.x,p.y,1);   // 밭과 상자는 자리가 정해져 있다
+  for(const n of nodes)if(n.t==='chest')put(n.x,n.y,1);
+  for(const n of R.npcs||[])if(n.x>=0&&!n.gyw)put(n.x,n.y,2);   // 기연 증인(gyw)은 판마다 달라 땅 모양을 바꾸지 않는다
   for(const[x,y]of shapeArrive(id))put(x,y,2);
   return K}
 
@@ -19726,6 +19731,43 @@ function drawMh(f){const p=toScreen(f.x,f.y),T=f.max-f.life,mode=ctx.globalCompo
     else{ctx.fillStyle=rgba(flip<0?MH.back:q.col,.95);mhPetal(q.s);ctx.fill();ctx.strokeStyle=rgba('255,240,245',.45);ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(0,q.s*.45);ctx.lineTo(0,-q.s*.2);ctx.stroke()}
     ctx.restore()}
   ctx.globalCompositeOperation=mode;ctx.globalAlpha=ga}
+
+
+
+
+
+
+
+/** @type {{C:any,ok:Set<number>}|null} */
+let REACH=null;
+
+function reachScan(){const C=laneComps(),ok=new Set();
+  for(const g of REGION().gates||[])if(g.gyc==null&&g.x>=0)for(const k of laneAround(g.x,g.y,1)){const c=C.id[k];if(c>=0&&C.size[c]>=SAFE_MIN)ok.add(c)}
+  if((!ok.size||REGION().edges)&&C.size.length)ok.add(C.main);REACH={C,ok}}
+const reachAt=(i,j)=>!!REACH&&i>=0&&j>=0&&i<N&&j<NH&&REACH.ok.has(REACH.C.id[j*N+i]);
+const reachXY=(x,y)=>reachAt(Math.floor(x),Math.floor(y));
+
+const reachBy=(x,y)=>reachXY(x,y)||!shapeOut(Math.floor(x),Math.floor(y))&&laneAround(x,y,2).some(k=>reachAt(k%N,k/N|0)&&Math.hypot(k%N+.5-x,(k/N|0)+.5-y)<1.25);
+
+function reachNear(x,y,good,r=16){let b=null,bs=1/0;const i0=Math.floor(x),j0=Math.floor(y),gs=REGION().gates||[];
+  for(let j=Math.max(1,j0-r);j<=Math.min(NH-2,j0+r);j++)for(let i=Math.max(1,i0-r);i<=Math.min(N-2,i0+r);i++){if(!reachAt(i,j)||objs[j][i])continue;
+    const s=Math.hypot(i-i0,j-j0)+hash(i*31+i0*7,j*17+j0*5)*3;if(s>=bs)continue;
+    if(gs.some(g=>Math.hypot(g.x-i-.5,g.y-j-.5)<2)||good&&!good(i,j))continue;bs=s;b={x:i+.5,y:j+.5}}
+  return b}
+const reachFree=(i,j)=>!nodes.some(n=>Math.hypot(n.x-i-.5,n.y-j-.5)<1)&&!NPCF.some(n=>Math.hypot(n.x-i-.5,n.y-j-.5)<1.2);
+const reachShore=(i,j)=>[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>map[j+b]&&map[j+b][i+a]&&map[j+b][i+a].g===2);
+hook('regionGen',id=>{reachScan();gycPlace(id);gyclPlace(id)});
+hook('regionLoaded',id=>{if(isPvFull(id))return;reachScan();
+  const lost=[];
+  for(const n of nodes){if(n.t==='fish'?reachBy(n.x,n.y):reachXY(n.x,n.y))continue;
+    const i0=Math.floor(n.x),j0=Math.floor(n.y),g0=map[j0]&&map[j0][i0]?map[j0][i0].g:0,grow=n.t==='herb'||n.t==='wood'||n.t==='ore';
+
+    const p=n.t==='fish'?reachNear(n.x,n.y,(i,j)=>reachShore(i,j)&&reachFree(i,j),N):
+      grow&&reachNear(n.x,n.y,(i,j)=>map[j][i].g===g0&&reachFree(i,j),8)||grow&&reachNear(n.x,n.y,(i,j)=>![1,2,3,4].includes(map[j][i].g)&&reachFree(i,j),12)||reachNear(n.x,n.y,reachFree,N);
+    if(p){n.x=p.x;n.y=p.y}else lost.push(n)}
+  if(lost.length)nodes=nodes.filter(n=>!lost.includes(n));
+  for(const t of G.tombs||[])if(t.reg===id&&!reachBy(t.x,t.y)){const p=reachNear(t.x,t.y,reachFree,N);if(p){t.x=p.x;t.y=p.y}}
+  for(const m of mobs)if(m.fixed&&!reachBy(m.x,m.y)){const p=reachNear(m.x,m.y,reachFree,N);if(p){m.x=p.x;m.y=p.y}}});
 
 
 Object.assign(PAL,{
