@@ -14,6 +14,7 @@ const wpOn=(s,k)=>WSEL===s+'|'+k;
 const wpA=(s,k)=>`data-act="wp:${s}|${k}" data-wp="${s}|${k}"`;
 function wpHtml(){if(!WSEL)return'';const i=WSEL.indexOf('|'),f=WPD[WSEL.slice(0,i)];if(!f)return'';
   try{return f(WSEL.slice(i+1))||''}catch(e){typeof crashErr==='function'&&crashErr('wpop '+WSEL+': '+e.message);return''}}
+let WP_MOVED=false;   // 말풍선을 보이려고 스크롤을 옮겼으면 renderOpen이 읽던 자리로 되돌리지 않는다
 function wpToggle(k){WSEL=WSEL===k?null:k;renderOpen()}
 // 한 줄짜리 목록 줄: 아이콘 · 이름 · 작은 한 줄 · (오른쪽 표시). 누르면 말풍선
 function wpRow(s,k,ico,col,name,sub,tag,on,btn,mo){
@@ -44,7 +45,7 @@ function wpPlace(){const wb=$('wbody');{const e=$('wact');if(e){e.hidden=true;e.
   // 꼬리: 누른 것의 아이콘(없으면 가운데)
   const ic=a.querySelector('.ico')||a,ir=ic.getBoundingClientRect(),pr=pop.getBoundingClientRect();
   pop.style.setProperty('--ax',Math.round(Math.max(18,Math.min(pr.width-18,ir.left+ir.width/2-pr.left)))+'px');
-  const r=pop.getBoundingClientRect();if(r.bottom>wr.bottom||r.top<wr.top)pop.scrollIntoView({block:'nearest'})}
+  const r=pop.getBoundingClientRect();if(r.bottom>wr.bottom||r.top<wr.top){WP_MOVED=true;pop.scrollIntoView({block:'nearest'})}}
 // 나머지 창 일괄 적용: 단추가 달린 목록 줄(.it)을 그린 뒤 '아이콘·이름·한 줄·단추'로 줄인다. 긴 설명은 말풍선으로 옮기고(줄에 ⓘ), 단추는 줄에 그대로 남는다 (2026-12-23).
 // 상점·창고·동료·생활·임무·의뢰판·맹/문파 구매·전수 등 모두 이 길을 탄다. 행낭·무공 창은 위에서 직접 그린다.
 // 빠지는 것: 길 고르기(역참 '가기'), 설정·지도·기록 같은 고르는 목록이 아닌 창, 말풍선 안의 줄

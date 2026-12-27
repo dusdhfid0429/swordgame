@@ -114,15 +114,20 @@ function plabel(f){
 let panel=null;
 const TITLES=GD.TITLES;
 let panelAt=0;
-function openPanel(id,arg){if(trnOpen)closeTrain();if(panel===id&&id!=='npc'){closePanels();return}panel=id;panelAt=performance.now();panelArg=arg;$('win').hidden=false;{const sb=$('sban');if(sb)sb.classList.remove('on')}   // v195: 창을 열면 정세 배너를 걷는다 (정세 창을 가렸다)
-  paused=true;renderOpen();$('wbody').scrollTop=0;runHooks('panelOpen',id)}
+// panelSame: 열린 대화 창을 같은 사람으로 다시 연 것(단추를 누른 뒤 새로 그리기) — 스크롤·시트 단을 그대로 둔다 (동훈님 2026-12-27 "리프레시될 때 스크롤이 상단으로")
+let panelSame=false;
+function openPanel(id,arg){if(trnOpen)closeTrain();if(panel===id&&id!=='npc'){closePanels();return}
+  panelSame=panel===id&&!$('win').hidden&&(panelArg===arg||!!(panelArg&&arg&&panelArg.n&&panelArg.n===arg.n));
+  panel=id;panelAt=performance.now();panelArg=arg;$('win').hidden=false;{const sb=$('sban');if(sb)sb.classList.remove('on')}   // v195: 창을 열면 정세 배너를 걷는다 (정세 창을 가렸다)
+  paused=true;const st=$('wbody').scrollTop;renderOpen();$('wbody').scrollTop=panelSame?st:0;runHooks('panelOpen',id);panelSame=false}
 let panelArg=null;
 function closePanels(){$('wnote').hidden=true;document.body.classList.remove('won');panel=null;$('win').hidden=true;if(playing)paused=false}
 function renderOpen(){if(!panel||$('win').hidden)return;const f={quest:pQuest,char:pChar,arts:pArts,bag:pBag,ally:pAlly,life:pLife,hist:pHist,npc:pNpc,house:pHouse,help:pHelp,menu:pMenu,world:pWorld,logs:pLogs,story:pStory}[panel];
   $('wtitle').innerHTML=panel==='npc'?esc(panelArg.n):TITLES[panel]+(panel==='bag'?`<small>${P.bag.length}/24</small>`:'');
   // 창 하나를 그리다 오류가 나도 창은 열리고 닫기 단추가 남는다 (오류는 꺼짐 기록에 남긴다)
   let h;try{h=f(panelArg)}catch(e){if(typeof crashErr==='function')crashErr('panel '+panel+': '+e.message);console.warn(e);h=`<p class="note bad">이 창을 그리다 문제가 생겼습니다. 물건과 기록은 그대로 있습니다. 닫고 다시 열거나 게임을 새로 켜 주세요.</p>`}
-  $('wbody').innerHTML=josa(h);runHooks('panelDrawn',panel)}   // v219: 용어 풀이 표시 (g_gloss.js)
+  // 다시 그려도 읽던 자리를 지킨다: 그리기 뒤 훅(글 줄이기·말풍선)이 중간에 높이를 재며 스크롤을 깎거나 옮기지 않게 (2026-12-27)
+  const wb=$('wbody'),st=wb.scrollTop;WP_MOVED=false;wb.innerHTML=josa(h);runHooks('panelDrawn',panel);if(wb.scrollTop!==st&&!WP_MOVED)wb.scrollTop=st}   // v219: 용어 풀이 표시 (g_gloss.js)
 // v200 창 탭 (모바일 전용): 긴 창을 위쪽 탭으로 나눈다. 터치 조작에서만 나누고, PC(개발용)에서는 예전처럼 한 줄로 이어 붙인다
 const WTAB={};
 function wtabs(id,tabs){if(!TOUCH)return tabs.map(t=>t[1]).join('');const cur=Math.min(WTAB[id]||0,tabs.length-1);

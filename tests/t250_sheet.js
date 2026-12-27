@@ -18,7 +18,7 @@ const shot=n=>__dirname+'/shots/'+n+'.png';
     return{sh1:w.classList.contains('sh1'),sh2:w.classList.contains('sh2'),top:r.top,deep:$('wdeep').textContent,act:!a.hidden&&!!a.querySelector('[data-act="trainwin"]'),
       seal:a.querySelector('.btn.pri')?getComputedStyle(a.querySelector('.btn.pri')).backgroundImage:'',d2:d2?getComputedStyle(d2).display:'none',
       dep:[...document.querySelectorAll('#wdepth i.on')].length,more:!!document.querySelector('#wbody .d2more:not([hidden])')}});
-  let s=await st();
+  let s=await st(),r;
   ok(`인물 창은 요약 반 시트로 열린다 (top ${Math.round(s.top)})`,s.sh1&&!s.sh2&&s.top>250&&s.top<450);
   ok('요약: 상세 칸(.d2)은 숨고 "자세히 보기 ›" 줄이 있다',s.d2==='none'&&s.more);
   ok(`요약: 바닥 줄에 주홍 인장 '수련하기' (${s.seal.slice(0,40)})`,s.act&&/gradient/.test(s.seal));
@@ -51,6 +51,12 @@ const shot=n=>__dirname+'/shots/'+n+'.png';
   // 전체 화면 창(세계 지도 등)은 시트 없이 그대로
   await p.evaluate(()=>{closePanels();openPanel('logs')});await p.waitForTimeout(300);
   ok('기록 창은 펼침 단추 없음',await p.evaluate(()=>$('wdeep').hidden&&!$('win').classList.contains('sh1')));
+  // 다시 그려도 읽던 자리 (동훈님 2026-12-27 "ui가 리프레시될 때 스크롤이 상단으로 이동"): 대화 창 단추 뒤 같은 사람으로 다시 열기·창 새로 그리기
+  r=await p.evaluate(async()=>{const o=[];for(const n of npcsHere()){closePanels();openPanel('npc',n);sheetSet(2);await new Promise(r=>setTimeout(r,50));const w=$('wbody');
+    if(w.scrollHeight-w.clientHeight<100)continue;w.scrollTop=90;const a=w.scrollTop;openPanel('npc',n);o.push({n:n.n,a,b:w.scrollTop,sh:SHEET});renderOpen();o[o.length-1].c=w.scrollTop}closePanels();return o});
+  ok(`대화 창을 같은 사람으로 다시 열어도 스크롤·상세 그대로 (${r.map(x=>x.n+' '+x.a+'→'+x.b+'/'+x.c).join(', ')})`,r.length>0&&r.every(x=>x.a>0&&x.b===x.a&&x.c===x.a&&x.sh===2));
+  r=await p.evaluate(()=>{closePanels();const ns=npcsHere();openPanel('npc',ns[0]);sheetSet(2);openPanel('npc',ns[1]);const s=SHEET;closePanels();return s});
+  ok('다른 사람으로 바꿔 열면 요약부터',r===1);
   ok('오류 없음 '+errs.slice(0,3).join(' | '),errs.length===0);
   await b.close();
 })();

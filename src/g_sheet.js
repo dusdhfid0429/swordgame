@@ -19,7 +19,7 @@ function sheetApply(){const w=$('win');if(!w)return;const t=TOUCH&&!!panel;w.cla
 function sheetSet(n){if(!TOUCH)return;n=n===2?2:1;if(SHEET_FULL[panel])n=2;if(SHEET===n)return;SHEET=n;sheetApply()}
 // 머리줄·손잡이 끌기: 위로 → 상세, 아래로 → 상세면 요약, 요약이면 닫기 (g_touch.js 머리줄 손잡이가 부른다)
 function sheetDrag(dy){if(dy<-40)sheetSet(2);else if(dy>60){if(SHEET===2&&!SHEET_FULL[panel])sheetSet(1);else closePanels()}}
-hook('panelOpen',id=>{SHEET=SHEET_FULL[id]?2:1;sheetApply()});
+hook('panelOpen',id=>{if(!panelSame)SHEET=SHEET_FULL[id]?2:1;sheetApply()});   // 같은 창을 새로 그린 것이면 단을 그대로
 // 요약에서 글을 내려 읽으면 그대로 상세로 펼친다 (머티리얼 바텀 시트처럼)
 function sheetScroll(){if(!sheetOn()||SHEET!==1)return;const b=$('wbody');if(b&&b.scrollTop>48)sheetSet(2)}
 // 바닥 단추 줄: 고른 것이 없으면 창마다 정한 진행 단추를 둔다 (말풍선 자리 잡기 wpPlace 뒤에 돈다)
