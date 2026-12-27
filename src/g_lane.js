@@ -53,7 +53,8 @@ function laneFix(id){const R=REGIONS[id];if(!laneOn(R))return;shapeGen(id);
   const edges=[];for(const s of['w','e','n','s'])for(const t of laneEdges(R,s))edges.push([s,t]);
   for(const g of R.gates||[])laneKnoll(g);
   const C=laneComps();if(!C.size.length)return;const M2=laneMap(C,2),M1=laneMap(C,1);
-  for(const g of R.gates||[]){if(g.x<0||g.gyc!=null&&!(g.x>=0))continue;const x=Math.floor(g.x),y=Math.floor(g.y);
+  for(const g of R.gates||[]){if(g.gyc!=null||!(g.x>=0))continue;   // 기연동굴은 길을 다 낸 땅에서 자리를 고른다 (g_reach.js)
+    const x=Math.floor(g.x),y=Math.floor(g.y);
     const wide=laneCut(M2,laneAround(x-.5,y-.5,1));   // 넓은 길은 둘레까지, 마지막 한 칸은 출입구 칸까지 꼭 (굴 어귀는 바위에 둘려 있다)
     laneCut(M1,[y*N+x])||wide||laneCut(M1,laneAround(x,y,1))}
   for(const[s,t]of edges){const k=s==='w'?t*N:s==='e'?t*N+N-2:s==='n'?t:(NH-2)*N+t;laneCut(M2,[k])||laneCut(M1,[k])}

@@ -14,14 +14,16 @@ const SHP={id:'',cut:false,out:null,B:null,F:null,hB:null,hF:null,cL:0,cR:0,rL:0
 const shapeCutOn=R=>VISTA.on&&laneOn(R)&&!R.hg;   // 현공사는 벼랑 자체가 맵 모양이다
 // 다른 맵의 출입구가 내려놓는 자리 (한 번 모아 둔다)
 let SHP_ARR=null;
-function shapeArrive(id){if(!SHP_ARR){SHP_ARR={};for(const k in REGIONS)for(const g of REGIONS[k].gates||[])if(g.to&&g.tx!=null)(SHP_ARR[g.to]=SHP_ARR[g.to]||[]).push([g.tx,g.ty])}return SHP_ARR[id]||[]}
+function shapeArrive(id){if(!SHP_ARR){SHP_ARR={};for(const k in REGIONS)if(!k.startsWith('gyc_'))for(const g of REGIONS[k].gates||[])if(g.to&&g.tx!=null)(SHP_ARR[g.to]=SHP_ARR[g.to]||[]).push([g.tx,g.ty])}return SHP_ARR[id]||[]}
 function shapeKeep(R,id){const K=new Uint8Array(N*NH),put=(x,y,r)=>{for(const k of laneAround(x,y,r))K[k]=1};
   for(let j=0;j<NH;j++)for(let i=0;i<N;i++){const k=j*N+i,g=map[j][i].g,o=objs[j][i];
     const rim=R.edges&&(R.edges.w&&i<2||R.edges.n&&j<2||R.edges.e&&i>N-3||R.edges.s&&j>NH-3);   // 이웃 변을 따라 뻗은 길은 지키지 않는다 (어귀는 lim이 연다)
     if((g===1||g===3)&&!rim||g===4||g===13||o&&!NATURAL.has(o)&&o!=='cliff'||HWL&&HWL[k]||HST&&HST[k]||HBR&&HBR[k])put(i,j,1)}
   for(const b of builds||[])for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)put(x,y,2);
-  for(const g of R.gates||[])if(g.x>=0)put(g.x,g.y,SK.gate);
-  for(const n of R.npcs||[])if(n.x>=0)put(n.x,n.y,2);
+  for(const g of R.gates||[])if(g.x>=0&&g.gyc==null)put(g.x,g.y,SK.gate);
+  for(const p of plots||[])put(p.x,p.y,1);   // 밭과 상자는 자리가 정해져 있다
+  for(const n of nodes)if(n.t==='chest')put(n.x,n.y,1);
+  for(const n of R.npcs||[])if(n.x>=0&&!n.gyw)put(n.x,n.y,2);   // 기연 증인(gyw)은 판마다 달라 땅 모양을 바꾸지 않는다
   for(const[x,y]of shapeArrive(id))put(x,y,2);
   return K}
 // 네모반듯한 돌마당(성읍 광장·대연무장)의 테두리를 닳은 듯 구불구불하게: 가장자리 두어 칸을 둘레 땅으로. 걷는 데는 상관없고 전각·담 둘레는 그대로

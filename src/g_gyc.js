@@ -46,17 +46,18 @@ function gycDefine(c){const T=CAVE_TH[c.th],sp=GYC.spawns[c.th]||[];
     gen:()=>{genCave({th:c.th,w:44,h:44,seed:c.seed});for(const n of nodes)if(n.t==='chest'){n.t='gybox';n.gyc=c.i;n.cd=c.done?99999:0;n.form=c.form||'box';REGIONS[gycId(c.i)].npcs=gyclHermitNpc(c,n)}},
     bake:()=>bakeCave(c.th),zone:()=>c.name,spawns:sp.map(([k,n,y])=>[k,n,(x,yy)=>yy<y]),bosses:[],npcs:[],
     gates:[{x:22.5,y:42.4,to:c.host,tx:(c.x??c.ax)+.5,ty:(c.y??c.ay)+1.6,label:'동굴 밖'}]}}
-// 호스트 맵을 처음 열 때 입구 칸을 정한다: 맵 출입구(없으면 가운데)에서 걸어 닿는 칸 가운데 목표에 가장 가깝고 다른 출입구와 떨어진 곳
-hook('regionGen',id=>{if(!G.gyc)return;for(const c of G.gyc.list){if(c.host!==id)continue;
-  if(c.x==null){const R=REGIONS[id],gs=R.gates.filter(g=>g.gyc==null),s0=gs.length?{x:Math.floor(gs[0].x),y:Math.floor(gs[0].y)}:{x:N>>1,y:NH>>1};
-    let st=null;for(let r=0;r<20&&!st;r++)for(let j=-r;j<=r&&!st;j++)for(let i=-r;i<=r;i++){const X=clamp(s0.x+i,1,N-2),Y=clamp(s0.y+j,1,NH-2);if(walk(X,Y)){st=[X,Y];break}}
-    const seen=new Set(),q=st?[st]:[];let best=null,bd=1e9;
-    for(let h=0;h<q.length&&h<20000;h++){const[x,y]=q[h];const k=x+','+y;if(seen.has(k))continue;seen.add(k);
-      if(walk(x,y)&&walk(x,y+1)&&y<NH-2&&gs.every(g=>Math.hypot(g.x-x,g.y-y)>4)){const d=Math.hypot(x-c.ax,y-c.ay);if(d<bd){bd=d;best={x,y}}}
-      for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(X>0&&Y>0&&X<N-1&&Y<NH-1&&walk(X,Y)&&!seen.has(X+','+Y))q.push([X,Y])}}
-    const p=best||{x:clamp(c.ax,2,N-3),y:clamp(c.ay,2,NH-3)};c.x=p.x;c.y=p.y;
-    const g=REGIONS[id].gates.find(g=>g.gyc===c.i);if(g){g.x=c.x+.5;g.y=c.y+.5}const cg=REGIONS[gycId(c.i)].gates[0];cg.tx=c.x+.5;cg.ty=c.y+1.6}
-  for(let j=c.y-1;j<=c.y+1;j++)for(let i=c.x-1;i<=c.x+1;i++)if(map[j]&&map[j][i]){objs[j][i]=null;if(map[j][i].g===2)map[j][i].g=1}}});
+// 호스트 맵을 열 때 입구 칸을 정한다: 출입구에서 걸어 닿는 칸 가운데 목표에 가장 가깝고 다른 출입구와 떨어진 곳. 땅 모양이 다 정해진 뒤 g_reach.js가 부른다.
+// 한 번 정한 자리는 그대로 쓰되, 맵이 바뀌어 막힌 땅이 된 옛 저장의 자리는 거기서 가까운 곳으로 다시 고른다.
+function gycPlace(id){if(!G.gyc)return;
+  const soft=(x,y)=>!objs[y][x]||NATURAL.has(objs[y][x]),clear=(x,y)=>{for(let j=y-1;j<=y+1;j++)for(let i=x-1;i<=x+1;i++)if(!map[j]||!map[j][i]||shapeOut(i,j)||!soft(i,j))return false;return true};
+  for(const c of G.gyc.list){if(c.host!==id)continue;
+    let ax=c.ax,ay=c.ay;if(c.x!=null&&!(clear(c.x,c.y)&&(reachAt(c.x,c.y+1)||reachAt(c.x,c.y)))){ax=c.x;ay=c.y;c.x=c.y=c.tx=c.ty=null}
+    if(c.x==null){const gs=REGIONS[id].gates.filter(g=>g.gyc==null);
+      const find=open=>{let best=null,bd=1/0;for(let y=2;y<NH-2;y++)for(let x=2;x<N-2;x++){const d=Math.hypot(x-ax,y-ay);if(d>=bd||!reachAt(x,y)||!reachAt(x,y+1)||open&&!clear(x,y)||gs.some(g=>Math.hypot(g.x-x,g.y-y)<=4))continue;bd=d;best={x,y}}return best};
+      const p=find(true)||find(false)||{x:clamp(ax,2,N-3),y:clamp(ay,2,NH-3)};c.x=p.x;c.y=p.y;
+      const g=REGIONS[id].gates.find(g=>g.gyc===c.i);if(g){g.x=c.x+.5;g.y=c.y+.5}const cg=REGIONS[gycId(c.i)]&&REGIONS[gycId(c.i)].gates[0];if(cg){cg.tx=c.x+.5;cg.ty=c.y+1.6}}
+    for(let j=c.y-1;j<=c.y+1;j++)for(let i=c.x-1;i<=c.x+1;i++)if(map[j]&&map[j][i]&&!shapeOut(i,j)&&soft(i,j)){objs[j][i]=null;if(map[j][i].g===2)map[j][i].g=1}}
+  reachScan()}
 // ---- 동굴 안: 수호자와 기연 상자 ----
 hook('regionLoaded',id=>{gycWarDone=false;const c=gycOf(id);if(!c)return;
   if(!c.seen){c.seen=1;log(`${c.name}. 소문의 기연동굴이다. 안쪽 깊은 곳에 무언가가 잠들어 있다.`,'sys');feat(`소문을 좇아 ${REGIONS[c.host].name}의 ${c.name}을(를) 찾아냈다`)}
