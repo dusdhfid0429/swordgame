@@ -25,11 +25,13 @@ const path=require('path');
   // 지역별 원경 (동훈님 2026-12-24): 지난 맵 원경은 풀리고 다시 오면 열린다
   const v=await p.evaluate(async()=>{const f=t=>Object.keys(REGIONS).find(id=>{const R=REGIONS[id];return!R.in&&!R.hall&&!R.cave&&t(R)}),o=[];
     const L=[['gaebong','v_city'],['hq_shaolin','vista'],[f(R=>R.theme==='plain'),'v_field'],[f(R=>R.theme==='gobi'),'v_sandp'],[f(R=>R.theme==='plateau'),'v_snowp'],[f(R=>R.theme==='karst'),'v_karst'],
-      [f(R=>R.lm&&R.lm.t==='m'&&R.theme==='snow'),'v_snowm'],[f(R=>R.lm&&R.lm.t==='m'&&R.theme==='canyon'),'v_canyon'],[f(R=>R.lm&&R.theme==='dark'),'v_dark'],[f(R=>R.lm&&R.lm.t==='m'&&R.theme==='sand'),'v_sandm'],['gaebong','v_city']];
+      [f(R=>R.lm&&R.lm.t==='m'&&R.theme==='snow'),'v_snowm'],[f(R=>R.lm&&R.lm.t==='m'&&R.theme==='canyon'),'v_canyon'],[f(R=>R.lm&&R.theme==='dark'),'v_dark'],[f(R=>R.lm&&R.lm.t==='m'&&R.theme==='sand'),'v_sandm'],
+      ['pv_mongol@1,1','v_steppe'],['pv_hainan@0,0','v_sea'],['pv_jiangsu@0,0','v_canal'],['pv_tianzhu@1,1','v_india'],['gaebong','v_city']];
     for(const[id,k]of L){regionJump(id,20,20);for(let t=0;t<60&&!vBaked(vistaKey());t++)await new Promise(r=>setTimeout(r,50));if(vistaKey()!==k||!vBaked(k))o.push(id+':'+vistaKey())}
+    for(const m of[VK.town,VK.lm,VK.plain,VK.mount])for(const k in m)if(!VSRC[m[k]])o.push('그림 없음 '+m[k]);
     return{bad:o,open:Object.keys(PAINT).filter(k=>VSRC[k]),src:Object.keys(VSRC).length}});
   ok('맵마다 맞는 원경 '+v.bad.join(','),!v.bad.length);
-  ok('원경 그림 '+v.src+'장, 한 번 구우면 닫는다 ('+v.open+')',v.src===10&&!v.open.length);
+  ok('원경 그림 '+v.src+'장, 한 번 구우면 닫는다 ('+v.open+')',v.src===14&&!v.open.length);
   // 맵 앞쪽으로 땅·나무가 이어진다 (동훈님 "맵이 공중에 있는 것 같잖아"): 앞 모서리에 서면 바닥을 뒤집어 깔고, 가운데서는 그리지 않는다. 굽힌 바닥의 앞 변이 검게 바래지 않는다
   const x=await p.evaluate(async()=>{const o=[];for(const id of['gaebong','hq_shaolin']){regionJump(id,20,20);const t0=Date.now();while((ground.baking||ground.src)&&Date.now()-t0<9000)await new Promise(r=>setTimeout(r,100));
       const cnt=()=>{const d=ctx.drawImage;let n=0;ctx.drawImage=function(...a){n++;return d.apply(this,a)};try{vistaExt(toScreen0(0,0))}finally{delete ctx.drawImage}return n};
