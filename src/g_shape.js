@@ -103,12 +103,12 @@ function shapeBack(o){if(!P||SHP.id!==REG||!SHP.B||!SHP.cut||!vistaOpen())return
   const line=()=>{for(let q=0;q<n;q++)ctx.lineTo(X(q),ys[q])};
   ctx.save();ctx.beginPath();ctx.moveTo(X(0),-60);line();ctx.lineTo(X(n-1),-60);ctx.closePath();ctx.clip();
   if(!vistaBg()){ctx.fillStyle=terrBg();ctx.fillRect(-30,-30,W+60,H+60)}
-  // 멀리서 가까이: 안개 → 언덕 → 먼 나무 → 끝선 안개
-  const at=c=>o.y+shB(c),k0=c0-6,k1=c1+6,open=c=>{const r=shB(c),t=Math.abs(c);return SHP.B&&c>SHP.cL&&c<SHP.cR&&SHP.way&&(()=>{const p=Math.round(c),q=SHP.B[p+NH],i=Math.round((q+p)/2),j=Math.round((q-p)/2);return shapeWay(i,j)})()};
+  // 멀리서 가까이: 안개 → 언덕 → 먼 나무 → 끝선 안개. 놓는 자리는 화면이 아니라 맵 칸에 묶는다(간격의 배수에서 시작): 아니면 걸을 때마다 숲이 새로 그려진다. 여유 10칸 = 가장 넓은 언덕 반 폭
+  const at=c=>o.y+shB(c),k0=c0-10,k1=c1+10,open=c=>{const r=shB(c),t=Math.abs(c);return SHP.B&&c>SHP.cL&&c<SHP.cR&&SHP.way&&(()=>{const p=Math.round(c),q=SHP.B[p+NH],i=Math.round((q+p)/2),j=Math.round((q-p)/2);return shapeWay(i,j)})()};
   ctx.globalAlpha=R.mistA||.5;for(let c=k0-k0%5;c<k1;c+=5){const h=hash(c+900,SHP.sd);ctx.drawImage(A.mist,o.x+c*TW/2-150,at(c)-(R.lift||34)-h*18-36,300,92)}ctx.globalAlpha=1;
   if(A.bump.length)for(let lay=1;lay>=0;lay--)for(let c=k0-((k0%4)+4)%4+lay*2;c<k1;c+=4){const h=hash(c*3+lay,SHP.sd+5),w=(250+h*110)*(lay?1.15:1),b=A.bump[Math.floor(h*97)%3],hh=(R.high||60)*(lay?1.25:.8)*(.75+h*.5);ctx.globalAlpha=lay?.72:1;ctx.drawImage(b,o.x+c*TW/2-w/2,at(c)-hh+(lay?0:10),w,hh+16)}
   ctx.globalAlpha=1;
-  if(R.tree)for(let c=k0;c<k1;c+=.75){const u=Math.round(c*4),h=hash(u,SHP.sd+11);if(h>R.tree*(.35+1.1*vn(c*.22+SHP.sd,8))||open(c))continue;const s=A.far[Math.floor(h*991)%3],y=at(c)+8-hash(u,3)*(R.deep||16);ctx.drawImage(s,o.x+c*TW/2-s.width/2,y-s.height)}
+  if(R.tree)for(let c=Math.ceil(k0/.75)*.75;c<k1;c+=.75){const u=Math.round(c*4),h=hash(u,SHP.sd+11);if(h>R.tree*(.35+1.1*vn(c*.22+SHP.sd,8))||open(c))continue;const s=A.far[Math.floor(h*991)%3],y=at(c)+8-hash(u,3)*(R.deep||16);ctx.drawImage(s,o.x+c*TW/2-s.width/2,y-s.height)}
   ctx.globalAlpha=(R.mistA||.5)*.8;for(let c=k0-k0%4;c<k1;c+=4){const h=hash(c+300,SHP.sd);ctx.drawImage(A.mist,o.x+c*TW/2-120,at(c)-26-h*10,240,56)}
   ctx.restore();
   // 땅 끝: 볕 받은 턱과 그늘 한 줄

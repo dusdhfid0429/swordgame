@@ -30,4 +30,11 @@ const path=require('path');
   const d=await p.evaluate(()=>{const t0=performance.now();for(let k=0;k<20;k++)draw();const a=performance.now()-t0,f=shapeBack;let t1=performance.now();const o=toScreen0(0,0);for(let k=0;k<20;k++)f(o);return{frame:+(a/20).toFixed(2),back:+((performance.now()-t1)/20).toFixed(2),key:SHR.key}});
   console.log('  그리기 '+JSON.stringify(d));ok('뒤쪽 테두리 그림이 구워짐',!!d.key);
   await p.screenshot({path:path.join(__dirname,'shots/t253_shape.png')});
+  // 카메라가 움직여도 뒤쪽 숲·언덕·안개는 맵에 붙어 있다 (동훈님 2026-12-27 "움직일때 마다 지형들이 새로 그러지는데")
+  const mv=await Promise.all(['pv_mongol@1,1','pv_jiangsu@0,0','lm_jiangsu_3','hq_hwasan'].map((id,q)=>ps[q].evaluate(async id=>{playing=true;enterRegion(id,9,9);for(let t=0;t<100&&(loadBusy()||!vBaked(vistaKey()));t++)await new Promise(r=>setTimeout(r,100));playing=false;
+    const s0=iso(9,9),D=ctx.drawImage,all=[];for(let d=-160;d<=160;d+=8){cam.x=s0.x+d;cam.y=s0.y-160;const o=toScreen0(0,0),L=new Map();
+      ctx.drawImage=function(im,x,y,w){if(im!==VPC)L.set([im.width,im.height,Math.round(x-o.x),Math.round(y-o.y)].join(),[x-o.x,w||im.width]);return D.apply(this,arguments)};try{shapeBack(o)}finally{delete ctx.drawImage}all.push([o.x,L])}
+    let chg=0,n=0;const miss=(a,b,ox)=>{for(const[k,[x,w]]of a){n++;if(!b.has(k)&&x+ox+w>0&&x+ox<W)chg++}};
+    for(let i=1;i<all.length;i++){const[A,a]=all[i-1],[B,b]=all[i];miss(a,b,B);miss(b,a,A)}return{id,chg,n}},id)));
+  ok(`걸어도 뒤쪽 숲이 바뀌지 않음 ${JSON.stringify(mv)}`,mv.every(m=>m.n>200&&!m.chg));
   console.log(errs.length?'ERRORS\n'+errs.join('\n'):'no console errors');await b.close()})();
