@@ -6,7 +6,7 @@ const J=4,errs=[],ok=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
   await Promise.all(Array.from({length:J},async(_,w)=>{const p=await b.newPage({viewport:{width:390,height:760}});p.setDefaultTimeout(280000);p.on('pageerror',e=>errs.push('PE '+e.message));
     await p.goto('file://'+require('path').resolve(__dirname,'../dist/gangho.html')+'?noacad');await p.waitForFunction(()=>typeof reachScan==='function');
     await p.evaluate(()=>localStorage.clear());await p.click('[data-s="new"]');await p.click('[data-s="side:정"]');await p.click('[data-s="cls:검"]');await p.click('[data-s="start"]');await p.waitForFunction(()=>playing);
-    all.push(await p.evaluate(([w,J])=>{playing=false;const o={maps:0,nodes:{},bad:[],twice:[],gyc:0,old:0,gbad:[],tomb:0};
+    all.push(await p.evaluate(([w,J])=>{playing=false;const o={maps:0,fix:0,nodes:{},bad:[],twice:[],gyc:0,old:0,gbad:[],tomb:0};
       const load=id=>{GROUND[id]=document.createElement('canvas');mobs.length=0;P.reg=id;loadRegion(id);delete GROUND[id]};
       // 게임 코드(g_reach.js)와 따로 센다: 출입구 곁에서 물결처럼 번져 닿는 칸
       const flood=()=>{const S=new Set(),q=[];for(const g of REGION().gates||[])if(g.gyc==null&&g.x>=0)for(const k of laneAround(g.x,g.y,1)){const i=k%N,j=k/N|0;if(!S.has(k)&&safeOk(i,j)){S.add(k);q.push(k)}}
@@ -17,6 +17,7 @@ const J=4,errs=[],ok=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
       const ids=Object.keys(REGIONS).filter(id=>!isPvFull(id)).filter((_,i)=>i%J===w);
       for(const id of ids){load(id);const at=nodes.map(n=>n.t+n.x+','+n.y).join();
         if(REGIONS[id].edges||(REGIONS[id].gates||[]).some(g=>g.x>=0)){const S=flood();o.maps++;for(const n of nodes){o.nodes[n.t]=(o.nodes[n.t]||0)+1;if(!(n.t==='fish'?by:on)(S,n.x,n.y))o.bad.push(`${id} ${n.t} ${n.x},${n.y}`)}
+          for(const m of mobs)if(m.fixed&&m.post&&m.route==null){o.fix++;if(!by(S,m.x,m.y)||!by(S,m.post.x,m.post.y))o.bad.push(`${id} 무인 ${m.name}`)}   // 지키는 자리(post)까지
           for(const q of plots)if(!by(S,q.x+.5,q.y+.5))o.bad.push(`${id} 밭 ${q.x},${q.y}`)}
         if(ids.indexOf(id)%9===0){load(id);if(nodes.map(n=>n.t+n.x+','+n.y).join()!==at)o.twice.push(id)}}
       // 기연동굴: 가능한 모든 맵에 한 번씩. 새 판(자리 없음) / 옛 저장(깎인 땅에 적힌 자리·증인·흔적) / 옛 저장의 무덤
@@ -33,7 +34,7 @@ const J=4,errs=[],ok=(n,v)=>console.log((v?'PASS ':'FAIL ')+n);
         if(B.length)o.gbad.push(`${h}${old?' 옛 저장':''}: ${B.join('·')}`)}
       return o},[w,J]))}));
   const s=k=>all.reduce((a,o)=>a+o[k],0),f=k=>all.flatMap(o=>o[k]),kinds={};for(const o of all)for(const k in o.nodes)kinds[k]=(kinds[k]||0)+o.nodes[k];
-  ok(`맵 ${s('maps')}장의 채집물·상자·밭이 모두 걸어서 닿는다 ${JSON.stringify(kinds)} ${f('bad').length?f('bad').length+'개: '+f('bad').slice(0,20).join(' / '):''}`,s('maps')>1000&&!f('bad').length);
+  ok(`맵 ${s('maps')}장의 채집물·상자·밭·서 있는 무인 ${s('fix')}명이 모두 걸어서 닿는다 ${JSON.stringify(kinds)} ${f('bad').length?f('bad').length+'개: '+f('bad').slice(0,20).join(' / '):''}`,s('maps')>1000&&s('fix')>300&&!f('bad').length);
   ok(`채집물이 줄지 않았다`,kinds.herb>2000&&kinds.ore>1000&&kinds.wood>1000&&kinds.fish>50);
   ok(`같은 맵을 다시 열어도 같은 자리 ${f('twice').join(' ')}`,!f('twice').length);
   ok(`기연동굴 새 판 ${s('gyc')}곳·막힌 자리가 적힌 옛 저장 ${s('old')}곳: 입구·흔적·증인·무덤·나온 자리가 닿는다 ${f('gbad').slice(0,20).join(' / ')}`,s('gyc')>150&&s('old')>150&&!f('gbad').length);

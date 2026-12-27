@@ -19767,7 +19767,9 @@ hook('regionLoaded',id=>{if(isPvFull(id))return;reachScan();
     if(p){n.x=p.x;n.y=p.y}else lost.push(n)}
   if(lost.length)nodes=nodes.filter(n=>!lost.includes(n));
   for(const t of G.tombs||[])if(t.reg===id&&!reachBy(t.x,t.y)){const p=reachNear(t.x,t.y,reachFree,N);if(p){t.x=p.x;t.y=p.y}}
-  for(const m of mobs)if(m.fixed&&!reachBy(m.x,m.y)){const p=reachNear(m.x,m.y,reachFree,N);if(p){m.x=p.x;m.y=p.y}}});
+  for(const m of mobs)if(m.fixed&&!reachBy(m.x,m.y)){const p=reachNear(m.x,m.y,(i,j)=>reachFree(i,j)&&!mobs.some(o=>o!==m&&Math.hypot(o.x-i-.5,o.y-j-.5)<1),N);
+
+    if(p){m.x=p.x;m.y=p.y;if(m.post){m.post.x=p.x;m.post.y=p.y}if(m.home){m.home.x=p.x;m.home.y=p.y}}}});
 
 
 Object.assign(PAL,{
