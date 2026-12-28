@@ -102,12 +102,14 @@ function tfDraw(){const box=$('tforms');if(!box)return;const a=art(),s=A(a.id),k
     return `<i class="tf tf-${d}" data-i="${i}" style="--ac:rgb(${a.ct})" title="${esc(f.n)} · ${plabel(f)}">${formSvg(f)}</i>`}).join('')}
   for(const el of /** @type {any} */(box.children)){const i=+el.dataset.i;el.classList.toggle('cd',P.fcd[i]>0||P.qi<formQi(a.forms[i]))}}
 function tfDir(dx,dy){return Math.abs(dy)>=Math.abs(dx)?(dy<0?'u':'d'):(dx<0?'l':'r')}
+// 공격 단추를 d쪽(u·l·d·r)으로 끈 것과 같다. 컴퓨터에서는 1·2·3·4 키 (kbMob)
+function tfFire(d){const b=$('t_atk'),i=TF[d];
+  if(i!=null){touchTarget();const el=$('tforms').querySelector('.tf-'+d);if(el){el.classList.add('fire');setTimeout(()=>el.classList.remove('fire'),300)}
+    P.gcd=0;if(useForm(i))P.fpick=time;return}   // 누르는 순간 자동초식이 한 수 나가 짧은 공용 대기(.2초)가 걸려 있어도 끈 초식은 바로 나간다
+  b.classList.add(d==='u'?'swu':'sws');setTimeout(()=>b.classList.remove('swu','sws'),300);formPick(d==='u'?'strong':'wide')}
 {const b=$('t_atk');let sx=null,sy=null,used=false;b.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;used=false;try{b.setPointerCapture(e.pointerId)}catch(_){}});
   b.addEventListener('pointermove',e=>{if(sx==null||used||!playing||paused||atkTalk)return;const dx=e.clientX-sx,dy=e.clientY-sy,S=FT.pick.swipe;if(Math.hypot(dx,dy)<S)return;used=true;
-    const d=tfDir(dx,dy),i=TF[d];
-    if(i!=null){touchTarget();const el=$('tforms').querySelector('.tf-'+d);if(el){el.classList.add('fire');setTimeout(()=>el.classList.remove('fire'),300)}
-      P.gcd=0;if(useForm(i))P.fpick=time;return}   // 누르는 순간 자동초식이 한 수 나가 짧은 공용 대기(.2초)가 걸려 있어도 끈 초식은 바로 나간다
-    b.classList.add(d==='u'?'swu':'sws');setTimeout(()=>b.classList.remove('swu','sws'),300);formPick(d==='u'?'strong':'wide')});
+    tfFire(tfDir(dx,dy))});
   const end=()=>{sx=null};b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end)}
 hold('t_ult',()=>ultimate());
 hold('t_leap',()=>leap());
@@ -253,3 +255,39 @@ function gameBack(){if(typeof IPSEL!=='undefined'&&IPSEL&&$('ipop')&&!$('ipop').
   if(typeof trnOpen!=='undefined'&&trnOpen){closeTrain();return true}
   if(!$('win').hidden){closePanels();return true}
   return false}
+// 컴퓨터에서 시험하기 (동훈님 2026-12-28 "컴퓨터에서도 테스트 가능하게 바인드"): 휴대폰 화면 그대로 두고, 키보드가 터치 단추를 대신 누른다.
+// 단추에 pointerdown/pointerup을 보내므로 누르고 있기(채집)·톡(대화)·쿨타임 표시가 손가락과 똑같다. 키 이름은 e.code라 한글 입력 상태여도 된다.
+// 마우스는 원래대로: 땅·사람·적 클릭 = 톡, 왼쪽 아래를 끌면 조이스틱, 짐승 오른쪽 클릭 = 길들이기. 개발용 PC 조작(?dev)은 g_screens.js 옛 키 그대로
+var KMV={};   // 누르고 있는 이동 키 (g_life.js updateP가 읽는다)
+const KB_MOVE={KeyW:'u',ArrowUp:'u',KeyS:'d',ArrowDown:'d',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r'};
+const KB_BTN={Space:'t_atk',KeyQ:'t_step',ShiftLeft:'t_step',ShiftRight:'t_step',KeyE:'t_leap',KeyR:'t_ult',KeyV:'t_spec',KeyX:'t_med',KeyT:'t_force',KeyM:'t_ride',
+  Digit5:'ts_gc',Digit6:'ts_sh',Digit7:'ts_bd',Digit8:'ts_jh',Digit9:'ts_dk'};
+const KB_FORM={Digit1:'u',Digit2:'l',Digit3:'d',Digit4:'r'};
+const KB_TAB={KeyK:'char',KeyB:'arts',KeyI:'bag',KeyP:'ally',KeyL:'life',KeyN:'story',KeyH:'hist',KeyG:'world'};   // J 임무·U 수련은 g_quest.js·g_train.js가 받는다
+let kbDown={};   // e.code → 누른 단추 id (떼면 pointerup)
+function kbPress(id,on){const b=$(id);if(!b)return;const o={bubbles:true,cancelable:true,pointerId:91,pointerType:'mouse',button:0,clientX:0,clientY:0};
+  b.dispatchEvent(new PointerEvent(on?'pointerdown':'pointerup',o))}
+// 처리했으면 true (g_screens.js 키 처리가 여기서 멈춘다)
+function kbMob(e){if(DEV)return false;const c=e.code;
+  if(c in KB_MOVE){KMV[c]=1;e.preventDefault();return true}
+  if(c==='Escape'){gameBack();return true}   // 설정 창은 O
+  if(!playing)return false;
+  if(c==='Tab'){e.preventDefault();tbSet(tbPage?0:1);return true}
+  if(c in KB_TAB||c==='KeyO'){if(!e.repeat){const p=KB_TAB[c]||'menu';const b=$(p==='menu'?'tmenu':'tb_'+p);if(b){tbSet(+b.dataset.pg);b.click()}}return true}
+  if(c==='Space'||c in KB_BTN||c in KB_FORM||c==='KeyF')e.preventDefault();
+  if(e.repeat||paused||typeof fClash!=='undefined'&&fClash)return c in KB_BTN||c in KB_FORM||c==='KeyF';
+  if(c in KB_FORM){tfFire(KB_FORM[c]);return true}
+  let id=KB_BTN[c];
+  if(c==='KeyF'){const x=$('t_ctx');id=x&&x.offsetParent&&!x.hidden?'t_ctx':atkTalk?'t_atk':null;if(!id){useNearest();return true}}
+  if(!id)return false;
+  {const a=/** @type {any} */(document.activeElement);if(a&&a.blur)a.blur()}   // 마우스로 누른 단추에 초점이 남아 Space가 그 단추를 또 누르지 않게
+  kbDown[c]=id;kbPress(id,true);return true}
+function kbUp(e){delete KMV[e.code];const id=kbDown[e.code];if(id){delete kbDown[e.code];kbPress(id,false)}}
+function kbAll(){KMV={};for(const c in kbDown)kbPress(kbDown[c],false);kbDown={}}
+addEventListener('keyup',kbUp);addEventListener('blur',kbAll);
+// 마우스가 있는 화면이면 단추·탭에 키 이름을 작게 단다
+{const K={t_atk:'Space',t_step:'Q',t_leap:'E',t_ult:'R',t_spec:'V',t_med:'X',t_force:'T',t_ride:'M',t_ctx:'F',ts_gc:'5',ts_sh:'6',ts_bd:'7',ts_jh:'8',ts_dk:'9',
+    tb_char:'K',tb_arts:'B',tb_bag:'I',tb_quest:'J',tb_train:'U',tb_ally:'P',tb_life:'L',tb_story:'N',tb_hist:'H',tb_world:'G',tmenu:'O'};
+  for(const id in K){const b=$(id);if(b)b.dataset.k=K[id]}
+  const kbd=()=>document.body.classList.toggle('kbd',!DEV&&matchMedia('(pointer:fine)').matches);kbd();
+  addEventListener('keydown',e=>{if(!DEV&&e.code in KB_MOVE)document.body.classList.add('kbd')},{passive:true});}
