@@ -41,10 +41,12 @@ const shot=n=>__dirname+'/shots/'+n+'.png';
   await p.evaluate(()=>openPanel('char'));await p.waitForTimeout(300);
   await p.evaluate(()=>document.querySelector('#wbody .d2more').click());await p.waitForTimeout(300);
   ok("'자세히 보기 ›' → 상세",(await st()).sh2);
-  // 요약에서 글을 내려 읽으면 그대로 상세로
+  // 요약에서 글을 내려 읽어도 그대로 요약, 펼치기는 화살표로
   await p.evaluate(()=>{closePanels();openPanel('char')});await p.waitForTimeout(300);
   await p.evaluate(()=>{$('wbody').scrollTop=120;$('wbody').dispatchEvent(new Event('scroll'))});await p.waitForTimeout(200);
-  ok('요약에서 내려 읽기 → 상세',(await st()).sh2);
+  ok('요약에서 내려 읽어도 저절로 펼치지 않는다 (2026-12-28)',(await st()).sh1);
+  await p.tap('#wgrip');await p.waitForTimeout(300);ok('위쪽 화살표 → 상세',(await st()).sh2);
+  await p.tap('#wgrip');await p.waitForTimeout(300);ok('다시 화살표 → 요약',(await st()).sh1);
   // 다시 열면 요약부터
   await p.evaluate(()=>{closePanels();openPanel('arts')});await p.waitForTimeout(300);s=await st();
   ok('다른 창은 다시 요약부터',s.sh1);

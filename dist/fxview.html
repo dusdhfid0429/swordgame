@@ -689,11 +689,13 @@ span.bslot.empty>.ico.pi{opacity:.3}
 .touch .win.sh1:not(.sheet){top:38%;border-top:1px solid #b3a68c;border-radius:14px 14px 0 0;box-shadow:0 -10px 30px #000c,inset 0 1px 0 #ffffff14}
 .touch .win.sh1 .whead{padding-top:18px;padding-right:var(--gr);border-radius:14px 14px 0 0}
 .touch .win.sheet.sh2{top:0;max-height:none;border-radius:0}
-.touch #wgrip{display:block;position:absolute;left:50%;top:0;transform:translateX(-50%);width:84px;height:20px;border:0;background:none;padding:0;z-index:3;cursor:grab}
-.touch #wgrip::before{content:'';display:block;width:40px;height:4px;border-radius:2px;background:#7d7466;margin:7px auto 0}
+.touch #wgrip:not([hidden]){display:block;position:absolute;left:50%;top:-2px;transform:translateX(-50%);width:96px;height:26px;border:0;background:none;padding:0;z-index:3;cursor:pointer}
+/* 펼치기·접기 화살표 (동훈님 2026-12-28): 요약 = 위로 ︿, 상세 = 아래로 ﹀ */
+.touch #wgrip::before{content:'';display:block;width:11px;height:11px;border-left:2px solid #e6c987;border-top:2px solid #e6c987;transform:rotate(45deg);margin:11px auto 0;transition:transform .2s}
+.touch .win.sh2 #wgrip::before{transform:rotate(225deg);margin-top:5px}
 .touch .win.sh2:not(.sheet) #wgrip{top:calc(env(safe-area-inset-top,0px) - 2px)}
 .touch #wdeep:not([hidden]){display:inline-flex;align-items:center;margin-left:auto;min-height:34px;padding:4px 12px;border-radius:17px;font:13px var(--body);color:#e6c987;border-color:#6d665a;background:#1a1c22}
-.touch #wdepth:not([hidden]){display:flex;gap:5px;align-items:center;position:absolute;top:5px;left:calc(50% + 30px);z-index:3;pointer-events:none}   /* 자리 표시는 손잡이 옆: 머리줄 글자 자리를 먹지 않게 */
+.touch #wdepth:not([hidden]){display:flex;gap:5px;align-items:center;position:absolute;top:5px;left:calc(50% + 36px);z-index:3;pointer-events:none}   /* 자리 표시는 손잡이 옆: 머리줄 글자 자리를 먹지 않게 */
 .touch .win.sh2:not(.sheet) #wdepth{top:calc(env(safe-area-inset-top,0px) + 5px)}
 .touch #wdepth i{width:7px;height:7px;transform:rotate(45deg);border:1px solid #8a7444}.touch #wdepth i.on{background:#e6c987;border-color:#e6c987}
 .touch #wtitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}.touch .win.sh1 .whelp,.touch .win.sh2 .whelp{margin-left:0;width:32px;height:32px;min-height:32px;padding:0;align-items:center;justify-content:center;font-size:0;line-height:0;border-radius:50%}.touch .win.sh1 .whelp::after,.touch .win.sh2 .whelp::after{content:'?';font:15px/1 var(--display);color:#e6c987}   /* 설명 = 은동 동그라미 '?' (3단 풀이) */
@@ -13441,6 +13443,7 @@ const WACT_DEF={
 };
 function sheetOn(){return TOUCH&&!!panel&&!$('win').hidden}
 function sheetApply(){const w=$('win');if(!w)return;const t=TOUCH&&!!panel;w.classList.toggle('sh1',t&&SHEET===1);w.classList.toggle('sh2',t&&SHEET===2);
+  {const gr=$('wgrip');if(gr){gr.hidden=!t||!!SHEET_FULL[panel];gr.setAttribute('aria-label',SHEET===2?'접기':'펼치기')}}
   const d=$('wdeep');if(d){d.hidden=!t||!!SHEET_FULL[panel];d.textContent=SHEET===2?'요약 ▼':'상세 ▲';d.setAttribute('aria-expanded',String(SHEET===2))}
   const g=$('wdepth');if(g){g.hidden=!t;g.innerHTML=`<i class="on"></i><i${SHEET===2?' class="on"':''}></i><i></i>`;g.setAttribute('aria-label',SHEET===2?'상세':'요약')}
   const m=/** @type {HTMLElement|null} */($('wbody')&&$('wbody').querySelector(':scope>.d2more'));if(m)m.hidden=SHEET===2}
@@ -13449,7 +13452,6 @@ function sheetSet(n){if(!TOUCH)return;n=n===2?2:1;if(SHEET_FULL[panel])n=2;if(SH
 function sheetDrag(dy){if(dy<-40)sheetSet(2);else if(dy>60){if(SHEET===2&&!SHEET_FULL[panel])sheetSet(1);else closePanels()}}
 hook('panelOpen',id=>{if(!panelSame)SHEET=SHEET_FULL[id]?2:1;sheetApply()});   // 같은 창을 새로 그린 것이면 단을 그대로
 
-function sheetScroll(){if(!sheetOn()||SHEET!==1)return;const b=$('wbody');if(b&&b.scrollTop>48)sheetSet(2)}
 
 function sheetBar(){if(!TOUCH||!panel||typeof wpBar!=='function')return;const bar=wpBar();
   if(!bar.hidden&&bar.children.length)return;const f=WACT_DEF[panel];const h=f?f():'';
@@ -13461,10 +13463,10 @@ function sheetMore(){const b=$('wbody');if(!TOUCH||!b||!panel)return;
 {const w=$('win'),h=w&&w.querySelector('.whead');
   if(h&&!$('wdeep')){const d=document.createElement('button');d.type='button';d.className='btn wdeep';d.id='wdeep';d.hidden=true;d.dataset.sheet='t';h.prepend(d);
     const g=document.createElement('span');g.id='wdepth';g.className='wdepth';g.hidden=true;$('win').prepend(g)}
-  if(w&&!$('wgrip')){const g=document.createElement('button');g.type='button';g.id='wgrip';g.setAttribute('aria-label','창 펼치기·접기');g.dataset.sheet='t';w.prepend(g);
+  if(w&&!$('wgrip')){const g=document.createElement('button');g.type='button';g.id='wgrip';g.setAttribute('aria-label','펼치기·접기');g.dataset.sheet='t';w.prepend(g);
     let y0=null;g.addEventListener('pointerdown',e=>{y0=e.clientY});g.addEventListener('pointerup',e=>{if(y0!=null&&Math.abs(e.clientY-y0)>24){sheetDrag(e.clientY-y0);g.dataset.moved='1'}y0=null});
     g.addEventListener('pointercancel',()=>{y0=null})}
-  const b=$('wbody');if(b)b.addEventListener('scroll',sheetScroll,{passive:true})}
+}
 document.addEventListener('click',e=>{const t=/** @type {any} */(e.target);const s=t&&t.closest&&t.closest('[data-sheet]');if(!s)return;
   if(s.dataset.moved){delete s.dataset.moved;return}
   const v=s.dataset.sheet;sheetSet(v==='t'?(SHEET===2?1:2):+v)});

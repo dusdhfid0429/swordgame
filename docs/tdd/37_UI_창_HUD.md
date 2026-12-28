@@ -30,7 +30,7 @@ etc: [tests/sweep_ui.js]
 - **g_ui.js**: log·banner(조사 고르기 josa), 스킬 바, 창들(renderOpen, wtabs 탭, `panelOpen` 훅), NPC 대화(`npcDlg`·`hqDlg` 훅), 행낭·무공 창(잊기 포함).
 - **g_screens.js**: 제목(칸 칩·카드), 생성·윤회 화면, 입력 처리, toTitle·quitAsk.
 - **g_brief.js**: chip·fold·briefList, 터치에서 briefWin이 details/fold → '›' 줄, 긴 note → ⓘ, 긴 카드 → '자세히 ›', 팝업 #ipop(IP·IPSEL). `HELP_ON=true`(테스트)는 옛 전체 보기.
-- **g_sheet.js**(2026-12-26): `SHEET`(1 요약·2 상세), `sheetApply`가 #win에 `sh1`/`sh2`, 머리줄 '상세 ▲/요약 ▼'(#wdeep), 손잡이(#wgrip), 자리 표시(#wdepth). 펼치기: 손잡이·#wdeep 누르기, 머리줄·손잡이 위로 끌기(`sheetDrag`, g_touch.js 머리줄도 부름), 요약에서 글 내려 읽기(`sheetScroll`), '자세히 보기 ›'(.d2more). 접기·닫기: 아래로 끌기(상세 → 요약 → 닫힘). 창 글의 `class="d2"`는 상세에서만 보인다(인물 창: 이름·경지 카드 아래 전부). 바닥 줄은 고른 것(WSEL)이 없으면 `WACT_DEF[창]`의 진행 단추(인물 = 수련하기)를 둔다 — 그래서 터치 인물 창 안 '수련하기'는 뺐다. CSS는 g_head.html '요약·상세 시트' 묶음.
+- **g_sheet.js**(2026-12-26): `SHEET`(1 요약·2 상세), `sheetApply`가 #win에 `sh1`/`sh2`, 머리줄 '상세 ▲/요약 ▼'(#wdeep), 손잡이(#wgrip, 화살표), 자리 표시(#wdepth). 펼치기: 위쪽 화살표(#wgrip, 요약 ︿·상세 ﹀)·#wdeep 누르기, 머리줄·화살표 위로 끌기(`sheetDrag`, g_touch.js 머리줄도 부름), '자세히 보기 ›'(.d2more). 글을 내려 읽어도 저절로 펼치지 않는다(동훈님 2026-12-28). 접기·닫기: 아래로 끌기(상세 → 요약 → 닫힘). 창 글의 `class="d2"`는 상세에서만 보인다(인물 창: 이름·경지 카드 아래 전부). 바닥 줄은 고른 것(WSEL)이 없으면 `WACT_DEF[창]`의 진행 단추(인물 = 수련하기)를 둔다 — 그래서 터치 인물 창 안 '수련하기'는 뺐다. CSS는 g_head.html '요약·상세 시트' 묶음.
 - **g_gloss.js**: GLOSS, glossMark. **g_wpop.js**: 말풍선. **g_icon.js**: 32×32 SVG, icoBox·icoSvg·ICO_P.
 - **g_uipaint.js**(동훈님 2026-12-22 "마지막으로 ui들 작업하자"): 둥근 단추·탭·얼굴 그림 한 장(`assets/paint/ui.webp`, `tools/uisheet.py`)을 CSS 변수 `--uia`로 걸고 `body.uip`를 켠다. 요소마다 `--up`이 칸 자리. 먹빛 판·은동 테 스타일은 g_head.html 끝 `.uip` 묶음. 크기·자리·동작은 그대로, 상태 칸만 얼굴(성별대로) 자리로 30px 넓다. 제목·생성 화면 바탕은 원경 그림(vista). `?gfx=old`면 옛 UI.
 - **그림 아이콘**(2026-12-23, g_icon.js·g_uipaint.js): 무공 750가지를 하나씩 그리지 않고 겹친다. 기운 바탕 30칸(`icm.webp`, `motifOf(이름, 속성)`이 MOTIF 정규식 표에서 고르고 없으면 속성, 그래도 없으면 이름 해시) 위에 병기·몸놀림 30칸(`icf.webp`, `artFig(무공)`; 권 계열은 이름 끝 장·각·수·조). 물건은 50칸(`ici.webp`)에 하나씩, `matIco(재료)`·`itemBox(물건)`·`icFind(상점 줄 이름)`. `icoBox(이름, 색, 크기, 기운)`이 CSS 변수(--pf·--pm·--pi)로 자리를 건다. 묶기 `tools/iconsheet.py`(원본은 프로젝트 폴더 screens/gfx_1222/src/ico_*_raw.png). body.uip가 아니면(?gfx=old) 예전 선 그림.
@@ -56,6 +56,7 @@ UI 개편 계획 https://claude.ai/artifact/VgYdpss2KuWX2coEr7duXy , [38 터치]
 - 2026-12-23 행낭: 캐릭터 음영과 선으로 이은 장착 칸, 5칸 격자, 아이콘 비율 통일 (동훈님 "행낭 ui의 구성 즉 아이템 아이콘의 비율들이 너무 이상해").
 - 2026-12-26 요약·상세 시트 1단계(g_sheet.js): 반 시트 요약 ↔ 상세 펼침, 바닥 진행 줄·주홍 인장 단추, 자리 표시 ◆◇◇·은동 '›', 설명 단추는 '?' 동그라미 (동훈님 UI 구성·뎁스 개선 시안 '진행해').
 - 2026-12-27 다시 그릴 때 스크롤이 맨 위로 튀던 것: renderOpen이 자리를 지키고, 같은 사람 대화 창 다시 열기(panelSame)는 스크롤·시트 단 유지.
+- 2026-12-28 내려 읽으면 저절로 펼치던 것 없앰, 손잡이 막대 → 펼치기·접기 화살표 (동훈님 "상단의 펼치기 접기 화살표가 있는건 어때?").
 
 <!-- 코드 지도: tools/tdd.py가 쓴다. 손으로 고치지 말 것 -->
 
@@ -91,7 +92,7 @@ UI 개편 계획 https://claude.ai/artifact/VgYdpss2KuWX2coEr7duXy , [38 터치]
 - 거는 훅: `panelDrawn` · `panelOpen`
 
 ### `src/g_sheet.js`
-- 전역 함수 7개: `sheetOn` · `sheetApply` · `sheetSet` · `sheetDrag` · `sheetScroll` · `sheetBar` · `sheetMore`
+- 전역 함수 6개: `sheetOn` · `sheetApply` · `sheetSet` · `sheetDrag` · `sheetBar` · `sheetMore`
 - 거는 훅: `panelDrawn` · `panelOpen`
 
 ### `src/g_gloss.js`
