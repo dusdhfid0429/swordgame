@@ -660,6 +660,8 @@ body.uip{--ink:#0b0c10;--bronze:#6d665a;--bronze-hi:#b3a68c;--stone:#1c1e24;--st
 span.bslot.empty>.ico.pi{opacity:.3}
 .uip .bslot{border:1.5px solid var(--ac,#33353d);background:linear-gradient(#1f232c,#0d0f13)}.uip .bslot>.ico.fill.pi{border:0;background:none;box-shadow:none}.uip .bslot>.ico.fill.pi::before{inset:13%}.uip span.bslot.empty:not(.beq>*){border-color:#33353d}
 .uip #tbtns .tb.pic,.uip #t_med.pic{overflow:visible;border:0;background:radial-gradient(circle,#0000 40%,#0009 100%),var(--pic,none) center/cover,#1c1e24;box-shadow:inset 0 0 0 2px #15161a,0 0 0 1.5px #b3a68c,0 0 0 3px #1c1e24,0 0 0 4px #7d7466,0 2px 8px 3px #000b}
+/* 컴퓨터에서 시험할 때 (마우스 화면, g_touch.js kbMob): 단추·탭 귀퉁이에 키 이름 */
+body.kbd .tbi,body.kbd #tmenu{position:relative}body.kbd [data-k]::after{content:attr(data-k);position:absolute;left:1px;top:1px;z-index:4;padding:1px 3px;border-radius:3px;background:#000c;border:1px solid #7d746699;color:#e8d9b0;font:600 9px/1 var(--body);letter-spacing:0;pointer-events:none}body.kbd #t_atk[data-k]::after{left:50%;top:auto;bottom:-3px;transform:translateX(-50%)}
 .uip .tb.pic>span,.uip .tb.pic>.nm{position:relative;z-index:1}
 .uip #tbtns #t_atk.pic.talk{background:var(--uia) 100% 33.333%/500% 400%}.uip #t_atk.talk.hold,.uip #tbtns #t_atk.pic.talk.hold{background:var(--uia) 50% 100%/500% 400%}.uip #tbtns #t_atk.talk.hold{box-shadow:0 0 0 2px #8fdc74,0 0 14px 3px #6ec850cc}
 .uip #tbtns #t_med.pic.on{box-shadow:0 0 0 2px #7fb2ff,0 0 14px 3px #4a8cffcc}

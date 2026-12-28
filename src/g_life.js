@@ -41,6 +41,7 @@ function updateP(dt){
   if(P.chan){P.chan.t+=dt;if(P.chan.t>=P.chan.dur){const c=P.chan;P.chan=null;c.fn()}}
   let kx=0,ky=0;
   if(keys.arrowup){kx--;ky--}if(keys.arrowdown){kx++;ky++}if(keys.arrowleft){kx--;ky++}if(keys.arrowright){kx++;ky--}
+  if(typeof KMV==='object'){const m=/** @type {any} */(KMV);if(m.KeyW||m.ArrowUp){kx--;ky--}if(m.KeyS||m.ArrowDown){kx++;ky++}if(m.KeyA||m.ArrowLeft){kx--;ky++}if(m.KeyD||m.ArrowRight){kx++;ky--}}   // 휴대폰 화면 + 키보드 (g_touch.js kbMob)
   if(joy.on){kx+=joy.gx;ky+=joy.gy}
   P.moving=false;const sp=moveSpd()*dt;
   if(P.leap){const L=P.leap;L.t+=dt;const k=Math.min(1,L.t/L.dur),e=k<.5?2*k*k:1-2*(1-k)*(1-k);P.x=L.sx+(L.ex-L.sx)*e;P.y=L.sy+(L.ey-L.sy)*e;P.z=(L.z0||0)+((L.z1||0)-(L.z0||0))*e+elevLeapZ(L,e);
