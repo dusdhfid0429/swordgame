@@ -16,7 +16,9 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   const t0=await peak(5000);ok(`첫 화면 음악이 들린다 (최대 ${t0.toFixed(3)}, ${await p.evaluate(()=>MUS.mode)})`,t0>.01&&await p.evaluate(()=>MUS.mode==='title'));
   await p.tap('[data-s="side:정"]');await p.tap('[data-s="cls:검"]');await p.tap('[data-s="start"]');await p.waitForTimeout(3000);
   ok(`개봉에서는 마을 음악 (${await p.evaluate(()=>MUS.mode)})`,await p.evaluate(()=>MUS.mode==='town'));
-  await p.evaluate(()=>{tod=.5;travel(REGION().gates.find(g=>g.to==='pv_henan'))});await p.waitForTimeout(3500);
+  await p.evaluate(()=>{tod=.5;travel(REGION().gates.find(g=>g.to==='pv_henan'))});await p.waitForFunction(()=>G.region==='pv_henan'||REGION().id==='pv_henan'||REGION().name.includes('하남'),null,{timeout:8000});
+  // 도착한 자리 근처의 몹이 덤비면 싸움 음악이 되므로(그게 맞다) 몹을 비우고 들판 음악만 본다
+  await p.evaluate(()=>{window._nomob=setInterval(()=>{mobs=[];MUS.combatT=-1e9},50)});await p.waitForTimeout(3500);await p.evaluate(()=>clearInterval(window._nomob));
   ok(`하남성(낮)에서는 들판 음악 (${await p.evaluate(()=>MUS.mode)})`,await p.evaluate(()=>MUS.mode==='field'));
   // 싸움: 가까이에 적이 덤비면 북 음악
   await p.evaluate(()=>{const e=mkMob('늑대',P.x+2,P.y);e.aggro=true;mobs.push(e);window._wolf=e});await p.waitForTimeout(3000);
