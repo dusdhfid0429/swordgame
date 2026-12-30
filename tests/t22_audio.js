@@ -22,7 +22,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   await p.evaluate(()=>{const e=mkMob('늑대',P.x+2,P.y);e.aggro=true;mobs.push(e);window._wolf=e});await p.waitForTimeout(3000);
   const bt=await p.evaluate(()=>MUS.mode);ok(`싸움이 붙으면 싸움 음악 (${bt})`,bt==='battle');
   // 효과음: 기본 공격과 타격이 sfx를 부른다
-  const hits=await p.evaluate(()=>{const log=[];const o=sfx;sfx=function(k,x){log.push(k);return o(k,x)};P.bcd=0;P.gcd=0;basicStrike(window._wolf);P.hp=P.maxHp;P.inv=0;hurtP(5,window._wolf);P.qi=P.maxQi;leap();sfx=o;return log});
+  const hits=await p.evaluate(()=>{const log=[];const o=sfx,ow=sndWeapon;sfx=function(k,x){log.push(k);return o(k,x)};sndWeapon=function(c,phase,v){log.push(phase==='air'?'swing':phase==='impact'?'hit':'crit');return ow(c,phase,v)};P.bcd=0;P.gcd=0;basicStrike(window._wolf);P.hp=P.maxHp;P.inv=0;hurtP(5,window._wolf);P.qi=P.maxQi;leap();sfx=o;sndWeapon=ow;return log});
   ok(`공격·타격(또는 빗나감)·맞음/회피·경공 효과음: ${hits.join(',')}`,hits.includes('swing')&&(hits.includes('hit')||hits.includes('crit')||hits.includes('miss'))&&(hits.includes('hurt')||hits.includes('dodge'))&&hits.includes('leap'));
   // 켬/끔: 메뉴 버튼, 저장
   await p.evaluate(()=>{mobs=[];MUS.combatT=0;openPanel('menu')});await p.waitForTimeout(200);
