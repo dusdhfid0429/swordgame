@@ -17,7 +17,6 @@ function drawFighter(e,isP){
     // v120 움직임 덧입히기 (사용자 2026-10-16): 공격 예비는 뒤로, 휘두름·멈춤은 앞으로 밀고 기울임, 달리기는 앞으로 기울임, 피격은 뒤로 밀림. 발을 축으로 돈다
     {let mdx=0,mrot=0;if(P.satk>0){const u=1-P.satk/P.satkMax;if(u<.3){mdx=-3;mrot=-.05}else if(u<.85){mdx=5;mrot=.05}}else if(P.runT>0&&sh!=='hand')mrot=.07;
       if(P.hit>0){const h=Math.min(1,P.hit/.2);mdx-=5*h;mrot-=.07*h}if(mdx||mrot){ctx.translate(mdx,0);ctx.rotate(mrot)}}
-    if(sh==='hand'&&P.satk<=0&&P.runT<=0&&P.sj<=0)ctx.scale(1,1+.01*Math.sin(time*2.4));   // 맨손 서기는 한 장이라 숨쉬기를 더한다
     const gb=heroGarb();
     // v123 핸드오프 시트 장: 발 기준점이 캔버스에 박혀 있어 자리 보정 없이 그린다. 무기는 소켓이 확정될 때까지 안 그린다
     if(sh){if(dc==='검'||dc==='도'){const[ox,oy]=sheetXY(sh,fi,0,0,k);ctx.save();ctx.translate(ox,oy);ctx.scale(k,k);drawSheath(dc,...(SHEATH_AT[sh]||SHEATH_AT.wuxia),flash);ctx.restore()}

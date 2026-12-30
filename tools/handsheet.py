@@ -1,5 +1,5 @@
 """맨손(권) 주인공 시트 assets/hand, 남녀 두 벌 (2026-12-30, 동훈님이 준 그림).
-source_sheets/move_m|f.png(걷기 8장 + 달리기 8장), fist_m|f.png(권 공격 네 줄)을 잘라 핸드오프 포맷 hand.png(남)·hand_f.png(여) + atlas + clips로 만든다.
+source_sheets/stand_m|f.png(서기 6장, 마젠타 바탕), move_m|f.png(걷기 8장 + 달리기 8장), fist_m|f.png(권 공격 네 줄)을 잘라 핸드오프 포맷 hand.png(남)·hand_f.png(여) + atlas + clips로 만든다.
 - 바탕: 가장자리에서 이어진 밝은 회색(바탕·그림자·타격 빛·바람 선)만 지운다. 흰 바지는 어두운 테두리에 갇혀 있어 남는다.
 - 자리: 줄의 바닥선에 발을, 허리띠 높이의 옷 가운데를 가로 기준에 맞춘다. 떠 있는 장은 뜬 만큼 올린다.
 - 남녀는 같은 장 자리(rect·offset)를 쓴다: 장마다 두 그림을 다 담는 상자 (r_sheet.js heroSexSync가 그림만 바꿔 끼운다).
@@ -16,12 +16,15 @@ CW, CH, FX, FY, PAD = 260, 240, 130, 220, 2   # 캔버스와 발 자리 (모든 
 
 def cut(path, y0, y1, n, robe=1.0):
     a = np.asarray(Image.open(path).convert('RGB')).astype(int)
-    soft = (a.min(2) > 135) & (a.max(2) - a.min(2) < 32)
-    lab, _ = nd.label(soft); fg = lab != lab[3, 3]
+    pink = a[3, 3, 1] < 60   # 마젠타 바탕: 섞인 테두리까지 한 화소 깎는다
+    if pink: fg = nd.binary_erosion(np.minimum(a[..., 0], a[..., 2]) - a[..., 1] < 70)
+    else:
+        soft = (a.min(2) > 135) & (a.max(2) - a.min(2) < 32)
+        lab, _ = nd.label(soft); fg = lab != lab[3, 3]
     lab, m = nd.label(fg, np.ones((3, 3))); size = nd.sum(fg, lab, range(1, m + 1)); box = nd.find_objects(lab)
     # 팔과 몸 사이로 보이는 바탕: 허리 위에 갇힌 바탕색 조각만 뚫는다 (허리 아래 흰 바지는 바탕과 색이 비슷해 건드리지 않는다)
     near = (np.abs(a - a[3, 3]).max(2) < 14) & fg
-    ids = sorted((i for i in range(m) if size[i] > 1500 and box[i][1].start > 140 and box[i][0].stop - box[i][0].start > 60 and box[i][0].start >= y0 and box[i][0].stop <= y1), key=lambda i: box[i][1].start)
+    ids = sorted((i for i in range(m) if size[i] > 1500 and (pink or box[i][1].start > 140) and box[i][0].stop - box[i][0].start > 60 and box[i][0].start >= y0 and box[i][0].stop <= y1), key=lambda i: box[i][1].start)
     assert len(ids) == n, f'{path}: {len(ids)}장 (기대 {n})'
     out = []
     for i in ids:
@@ -55,8 +58,8 @@ def torso_x(f):
 
 # 시트의 줄: 이름 → (파일, 위, 아래, 장 수, 쓰는 장, 떠 있을 수 있는 장, 배율). 배율은 여자 그림을 남자와 같은 키로 맞춘다
 A8 = list(range(8))
-ROWS = {'m': {'walk': ('move', 130, 362, 8, A8, [], 1), 'run': ('move', 425, 640, 8, A8, A8, 1)},
-        'f': {'walk': ('move', 55, 341, 8, A8, [], .8), 'run': ('move', 430, 696, 8, A8, A8, .8)}}
+ROWS = {'m': {'stand': ('stand', 100, 700, 6, [0, 2, 3], [], .425), 'walk': ('move', 130, 362, 8, A8, [], 1), 'run': ('move', 425, 640, 8, A8, A8, 1)},
+        'f': {'stand': ('stand', 100, 700, 6, [0, 2, 3], [], .427), 'walk': ('move', 55, 341, 8, A8, [], .8), 'run': ('move', 430, 696, 8, A8, A8, .8)}}
 for g in 'mf':
     ROWS[g].update({'jab': ('fist', 28, 180, 7, [0, 1, 2, 3, 5], [], 1), 'kick': ('fist', 208, 360, 7, [1, 2, 3, 5], [], 1),
                     'round': ('fist', 390, 541, 8, [0, 1, 2, 3, 5, 6], [1, 2, 3, 5], 1), 'combo': ('fist', 572, 722, 7, [0, 1, 2, 4, 5], [], 1)})
@@ -69,7 +72,7 @@ CLIPS = {'walk': ([('walk', i) for i in A8], 10, 1), 'run': ([('run', i) for i i
          'combo': ([G, ('combo', 0), ('combo', 1), ('combo', 2), ('combo', 4), ('combo', 5)], 10, 0),
          'guard': ([G, G, ('jab', 5), ('jab', 5)], 3, 1),
          'leap': ([('round', i) for i in (0, 1, 2, 2, 5, 6)], 10, 0),
-         'stand': ([('walk', 2)], 1, 1)}
+         'stand': ([('stand', 0), ('stand', 0), ('stand', 2), ('stand', 3), ('stand', 3), ('stand', 2)], 3, 1)}   # 5·6장은 1장과 같고 6장엔 표식이 겹친다
 
 def rows_of(g):
     out = {}
@@ -79,6 +82,11 @@ def rows_of(g):
             f, b = fs[i]; lift = round((base - b) * k) if i in air else 0
             if k != 1: f = np.asarray(Image.fromarray(f, 'RGBA').resize((round(f.shape[1] * k), round(f.shape[0] * k)), Image.LANCZOS))
             out[name, i] = (f, FX - torso_x(f), FY - f.shape[0] - lift)
+    # 서기는 발이 움직이지 않게 첫 장의 신발 왼끝에 맞춘다
+    foot = lambda f: int(np.nonzero((f[int(f.shape[0] * .93):, :, 3] > 128).any(0))[0][0])
+    f0, x0, _ = out['stand', 0]
+    for i in (2, 3):
+        f, _, y = out['stand', i]; out['stand', i] = (f, x0 + foot(f0) - foot(f), y)
     return out
 
 def main():
