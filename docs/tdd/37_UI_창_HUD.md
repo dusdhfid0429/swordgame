@@ -2,7 +2,7 @@
 title: UI: 창·HUD
 src: [g_ui.js, g_screens.js, g_brief.js, g_sheet.js, g_gloss.js, g_wpop.js, g_icon.js, g_uipaint.js]
 data: [glossary.json]
-tests: [t38_hud.js, t16_sysmsg.js, t56_menu.js, t74_logpos.js, t146_glosswrap.js, t147_brief.js, t232_textfold.js, t233_icons.js, t234_winfold.js, t236_wpop.js, t114_qsoverlap.js, t111_quit.js, t208_byhhud.js, t240_uipaint.js, t242_loadico.js, t250_sheet.js]
+tests: [t38_hud.js, t16_sysmsg.js, t56_menu.js, t74_logpos.js, t146_glosswrap.js, t147_brief.js, t232_textfold.js, t233_icons.js, t234_winfold.js, t236_wpop.js, t114_qsoverlap.js, t111_quit.js, t208_byhhud.js, t240_uipaint.js, t242_loadico.js, t250_sheet.js, t261_winnote.js]
 etc: [tests/sweep_ui.js]
 ---
 # UI: 창·HUD
@@ -24,6 +24,7 @@ etc: [tests/sweep_ui.js]
 - 오른쪽 아래 조작 단추 그림은 지금 장착한 무공·심법·보법·경공을 따른다 (2026-12-23).
 - 글 대신 아이콘(무공·무기·물건, HUD 단추) (v320, v330).
 - 같은 로그 줄이 잇달아 오면 '×n' (v194). 상태 칸 숫자는 남긴다 (2026-12-19).
+- 창이 열린 동안 알림은 감추되, **창 단추를 눌러 나온 알림**(`act()` 안의 log → `.sysmsg p.act`)은 창 위에 띄운다. 단추가 아무 일도 안 할 때는 반드시 log로 까닭을 남긴다.
 - 별호는 HUD 이름 아래 줄 (v295). 메뉴 '종료'(저장소 선택·완전 종료·그만둔다) (v177).
 
 ## 3. 구조
@@ -57,6 +58,7 @@ UI 개편 계획 https://claude.ai/artifact/VgYdpss2KuWX2coEr7duXy , [38 터치]
 - 2026-12-26 요약·상세 시트 1단계(g_sheet.js): 반 시트 요약 ↔ 상세 펼침, 바닥 진행 줄·주홍 인장 단추, 자리 표시 ◆◇◇·은동 '›', 설명 단추는 '?' 동그라미 (동훈님 UI 구성·뎁스 개선 시안 '진행해').
 - 2026-12-27 다시 그릴 때 스크롤이 맨 위로 튀던 것: renderOpen이 자리를 지키고, 같은 사람 대화 창 다시 열기(panelSame)는 스크롤·시트 단 유지.
 - 2026-12-28 내려 읽으면 저절로 펼치던 것 없앰, 손잡이 막대 → 펼치기·접기 화살표 (동훈님 "상단의 펼치기 접기 화살표가 있는건 어때?").
+- 2026-12-31 창 단추를 눌러 나온 알림이 창에 가려 안 보이던 것(v328부터) 고침 (동훈님 "참오안의 버튼들이 작동을 안해").
 
 <!-- 코드 지도: tools/tdd.py가 쓴다. 손으로 고치지 말 것 -->
 
@@ -64,7 +66,7 @@ UI 개편 계획 https://claude.ai/artifact/VgYdpss2KuWX2coEr7duXy , [38 터치]
 
 | 파일 | 줄 | 첫 줄 설명 |
 |---|---|---|
-| `src/g_ui.js` | 469 | log, banner |
+| `src/g_ui.js` | 472 | log, banner |
 | `src/g_screens.js` | 240 | title, 캐릭터 생성, 윤회 |
 | `src/g_brief.js` | 123 | v230 창 설명 줄이기 (동훈님 2026-11-02 "이런 설명들이 너무 글이 많아"): 개선 계획 3절. |
 | `src/g_sheet.js` | 44 | 요약·상세 시트 (동훈님 2026-12-26 "간결하지만 자세한 내용을 볼 수 있는 뎁스가 존재하고 둘 모두에서 진행이 가능해야 해") |
@@ -74,7 +76,7 @@ UI 개편 계획 https://claude.ai/artifact/VgYdpss2KuWX2coEr7duXy , [38 터치]
 | `src/g_uipaint.js` | 41 | 그림풍 UI (2026-12-22 동훈님 "마지막으로 ui들 작업하자") |
 
 ### `src/g_ui.js`
-- 전역 함수 62개: `$` · `josa` · `log` · `logQuiet` · `pLogs` · `questTrack` · `fmtLeft` · `sysMsg` · `sysOut` · `winNote` · `showBanner` · `addText` · `esc` · `buildBar` · `press` · `meditate` · `txt` · `sty` · `qc` · `$t` · `tip` · `setW` · `hud` · `plabel` · `openPanel` · `closePanels` · `renderOpen` · `wtabs` · `B` · `pChar` · `forgetWhy` · `forgetNote` · `forgetArt` · `artIco` · `artRow` · `loadHtml` · `pArts` · `artCard` · `ARTS_HOW` · `pBag` · `bagRow` · `bslot` · `bagDet` · `bagKind` · `bagDoll` · `pBagSlots` · `pAlly` · `pLife` · `pHist` · `pHelp` · `openNpc` · `shopRow` · `shopList` · `buy` · `pNpc` · `pNpcBase` · `storageHtml` · `pHouse` · `openHouse` · `act` · `toggleMode` · `toggleRun`
+- 전역 함수 63개: `$` · `josa` · `log` · `logQuiet` · `pLogs` · `questTrack` · `fmtLeft` · `sysMsg` · `sysOut` · `winNote` · `showBanner` · `addText` · `esc` · `buildBar` · `press` · `meditate` · `txt` · `sty` · `qc` · `$t` · `tip` · `setW` · `hud` · `plabel` · `openPanel` · `closePanels` · `renderOpen` · `wtabs` · `B` · `pChar` · `forgetWhy` · `forgetNote` · `forgetArt` · `artIco` · `artRow` · `loadHtml` · `pArts` · `artCard` · `ARTS_HOW` · `pBag` · `bagRow` · `bslot` · `bagDet` · `bagKind` · `bagDoll` · `pBagSlots` · `pAlly` · `pLife` · `pHist` · `pHelp` · `openNpc` · `shopRow` · `shopList` · `buy` · `pNpc` · `pNpcBase` · `storageHtml` · `pHouse` · `openHouse` · `act` · `actDo` · `toggleMode` · `toggleRun`
 - 거는 훅: `panelOpen`
 - 부르는 훅: `artForget` · `npcDlg` · `panelDrawn` · `panelOpen` · `questDone`
 - 읽는 데이터 표: `BELT_CAP`(amgi.json) · `COUPLE`(couple.json) · `SHOP`(economy.json) · `TIPS`(economy.json) · `TITLES`(economy.json)
@@ -116,7 +118,7 @@ UI 개편 계획 https://claude.ai/artifact/VgYdpss2KuWX2coEr7duXy , [38 터치]
 - `data/glossary.json`: `GLOSS`
 
 ### 테스트
-`tests/t38_hud.js` · `tests/t16_sysmsg.js` · `tests/t56_menu.js` · `tests/t74_logpos.js` · `tests/t146_glosswrap.js` · `tests/t147_brief.js` · `tests/t232_textfold.js` · `tests/t233_icons.js` · `tests/t234_winfold.js` · `tests/t236_wpop.js` · `tests/t114_qsoverlap.js` · `tests/t111_quit.js` · `tests/t208_byhhud.js` · `tests/t240_uipaint.js` · `tests/t242_loadico.js` · `tests/t250_sheet.js`  
+`tests/t38_hud.js` · `tests/t16_sysmsg.js` · `tests/t56_menu.js` · `tests/t74_logpos.js` · `tests/t146_glosswrap.js` · `tests/t147_brief.js` · `tests/t232_textfold.js` · `tests/t233_icons.js` · `tests/t234_winfold.js` · `tests/t236_wpop.js` · `tests/t114_qsoverlap.js` · `tests/t111_quit.js` · `tests/t208_byhhud.js` · `tests/t240_uipaint.js` · `tests/t242_loadico.js` · `tests/t250_sheet.js` · `tests/t261_winnote.js`  
 돌리기: `node tests/run.js t38_hud t16_sysmsg t56_menu t74_logpos t146_glosswrap t147_brief`
 
 ### 그 밖의 파일
