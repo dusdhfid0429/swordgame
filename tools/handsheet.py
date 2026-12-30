@@ -1,5 +1,5 @@
 """맨손(권) 주인공 시트 assets/hand, 남녀 두 벌 (2026-12-30, 동훈님이 준 그림).
-source_sheets/stand_m|f.png(서기 6장, 마젠타 바탕), move_m|f.png(걷기 8장 + 달리기 8장), fist_m|f.png(권 공격 네 줄)을 잘라 핸드오프 포맷 hand.png(남)·hand_f.png(여) + atlas + clips로 만든다.
+source_sheets/stand_m|f.png(서기 6장, 마젠타 바탕), move_m|f.png(걷기 8장 + 달리기 8장), run_m.png(남자 달리기 8장: 동훈님 GIF 30장에서 한 바퀴 16·17·18·19·12·29·14·15번을 골라 바탕을 마젠타로 바꾼 것), fist_m|f.png(권 공격 네 줄)을 잘라 핸드오프 포맷 hand.png(남)·hand_f.png(여) + atlas + clips로 만든다.
 - 바탕: 가장자리에서 이어진 밝은 회색(바탕·그림자·타격 빛·바람 선)만 지운다. 흰 바지는 어두운 테두리에 갇혀 있어 남는다.
 - 자리: 줄의 바닥선에 발을, 허리띠 높이의 옷 가운데를 가로 기준에 맞춘다. 떠 있는 장은 뜬 만큼 올린다.
 - 남녀는 같은 장 자리(rect·offset)를 쓴다: 장마다 두 그림을 다 담는 상자 (r_sheet.js heroSexSync가 그림만 바꿔 끼운다).
@@ -80,7 +80,7 @@ def torso_x(f):
 
 # 시트의 줄: 이름 → (파일, 위, 아래, 장 수, 쓰는 장, 떠 있을 수 있는 장, 배율). 배율은 여자 그림을 남자와 같은 키로 맞춘다
 A8 = list(range(8))
-ROWS = {'m': {'stand': ('stand', 100, 700, 6, [0, 2, 3], [], .425), 'walk': ('move', 130, 362, 8, A8, [], 1), 'run': ('move', 425, 640, 8, A8, A8, 1)},
+ROWS = {'m': {'stand': ('stand', 100, 700, 6, [0, 2, 3], [], .425), 'walk': ('move', 130, 362, 8, A8, [], 1), 'run': ('run', 10, 335, 8, A8, A8, .69)},
         'f': {'stand': ('stand', 100, 700, 6, [0, 2, 3], [], .427), 'walk': ('move', 55, 341, 8, A8, [], .8), 'run': ('move', 430, 696, 8, A8, A8, .8)}}
 for g in 'mf':
     ROWS[g].update({'jab': ('fist', 28, 180, 7, [0, 1, 2, 3, 5], [], 1), 'kick': ('fist', 208, 360, 7, [1, 2, 3, 5], [], 1),
@@ -99,7 +99,7 @@ CLIPS = {'walk': ([('walk', i) for i in A8], 10, 1), 'run': ([('run', i) for i i
 def rows_of(g):
     out = {}
     for name, (src, y0, y1, n, use, air, k) in ROWS[g].items():
-        fs = cut(os.path.join(D, 'source_sheets', f'{src}_{g}.png'), y0, y1, n, .8 if src == 'fist' else .92); base = max(b for _, b in fs)
+        fs = cut(os.path.join(D, 'source_sheets', f'{src}_{g}.png'), y0, y1, n, {'fist': .8, 'run': 1.05}.get(src, .92)); base = max(b for _, b in fs)
         for i in use:
             f, b = fs[i]; f = swap_legs(f, name, i) if g == 'f' and name in LEGS else f; lift = round((base - b) * k) if i in air else 0
             if k != 1: f = np.asarray(Image.fromarray(f, 'RGBA').resize((round(f.shape[1] * k), round(f.shape[0] * k)), Image.LANCZOS))
