@@ -21,12 +21,13 @@ function intelCost(k,g){if(orgMember(k))return 0;const o=ORG[k],my=P.sect&&SECTS
 const INNS=[];
 {const add=(id,o)=>{const R=REGIONS[id];if(!R)return;R.npcs=R.npcs||[];R.npcs.push(o)};
   // 개봉 객잔: 바깥 건물 문으로 들어간다. 객잔 주인 왕씨는 문 옆으로 비킨다
-  if(!REGIONS[hallId('gaebong',0)]){hallAdd('gaebong',0,{x:15,y:15,w:3,h:2},'객잔',[],{kit:'inn'});const k=npcAt('inn');if(k){k.x=18.4;k.y=17.8}}
+  if(!REGIONS[hallId('gaebong',0)]){hallAdd('gaebong',0,{x:15,y:15,w:3,h:2},'객잔',[],{kit:'inn',room:'inn',w:GD.ROOM.plan.inn.w,h:GD.ROOM.plan.inn.h});const k=npcAt('inn');if(k){k.x=18.4;k.y=17.8}}
   for(const[id,R]of Object.entries(REGIONS)){if(!R.hall||!/객잔$/.test(R.name))continue;const H=R.hall,mg=/마교/.test(R.name),w=H.w,h=H.h;INNS.push(id);
     const seats=[[2.5,h-4.5],[w-2.5,h-4.5],[3.5,h-6.6],[w-3.5,h-6.6]],ps=INTEL.patrons;
     seats.forEach(([x,y],i)=>{const q=ps[(id.length*7+i)%ps.length];add(id,{id:'patron',patron:1,n:q[0],x,y,pal:q[1]})});
     if(mg)add(id,{id:'intel',intel:'magyo',n:ORG.magyo.who,x:w/2+3.5,y:5.2,pal:orgPal('magyo')});
-    else{add(id,{id:'intel',intel:'gaebang',n:ORG.gaebang.who,x:2.5,y:5.2,pal:orgPal('gaebang')});add(id,{id:'intel',intel:'haomun',n:ORG.haomun.who,x:w-2.5,y:5.2,pal:orgPal('haomun')})}}
+    else{add(id,{id:'intel',intel:'gaebang',n:ORG.gaebang.who,x:2.5,y:5.2,pal:orgPal('gaebang')});add(id,{id:'intel',intel:'haomun',n:ORG.haomun.who,x:w-2.5,y:5.2,pal:orgPal('haomun')})}
+    if(H.room)roomSeat(REGIONS[id])}
   // 동창: 성도 관아(황성 포함)
   for(const[id,R]of Object.entries(REGIONS))if(R.hall&&R.name==='관아'){const w=R.hall.w;add(id,{id:'intel',intel:'dongchang',n:ORG.dongchang.who,x:w-3.5,y:4.4,pal:orgPal('dongchang')})}}
 // ---- 정보 목록: 지금 강호 형편에서 만든다 ----
