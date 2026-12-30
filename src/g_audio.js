@@ -114,63 +114,34 @@ function sfx(k,o={}){
     case'error':tone(D,t,220,'square',.05,.002,.12,200);break;
   }}
 
-// ---- 배경음악 ----
-// 음계: 반음 간격. 개봉 궁조(밝음), 들판 우조(쓸쓸함), 싸움 각조풍(급함)
-const MODES={
-  town:{root:62,sc:[0,2,4,7,9],bpm:72,dens:.42,flute:.35,drum:0,pad:0},
-  field:{root:57,sc:[0,3,5,7,10],bpm:62,dens:.28,flute:.5,drum:0,pad:1},
-  night:{root:57,sc:[0,3,5,7,10],bpm:54,dens:.2,flute:.25,drum:0,pad:1},
-  battle:{root:64,sc:[0,3,5,7,10],bpm:116,dens:.55,flute:0,drum:1,pad:0},
-  title:{root:62,sc:[0,2,4,7,9],bpm:58,dens:.25,flute:.6,drum:0,pad:1}};
-const MUS={mode:null,want:'title',step:0,next:0,deg:4,fade:1,timer:null,combatT:0,padNodes:null,phrase:0};
-function musStart(){if(MUS.timer)return;MUS.next=AC.currentTime+.1;MUS.timer=setInterval(musTick,90)}
-function musWant(){
-  if(!playing)return'title';
-  if(typeof inCombat==='function'&&P&&P.hp>0&&inCombat())MUS.combatT=performance.now();
-  if(performance.now()-MUS.combatT<4500)return'battle';
-  if(REG==='gaebong')return'town';
-  return typeof tod==='number'&&(tod<.2||tod>.8)?'night':'field'}
-function padOn(m){padOff();if(!m.pad)return;const t=AC.currentTime,g=AC.createGain(),lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.035,t+3);
-  const os=[0,7,12].map((iv,i)=>{const o=AC.createOscillator();o.type='sine';o.frequency.value=mtof(m.root-12+iv);o.detune.value=(i-1)*6;o.connect(lp);o.start(t);return o});
-  lp.connect(g);g.connect(AMus);MUS.padNodes={g,os}}
-function padOff(){const p=MUS.padNodes;if(!p)return;const t=AC.currentTime;p.g.gain.setTargetAtTime(.0001,t,.6);p.os.forEach(o=>o.stop(t+3));MUS.padNodes=null}
-function musTick(){
-  if(!AC||AC.state!=='running')return;const want=musWant();
-  // 분위기가 바뀌면 소리를 줄였다가 새 가락으로
-  if(want!==MUS.mode){if(MUS.mode&&MUS.fade>0){MUS.fade=Math.max(0,MUS.fade-.12);sndApply();if(MUS.fade>0)return}
-    MUS.mode=want;MUS.step=0;MUS.next=AC.currentTime+.05;MUS.deg=4;padOn(MODES[want])}
-  else if(MUS.fade<1){MUS.fade=Math.min(1,MUS.fade+.08);sndApply()}
-  if(!SND.m){MUS.next=AC.currentTime+.1;return}
-  const m=MODES[MUS.mode],st=60/m.bpm/2;
-  while(MUS.next<AC.currentTime+.3){musStep(m,MUS.step,MUS.next,st);MUS.step++;MUS.next+=st*(MUS.step%2?1.04:.96)}}
-const noteOf=(m,deg)=>{const n=m.sc.length,o=Math.floor(deg/n);return m.root+o*12+m.sc[((deg%n)+n)%n]};
-function musStep(m,s,t,st){
-  const bar=Math.floor(s/8),b=s%8,D=AMus;
-  // 낮은 줄: 두 마디마다 으뜸음과 5도
-  if(b===0&&bar%2===0){pluck(D,t,m.root-24,.5,-.3);pluck(D,t+st*2,m.root-17,.32,-.3)}
-  if(m.drum){const pat=[['big',1],null,['tick',.6],['mid',.7],['big',.9],['tick',.5],['mid',.8],['wood',.6]][b];if(pat)drum(D,t,pat[0],pat[1]*.8);if(b===0&&bar%4===3)drum(D,t+st,'big',.9)}
-  else if(b===0&&bar%4===0)drum(D,t,'wood',.35);
-  // 가락: 음계 위를 걷다가 마디 끝에서 쉰다. 네 마디마다 훑어 올리기
-  if(b===0&&bar%4===0&&Math.random()<.6){for(let i=0;i<5;i++)pluck(D,t+i*.045,noteOf(m,MUS.deg-4+i),.18,.2)}
-  const rest=bar%4===3&&b>=4;
-  if(!rest&&Math.random()<m.dens*(b%2?.7:1.2)){
-    MUS.deg+=[-2,-1,-1,1,1,2,0][Math.random()*7|0];if(MUS.deg<0)MUS.deg=2;if(MUS.deg>11)MUS.deg=8;
-    const n=noteOf(m,MUS.deg);pluck(D,t,n,.42,.15);
-    if(Math.random()<.15)pluck(D,t+st*.5,n+(Math.random()<.5?2:-2),.2,.15);   // 꾸밈음
-    if(m.drum&&Math.random()<.4)pluck(D,t,n-12,.25,-.1)}
-  // 피리: 네 마디에 한 번쯤 긴 음
-  if(m.flute&&b===0&&bar%4===1&&Math.random()<m.flute){const n=noteOf(m,5+(Math.random()*4|0));flute(D,t,n,st*6);if(Math.random()<.6)flute(D,t+st*6,noteOf(m,4+(Math.random()*3|0)),st*7)}}
-
+// 배경음악은 g_audio_score.js의 지역·상황별 연주기를 사용한다.
 // ---- 게임에 소리 붙이기 (기존 함수를 감싼다) ----
 const sndNear=e=>!e||!P||Math.hypot(e.x-P.x,e.y-P.y)<10;
 {const wrap=(name,fn)=>{const o=window[name];if(typeof o!=='function')return;window[name]=function(...a){return fn(o,a,this)}};
-  wrap('damage',(o,a)=>{const[e,d,kb,stun,from,crit]=a,was=e&&e.hp>0;const r=o(...a);if(was&&sndNear(e)&&(from===undefined||from===P||allies.includes(from)))sfx(crit?'crit':'hit',{v:from&&from!==P?.5:1,cls:from===P?curCls():null});if(was&&e.hp<=0&&sndNear(e))sfx('kill');return r});
-  wrap('hitE',(o,a)=>{const e=a[1],hp=e&&e.hp,r=o(...a);if(e&&e.hp===hp&&e.hp>0&&sndNear(e))sfx('miss');return r});
-  wrap('hurtP',(o,a)=>{const hp=P.hp,r=o(...a);if(P.hp<hp&&P.hp>0)sfx('hurt');else if(P.hp===hp&&P.inv<=0)sfx('dodge');return r});
-  wrap('basicStrike',(o,a)=>{const b=P.bcd,r=o(...a);if(P.bcd>b){const c=curCls();sfx(c==='궁'&&hasWeaponFor('궁')?'bow':'swing',{cls:c})}return r});
-  wrap('useForm',(o,a)=>{const r=o(...a);if(r){const el=pEl(),f={금:880,목:660,수:587,화:784,토:523,양:830,음:494,뇌:988}[el]||660;sfx('swing',{cls:art().cls});sfx('form',{f})}return r});
+  // 공격 시작과 실제 명중을 분리한다. 투사체도 발사 당시 X의 병기를 사용한다.
+  wrap('hitE',(o,a)=>{const e=a[1],hp=e&&e.hp,from=a[5]===undefined?P:a[5],prev=sndHitCtx;
+    if(from===P||from&&!from.d&&!from.kind)sndHitCtx=a[0];
+    let r;try{r=o(...a)}finally{sndHitCtx=prev}
+    if(e&&hp>0&&e.hp===hp&&sndNear(e))sfx('miss');return r});
+  wrap('damage',(o,a)=>{const[e,d,kb,stun,from,crit]=a,was=e&&e.hp>0,fromP=from===undefined||from===P||!!sndHitCtx;
+    const r=o(...a);if(was&&sndNear(e)){
+      if(fromP)sndWeapon(sndHitCtx&&sndHitCtx.art?sndHitCtx.art.cls:curCls(),crit?'crit':'impact');
+      else if(allies.includes(from))sndWeapon(from.wcls||'권',crit?'crit':'impact',.4);
+      if(e.hp<=0)sfx('kill',{v:fromP?1:.5})
+    }return r});
+  wrap('hurtP',(o,a)=>{const hp=P.hp,r=o(...a);
+    if(P.hp<hp&&P.hp>0)sfx('hurt');else if(P.hp===hp&&P.inv<=0)sfx('dodge');return r});
+  wrap('basicStrike',(o,a)=>{if(P&&a[0]&&P.bcd<=0&&P.gcd<=0)sndWeapon(hasWeaponFor(curCls())?curCls():'권','air');return o(...a)});
+  wrap('heroAtk',(o,a)=>{if(sndCastCtx&&!sndCastCtx.played){const c=sndCastCtx;c.played=true;sndCast(c.f,c.cls,c.el)}return o(...a)});
+  wrap('useForm',(o,a)=>{const prev=sndCastCtx;
+    if(P&&P.hp>0){const artNow=art(),f=artNow&&artNow.forms[a[0]];if(f)sndCastCtx={f,cls:artNow.cls,el:pEl(),played:false}}
+    try{return o(...a)}finally{sndCastCtx=prev}});
   wrap('ultimate',(o,a)=>{const u=P.ucd,r=o(...a);if(P.ucd>u)sfx('ult');return r});
-  wrap('special',(o,a)=>{const r=o(...a);sfx('swing',{cls:'궁',v:.6});return r});
+  wrap('ultFire',(o,a)=>{const artNow=a[0];if(artNow&&artNow.ult)sndCast(artNow.ult.steps[0]||{p:'drop'},artNow.cls,pEl());return o(...a)});
+  wrap('special',(o,a)=>{const k=a[0],cd=P.scd[k],r=o(...a);if(P.scd[k]>cd)sndSpecial(k);return r});
+  wrap('bossStart',(o,a)=>{if(P&&sndNear(a[0])&&sndFxAllow('bossWarn',1))gong(ASfx,AC.currentTime,110,.13,1.4);return o(...a)});
+  wrap('clashStart',(o,a)=>{sfx('crit',{v:.7});return o(...a)});
+  wrap('duelStart',(o,a)=>{sfx('train');return o(...a)});
   wrap('leap',(o,a)=>{const q=P.qi,r=o(...a);if(P.qi<q)sfx('leap');return r});
   wrap('pickUp',(o,a)=>{const it=a[0]&&a[0].it,r=o(...a);if(r&&it)sfx(it.silver?'coin':it.item&&(it.item.slot==='book'||it.item.slot==='sbook')||it.page?'book':'item');return r});
   wrap('travel',(o,a)=>{const was=P.traveling;const r=o(...a);if(!was)sfx('travel');return r});
