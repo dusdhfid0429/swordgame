@@ -33,6 +33,11 @@ def cut(path, y0, y1, n, robe=1.0):
         for q in range(1, hn + 1):
             yy, xx = np.nonzero(hl == q)
             if len(yy) > 15 and yy.max() < h * .62 and xx.mean() < w * .45: k &= ~nd.binary_dilation(hl == q)
+        # 머리채와 어깨 사이의 바탕: 옷깃보다 위에 갇힌 밝은 조각
+        hl, hn = nd.label((np.abs(a[s] - a[3, 3]).max(2) < 24) & k & ~pink)
+        for q in range(1, hn + 1):
+            yy, xx = np.nonzero(hl == q)
+            if len(yy) > 10 and yy.max() < h * .25: k &= ~nd.binary_dilation(hl == q)
         al = np.where(k, np.clip(nd.gaussian_filter(k.astype(float), .45) * 1.3, 0, 1), 0)
         out.append((np.dstack([tone(a[s], robe), al * 255]).astype('uint8'), s[0].stop))
     return out
