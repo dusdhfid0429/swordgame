@@ -23,7 +23,13 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   ok(`공격 ${JSON.stringify(r.atk)} · 발차기 휩쓸기=돌려차기 ${r.spin}`,r.atk.flat==='hand:jab:6:true'&&r.atk.vert==='hand:kick:6:true'&&r.atk.diag==='hand:combo:6:true'&&r.atk.ult==='hand:round:6:true'&&r.atk.palm.startsWith('actfx:palm')&&r.spin);
   ok(`문파 옷 색 ${r.garb} · 서기 ${r.idle} · 경공 ${r.leap} · 창 ${r.spear}`,r.garb&&r.idle==='서기'&&r.leap==='도약'&&r.spear==='옛 장');
   await p.evaluate(()=>{P.sex='f';useBare();P.runT=.14;P.runPh=.1;draw()});await p.waitForFunction(()=>{heroSexSync();return SHEETS.hand.sex==='f'});
-  const f=await p.evaluate(()=>{P.sect=Object.keys(SECTS)[0];const g=heroGarb();const r={img:SHEETS.hand.img===SHEETS.hand.imgF,garb:!!(g&&g.sh.hand),fr:heroFrame()[4]};draw();return r});
+  const f=await p.evaluate(()=>{P.sect=Object.keys(SECTS)[0];const g=heroGarb();const r={img:SHEETS.hand.img===SHEETS.hand.imgF,garb:!!(g&&g.sh.hand),fr:heroFrame()[4]};draw();
+    // 앞에 나온 다리의 밝기: 반 바퀴마다 가까운(밝은) 다리와 먼(어두운) 다리가 바뀌어야 한다
+    const S=SHEETS.hand,front=i=>{const[x,y,w,h]=S.frames[i].r,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(S.imgF,x,y,w,h,0,0,w,h);const d=g.getImageData(0,0,w,h).data,q=[];
+      for(let Y=h*.62|0;Y<h*.9;Y++)for(let X=0;X<w;X++){const k=(Y*w+X)*4,l=(d[k]+d[k+1]+d[k+2])/3;if(d[k+3]>200&&l>110&&Math.max(d[k],d[k+1],d[k+2])-Math.min(d[k],d[k+1],d[k+2])<40)q.push([X,l])}
+      q.sort((a,b)=>b[0]-a[0]);const n=q.length*.35|0;return Math.round(q.slice(0,n).reduce((a,b)=>a+b[1],0)/n)};
+    r.legs=['walk','run'].map(k=>[front(S.clips[k].f[0]),front(S.clips[k].f[4])]);return r});
+  ok(`여자 걷기·달리기도 두 발이 번갈아 나온다 ${JSON.stringify(f.legs)}`,f.legs.every(([a,b])=>a-b>25));
   ok(`여자 주인공도 새 그림 ${f.fr} · 여자 시트 ${f.img} · 옷 색 ${f.garb}`,f.fr==='hand'&&f.img&&f.garb);
   ok('오류 없음 '+errs.slice(0,3).join(' | '),errs.length===0);
   await b.close();

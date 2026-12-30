@@ -56,6 +56,23 @@ def tone(rgb, robe=1.0):
     v = np.where(navy[..., None], v * robe, v)
     return np.clip(np.where(skin[..., None], v * .93, v), 0, 255)
 
+# 여자 걷기·달리기 원본은 앞뒤 반 바퀴가 모두 밝은(가까운) 다리만 앞으로 나온다. 몸 모양은 두고 다리 명암을 바꿔 왼발·오른발이 번갈아 나오게 한다
+# walk: 가까운 다리와 먼 다리의 명암을 맞바꾸는 장. run: 앞에 나온 다리가 가까운(밝은) 다리인지
+LEGS = {'walk': [0, 0, 0, 1, 1, 1, 1, 0], 'run': [1, 0, 0, 0, 0, 1, 1, 1]}
+def swap_legs(f, row, i):
+    if row == 'walk' and not LEGS[row][i]: return f
+    v = f[..., :3].astype(float); h = v.shape[0]; l = v.mean(2)
+    lab, n = nd.label((f[..., 3] > 200) & (l > 118) & (v.max(2) - v.min(2) < 40) & (np.arange(h)[:, None] > h * .42))
+    legs = []
+    for q in range(1, n + 1):
+        m = lab == q; yy, xx = np.nonzero(m)
+        if len(yy) >= 20 and h * .54 < yy.mean() < h * .93: legs.append((len(yy), xx.mean(), float(np.median(l[m])), m))   # 소매 끝동과 신발 밑창은 빼고
+    legs.sort(key=lambda t: -t[0]); mid = (legs[0][1] + legs[1][1]) / 2
+    for size, x, med, m in legs:
+        near = med < 190 if row == 'walk' else (x > mid) == bool(LEGS[row][i])
+        v[m] *= (226 if near else 166) / med if size >= 100 else (1.33 if near else .75) if (med < 190) == near else 1
+    return np.dstack([np.clip(v, 0, 242), f[..., 3]]).astype('uint8')
+
 def torso_x(f):
     r, b, al = f[..., 0].astype(int), f[..., 2].astype(int), f[..., 3]; h = f.shape[0]
     robe = (al > 128) & (b - r > 12) & (b < 140); robe[:int(h * .28)] = 0; robe[int(h * .55):] = 0
@@ -84,7 +101,7 @@ def rows_of(g):
     for name, (src, y0, y1, n, use, air, k) in ROWS[g].items():
         fs = cut(os.path.join(D, 'source_sheets', f'{src}_{g}.png'), y0, y1, n, .8 if src == 'fist' else .92); base = max(b for _, b in fs)
         for i in use:
-            f, b = fs[i]; lift = round((base - b) * k) if i in air else 0
+            f, b = fs[i]; f = swap_legs(f, name, i) if g == 'f' and name in LEGS else f; lift = round((base - b) * k) if i in air else 0
             if k != 1: f = np.asarray(Image.fromarray(f, 'RGBA').resize((round(f.shape[1] * k), round(f.shape[0] * k)), Image.LANCZOS))
             out[name, i] = (f, FX - torso_x(f), FY - f.shape[0] - lift)
     # 서기는 발이 움직이지 않게 첫 장의 신발 왼끝에 맞춘다
