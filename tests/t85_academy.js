@@ -30,14 +30,14 @@ const CLS_N=require('../data/arts.json').CLS.length;   // 병기 계열 수 (v18
   ok(`목인장 활력: 1단계엔 ${r2v.s0}, 2단계부터 ${r2v.per}번에 1 → 10번 ${r2v.a}, 400번 더 쳐도 ${r2v.b} (한도 ${r2v.cap}), 졸업 뒤 ${r2v.c}, 과제 카드에 표시`,r2v.s0===0&&r2v.a>0&&r2v.a<=2&&r2v.dv===r2v.cap&&r2v.c===0&&r2v.note);
   // v135: 과제는 하나씩. 지금 과제만 보이고, 세는 과제는 열린 뒤부터 센다. 표시는 장소·단추에
   const r2b=await p.evaluate(()=>{const o={g0:acadCur().k,mk:acadMarks().map(m=>m.l),tr:$('qtrack').textContent};
-    acadSpar('mate');o.duel=!!(G.acadDuel&&G.acadDuel.kind==='mate');const e=mobs.find(m=>m.acadSpar==='mate');o.weak=e&&e.maxHp<P.maxHp*3;acadDuelEnd(false,e);acadCheck();o.g1=acadCur().k;o.done=Object.keys(P.acad.done).length;return o});   // v222 첫 과제는 동기와 첫 대련 (져도 끝)
+    acadSpar('mate');o.duel=!!(G.acadDuel&&G.acadDuel.kind==='mate');const e=mobs.find(m=>m.acadSpar==='mate');o.weak=e&&e.maxHp<P.maxHp*3;acadDuelEnd(false,e);acadCheck();o.aid=acadCur().k;act('acaid');o.g1=acadCur().k;o.done=Object.keys(P.acad.done).length;return o});   // v222 첫 과제는 동기와 첫 대련 (져도 끝)
   await p.waitForTimeout(350);
   const r2c=await p.evaluate(()=>({bag:!!document.querySelector('#b_p_bag.achl'),card:(openNpc(npcsHere().find(n=>n.id==='ac_i0')),$('wbody').textContent)}));
   await p.evaluate(()=>{closePanels();openPanel('bag')});await p.waitForTimeout(350);
   const r2d=await p.evaluate(()=>{const r=P.bag.find(i=>i.acad);const hl=!!document.querySelector(`[data-act="eq:${r.id}"].achl`);act('eq:'+r.id);closePanels();acadCheck();
     const o={hl,g:acadCur().k};return o});
   ok(`하나씩: 첫 과제 ${r2b.g0}(표시 ${r2b.mk.join(',')}), 왼쪽엔 그 과제만 (${!r2b.tr.includes('무관복')}), 다음 ${r2b.g1}, 행낭 단추 표시 ${r2c.bag}, 교두 창에 뒤 과제 숨김 (${!r2c.card.includes('수련으로 기본기')}), 무관복 줄 표시 ${r2d.hl}, 다음 ${r2d.g} (목인장은 심법 뒤로)`,
-    r2b.g0==='spar'&&r2b.duel&&r2b.weak&&r2b.mk.length===1&&/동기/.test(r2b.mk[0])&&r2b.tr.includes('첫 대련')&&!r2b.tr.includes('무관복')&&r2b.g1==='equip'&&r2b.done===1&&r2c.bag&&r2c.card.includes('남은 과제')&&!r2c.card.includes('수련으로 기본기')&&r2d.hl&&r2d.g==='oe');
+    r2b.g0==='spar'&&r2b.duel&&r2b.weak&&r2b.mk.length===1&&/동기/.test(r2b.mk[0])&&r2b.tr.includes('첫 대련')&&!r2b.tr.includes('무관복')&&r2b.aid==='aid'&&r2b.g1==='equip'&&r2b.done===2&&r2c.bag&&r2c.card.includes('남은 과제')&&!r2c.card.includes('수련으로 기본기')&&r2d.hl&&r2d.g==='oe');
   // v140 (사용자): 기본기 과제는 1만. 처음 받은 활력으로 한 번 수련하면 끝난다
   const ro=await p.evaluate(()=>{const o={k:acadCurK(),vit:P.vit};trainStat('str');acadCheck();o.next=acadCurK();o.all=acadAllDone();return o});
   ok(`기본기 과제: 처음 활력 ${ro.vit}으로 한 번 수련하면 끝 (${ro.k} → 1단계 과제 완료 ${ro.all})`,ro.k==='oe'&&ro.all);
@@ -65,8 +65,8 @@ const CLS_N=require('../data/arts.json').CLS.length;   // 병기 계열 수 (v18
   await p.evaluate(()=>{P.qi=P.maxQi;setTouch(true)});await p.waitForTimeout(300);
   const rm=await p.evaluate(()=>({k:acadCurK(),btn:!$('t_med').hidden,hl:$('t_med').classList.contains('achl')}));
   await p.evaluate(()=>{setTouch(false);meditate()});await p.waitForTimeout(3600);
-  const rm2=await p.evaluate(()=>({done:!!P.acad.done['1:4'],all:acadAllDone()}));
-  ok(`운기 과제: 심법 뒤, 내공 가득해도 운기 단추 ${rm.btn}·표시 ${rm.hl}, 3초 앉으면 끝 (${rm2.done})`,rm.k==='medit'&&rm.btn&&rm.hl&&rm2.done&&rm2.all);
+  const rm2=await p.evaluate(()=>{const o={done:!!P.acad.done['1:4'],k:acadCurK()};P.acad.c.hob=1;acadCheck();o.all=acadAllDone();return o});
+  ok(`운기 과제: 심법 뒤, 내공 가득해도 운기 단추 ${rm.btn}·표시 ${rm.hl}, 3초 앉으면 끝 (${rm2.done})`,rm.k==='medit'&&rm.btn&&rm.hl&&rm2.done&&rm2.k==='hob'&&rm2.all);
   await p.evaluate(()=>{P.medit=false;act('acrep')});
   // 4. 3단계: 병기고에서 고르고, 비급을 읽기 전에는 바꿀 수 있다. 대련은 비급을 읽은 뒤. 암기와 비도 10
   await p.evaluate(()=>{openNpc(npcsHere().find(n=>n.id==='ac_i1'))});await p.waitForTimeout(150);
@@ -118,6 +118,7 @@ const CLS_N=require('../data/arts.json').CLS.length;   // 병기 계열 수 (v18
   await p.evaluate(()=>travel({to:'acad_jeong_field',tx:20.5,ty:36.2}));await p.waitForFunction(()=>REG==='acad_jeong_field');await p.waitForTimeout(300);
   const r9=await p.evaluate(()=>{acadCheck();const kinds=[...new Set(mobs.map(m=>m.kind))],mk=acadMarks()[0];if(!mk||mk.l!=='산적두목')return{mk};const e=mkMob('산적두목',P.x+1,P.y);mobs.push(e);damage(e,99999,0,0,P);return{kinds,boss:P.acad.c.boss,gate:REGION().gates.map(g=>g.to)}});
   ok(`수련곡: ${r9.kinds.join('·')}, 산적두목 처치 ${r9.boss}`,r9.kinds.includes('산적')&&r9.kinds.includes('늑대')&&r9.boss===1&&r9.gate.includes('acad_jeong'));
+  await p.evaluate(()=>{P.acad.c.vic=1;acadCheck()});   // 약초꾼 구출은 t260
   await p.evaluate(()=>travel({to:'acad_jeong',tx:20.5,ty:30}));await p.waitForFunction(()=>REG==='acad_jeong');await p.waitForTimeout(300);
   await p.evaluate(()=>{P.silver+=100;openNpc(npcsHere().find(n=>n.id==='smith'))});await p.waitForTimeout(150);await p.click('[data-act="repair"]');
   await p.evaluate(()=>{closePanels();acadCheck();openPanel('story');closePanels();acadCheck()});
