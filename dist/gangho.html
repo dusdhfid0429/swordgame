@@ -14016,6 +14016,221 @@ hook('sectAct',c=>{if(c.a!=='screroll')return;c.done=true;c.r=true;const a=P.aca
 
 
 
+const SFX_WEAP={
+  검:{air:2500,end:850,body:180,metal:3150},도:{air:1550,end:480,body:92,metal:1300},
+  예:{air:2200,end:780,body:145,metal:2450},창:{air:3600,end:1500,body:220,metal:3800},
+  봉:{air:1450,end:550,body:410,metal:650},권:{air:950,end:380,body:105,metal:0},
+  각:{air:1250,end:320,body:70,metal:0},궁:{air:3100,end:1600,body:190,metal:900},
+  암:{air:4200,end:2100,body:260,metal:4400},단:{air:3300,end:1200,body:240,metal:3650},
+  편:{air:3800,end:1500,body:300,metal:4100}
+};
+const SFX_EL={
+  화:[850,2600],양:[1100,3200],수:[480,1400],목:[1200,1900],금:[2700,3900],토:[180,680],
+  뇌:[3100,6500],빙:[2300,5200],풍:[900,4200],음:[370,780],독:[700,1700],혈:[150,850],마:[240,960]
+};
+let sndCastCtx=null,sndHitCtx=null,sndFxSeq=0;const sndFxTimes={};let sndFxWindow=-1,sndFxCount=0;
+function sndFxAllow(key,gap){
+  if(!AC||!SND.s||document.hidden)return false;
+  const t=AC.currentTime;if(t-sndFxTimes[key]<gap)return false;
+  const win=Math.floor(t*10);if(win!==sndFxWindow){sndFxWindow=win;sndFxCount=0}
+  if(sndFxCount>=12)return false;sndFxCount++;sndFxTimes[key]=t;return true}
+function sndWeapon(c,phase,v=1){
+  const w=SFX_WEAP[c]||SFX_WEAP.권;if(!sndFxAllow('wp:'+c+':'+phase,phase==='impact'?.035:.05))return;
+  const t=AC.currentTime,D=ASfx,j=1+Math.sin(++sndFxSeq*2.4)*.035;
+  if(phase==='air'){
+    if(c==='궁'){tone(D,t,340,'triangle',.12*v,.002,.09,120);noise(D,t+.025,.22*v,.002,.2,'bandpass',w.air,w.end,2)}
+    else if(c==='암'||c==='편'){noise(D,t,.2*v,.002,.09,'bandpass',w.air,w.end,1.8);tone(D,t,3100*j,'sine',.025*v,.001,.09,2900*j)}
+    else {noise(D,t,.24*v,.008,c==='각'?.21:.14,'bandpass',w.air*j,w.end,1.2);
+      if(c==='검'||c==='예')tone(D,t+.012,w.metal*j,'sine',.025*v,.002,.15,w.metal*.97)}
+    return;
+  }
+  if(phase==='impact'||phase==='crit'){
+    const strong=phase==='crit',q=v*(strong?1.25:1);
+    tone(D,t,w.body*j,'sine',.36*q,.002,.13,w.body*.55);
+    noise(D,t,.22*q,.001,.075,'bandpass',w.end*1.5,w.end*.55,1.1);
+    if(w.metal)tone(D,t+.003,w.metal*j,'sine',.06*q,.001,c==='검'?.28:.11,w.metal*.98);
+    if(c==='봉')tone(D,t+.008,590*j,'triangle',.1*q,.001,.08,430);
+    if(strong){tone(D,t,65,'sine',.24*q,.002,.22,38);noise(D,t+.015,.09*q,.001,.11,'highpass',3800,2100)}
+  }
+}
+function sndElement(el,t,v){
+  const [lo,hi]=SFX_EL[el]||[650,1500],D=ASfx;
+  if(el==='화'||el==='양'||el==='독'||el==='혈'){
+    noise(D,t,.14*v,.015,.25,'bandpass',hi,lo,1.4);
+    if(el==='화'||el==='양')noise(D,t+.065,.08*v,.001,.12,'highpass',2800,1400);
+  }else if(el==='뇌'||el==='금'||el==='빙'){
+    noise(D,t,.12*v,.001,.1,'highpass',hi,lo);tone(D,t+.01,hi*.8,'sine',.05*v,.001,.18,hi*.77);
+  }else{
+    noise(D,t,.12*v,.03,.24,'bandpass',lo,hi,1.5);tone(D,t,lo,'sine',.045*v,.015,.19,lo*.8);
+  }
+}
+function sndCast(f,c,el){
+  if(!f||!sndFxAllow('cast:'+f.p,.07))return;
+  const t=AC.currentTime,D=ASfx;
+  sndWeapon(c,'air',.8);
+  switch(f.p){
+    case'multi':case'arc':case'circle':
+      noise(D,t+.035,.12,.008,.15,'bandpass',1100,2600,1.1);
+      if(f.p==='circle')tone(D,t+.04,130,'triangle',.12,.01,.22,65);break;
+    case'proj':case'rain':case'chain':
+      noise(D,t+.025,.13,.002,.17,'highpass',3200,1500);break;
+    case'drop':case'pull':
+      tone(D,t,125,'sine',.16,.02,.24,55);noise(D,t+.04,.13,.002,.14,'lowpass',850,250);break;
+    default:noise(D,t+.025,.1,.004,.12,'bandpass',2300,1100);
+  }
+  sndElement(el,t+.035,.8);
+
+  let h=0;for(const ch of String(f.n||f.p))h=(h*31+ch.charCodeAt(0))>>>0;
+  const f0=[440,523,587,659,740][h%5],gap=[.045,.065,.09][(h>>>3)%3];
+  tone(D,t+.035,f0,'sine',.035,.006,.12,f0*.98);
+  if((h>>>5)%2)tone(D,t+.035+gap,f0*1.5,'sine',.022,.004,.1);
+}
+function sndSpecial(k){
+  if(!sndFxAllow('special:'+k,.12))return;const t=AC.currentTime,D=ASfx;
+  if(k==='암기')sndWeapon('암','air');
+  else if(k==='독공')sndElement('독',t,1.3);
+  else {tone(D,t,1800,'sine',.1,.001,.1,1200);tone(D,t+.04,160,'sine',.12,.002,.12,80)}
+}
+
+
+
+const MUS_SCALES={bright:[0,2,4,7,9],minor:[0,3,5,7,10],calm:[0,2,5,7,9],dark:[0,1,5,7,8]};
+const musProfile=(root,scale,bpm,mel,rhythm,inst,drum,air,pad=1)=>({root,sc:MUS_SCALES[scale],bpm,mel,rhythm,inst,drum,air,pad});
+const MUS_R1=[0,3,5,8,11,16,20,26],MUS_R2=[0,2,4,7,10,14,18,21,24,28],MUS_R3=[0,4,9,14,16,21,25,30];
+const MODES={
+  title:musProfile(62,'bright',58,[4,5,7,5,4,2,1,0],MUS_R1,'flute',0,0),
+  town:musProfile(62,'bright',76,[0,2,3,5,4,3,2,0],MUS_R2,'pluck',0,1,0),
+  field:musProfile(57,'minor',64,[0,2,1,4,3,2,1,0],MUS_R1,'flute',0,2),
+  night:musProfile(55,'minor',52,[4,3,2,0,1,2,1,0],MUS_R3,'flute',0,2),
+  forest:musProfile(59,'calm',66,[2,4,3,2,5,4,1,0],MUS_R1,'flute',0,3),
+  mountain:musProfile(60,'minor',60,[0,4,5,7,5,4,2,0],MUS_R3,'flute',0,4),
+  water:musProfile(62,'calm',70,[3,2,1,3,5,4,2,1],MUS_R2,'pluck',0,5),
+  desert:musProfile(56,'dark',72,[0,1,4,3,5,4,1,0],MUS_R1,'pluck',2,2),
+  snow:musProfile(65,'calm',56,[5,4,7,5,3,2,4,0],MUS_R3,'flute',0,4),
+  cave:musProfile(50,'dark',48,[0,1,0,-1,2,1,-2,0],MUS_R3,'pluck',0,6),
+  sect:musProfile(57,'minor',68,[0,3,5,4,2,3,1,0],MUS_R1,'pluck',2,3),
+  hall:musProfile(60,'calm',60,[2,1,0,2,4,3,1,0],MUS_R3,'flute',0,0),
+  cultivate:musProfile(60,'calm',50,[0,2,4,5,4,2,1,0],MUS_R3,'flute',0,0),
+  battle:musProfile(64,'minor',112,[0,0,2,3,0,4,3,0],MUS_R2,'pluck',1,0,0),
+  boss:musProfile(55,'dark',124,[0,1,4,5,4,1,3,0],MUS_R2,'flute',3,0,0),
+  duel:musProfile(62,'minor',96,[0,2,4,2,5,4,1,0],MUS_R1,'pluck',2,0,0),
+  war:musProfile(52,'minor',132,[0,0,4,3,5,4,2,0],MUS_R2,'pluck',4,0,0)
+};
+const MUS={mode:null,key:null,step:0,next:0,deg:4,fade:1,timer:null,combatT:-Infinity,bossT:-Infinity,bus:null,padNodes:null,ambient:null};
+function musRegion(){
+  const R=typeof REGION==='function'?REGION():null;
+  if(!R)return 'field';
+  if(R.cave||R.gyc)return 'cave';
+  if(R.hq||R.acad!=null)return 'sect';
+  if(R.hall)return 'hall';
+  if(REG==='gaebong'&&P){
+    const x=Math.floor(P.x),y=Math.floor(P.y);
+    if(inCave(x,y))return 'cave';
+    if(inTown(x,y))return 'town';
+    if(inBamboo(x,y))return 'forest';
+    if(inCamp(x,y))return 'sect';
+    if(y===RIV||y===RIV+1)return 'water';
+    if(y<RIV)return 'forest';
+    return 'field';
+  }
+  if(REG==='sungsan')return 'mountain';
+  if(R.stage&&R.stage.plan||R.lm&&(R.lm.t==='c'||R.lm.town))return 'town';
+  const th=R.theme||'';
+  if(/snow|cold|snowfort/.test(th))return 'snow';
+  if(/sand|desert|canyon|oasis/.test(th))return 'desert';
+  if(/river|coast|water|harbor/.test(th))return 'water';
+  if(/jungle|miao|subtrop|forest|bamboo/.test(th))return 'forest';
+  if(/peak|highland|plateau|hills|mount/.test(th))return 'mountain';
+  if(th==='dark')return 'sect';
+  return R.in?'hall':'field';
+}
+function musWant(){
+  if(!playing)return 'title';
+  const now=performance.now();
+  const live=!!(P&&P.hp>0);
+  if(live&&typeof FIELD_ID!=='undefined'&&REG===FIELD_ID)return 'war';
+  if(live&&(G.duel||mobs.some(e=>e.duel&&e.hp>0&&e.aggro&&dist(e,P)<9)))return 'duel';
+  if(live&&typeof inCombat==='function'&&inCombat()){
+    MUS.combatT=now;
+    if(mobs.some(e=>e.hp>0&&e.aggro&&e.d&&e.d.boss&&!e.duel&&dist(e,P)<9))MUS.bossT=now;
+  }
+  if(live&&now-MUS.bossT<6500)return 'boss';
+  if(live&&now-MUS.combatT<4500)return 'battle';
+  if(live&&P.medit)return 'cultivate';
+  const zone=musRegion();
+  if(zone==='field'&&typeof tod==='number'&&(tod<.2||tod>.8))return 'night';
+  return zone;
+}
+
+function musShift(id){
+  let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;
+  return [0,2,0,-2,5][h%5];
+}
+function musStart(){if(MUS.timer)return;MUS.next=AC.currentTime+.1;MUS.timer=setInterval(musTick,90)}
+function padOn(m){
+  if(!m.pad)return;const t=AC.currentTime,g=AC.createGain(),lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.035,t+3);
+  const os=[0,7,12].map((iv,i)=>{const o=AC.createOscillator();o.type='sine';o.frequency.value=mtof(m.root-12+iv);o.detune.value=(i-1)*6;o.connect(lp);o.start(t);return o});
+  lp.connect(g);g.connect(MUS.bus);MUS.padNodes={g,os};
+}
+function padOff(){
+  const p=MUS.padNodes;if(!p)return;const t=AC.currentTime;
+  p.g.gain.setTargetAtTime(.0001,t,.6);p.os.forEach(o=>o.stop(t+3));MUS.padNodes=null;
+}
+function musAmbOn(m){
+  if(!m.air)return;const t=AC.currentTime,s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();
+  s.buffer=ANoise;s.loop=true;f.type='bandpass';f.frequency.value=[0,1100,360,1800,520,760,180][m.air];f.Q.value=.65;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.012,t+2);
+  s.connect(f);f.connect(g);g.connect(MUS.bus);s.start(t);MUS.ambient=s;
+}
+function musSwitch(mode,key){
+  const t=AC.currentTime,old=MUS.bus;
+  padOff();if(MUS.ambient){MUS.ambient.stop(t+1.4);MUS.ambient=null}
+  if(old){old.gain.cancelScheduledValues(t);old.gain.setTargetAtTime(.0001,t,.4);setTimeout(()=>{try{old.disconnect()}catch(e){}},6500)}
+  const bus=AC.createGain();bus.gain.setValueAtTime(.0001,t);bus.gain.exponentialRampToValueAtTime(1,t+(old?1.15:.35));bus.connect(AMus);
+  MUS.bus=bus;MUS.mode=mode;MUS.key=key;MUS.step=0;MUS.next=t+.08;MUS.deg=4;
+  const m=MODES[mode];MUS.shift=mode==='title'||mode==='battle'||mode==='boss'||mode==='duel'||mode==='war'||mode==='cultivate'?0:musShift(key);
+  padOn({...m,root:m.root+MUS.shift});musAmbOn(m);
+}
+function musTick(){
+  if(!AC||AC.state!=='running')return;
+  const mode=musWant(),regional=!['title','battle','boss','duel','war','cultivate'].includes(mode);
+  const R=regional&&typeof REGION==='function'?REGION():null;
+
+  const area=R&&R.prov&&!R.in&&!R.hq&&!R.stage?R.prov:REG;
+  const key=mode+(regional?'|'+area:'');
+  if(key!==MUS.key)musSwitch(mode,key);
+  if(!SND.m){MUS.next=AC.currentTime+.1;return}
+  const m=MODES[mode],st=60/m.bpm/2;
+  if(MUS.next<AC.currentTime-.1)MUS.next=AC.currentTime+.05;
+  while(MUS.next<AC.currentTime+.3){musStep(m,MUS.step,MUS.next,st);MUS.step++;MUS.next+=st*(MUS.step%2?1.04:.96)}
+}
+const noteOf=(m,deg)=>{const n=m.sc.length,o=Math.floor(deg/n);return m.root+(MUS.shift||0)+o*12+m.sc[((deg%n)+n)%n]};
+function musStep(m,s,t,st){
+  const bar=Math.floor(s/8),b=s%8,phrase=Math.floor(s/32),p=s%32,D=MUS.bus||AMus;
+  if(b===0&&bar%2===0){pluck(D,t,noteOf(m,-10),.37,-.3);pluck(D,t+st*2,noteOf(m,-6),.24,-.3)}
+  if(m.drum){
+    const patterns=[
+      [],['big',null,'tick','mid','big',null,'mid','wood'],
+      ['mid',null,'wood',null,'mid',null,'wood',null],
+      ['big','tick','mid',null,'big','mid','tick','mid'],
+      ['big','mid','tick','mid','big','mid','big','wood']
+    ],k=patterns[m.drum][b];
+    if(k)drum(D,t,k,m.drum>=3?.8:.55);
+  }else if(b===0&&bar%4===0)drum(D,t,'wood',.24);
+  const at=m.rhythm.indexOf(p);
+  if(at>=0){
+    let d=m.mel[at%m.mel.length];
+    if(phrase%2&&at===m.rhythm.length-2)d+=1;
+    const n=noteOf(m,d);
+    if(m.inst==='flute'&&at%3===0)flute(D,t,n,st*2.5,.09);
+    else pluck(D,t,n,.35,.18);
+    if(m.drum>=3&&at%2===0)pluck(D,t,n-12,.2,-.1);
+  }
+}
+
+
+
 
 
 
@@ -14132,61 +14347,32 @@ function sfx(k,o={}){
 
 
 
-const MODES={
-  town:{root:62,sc:[0,2,4,7,9],bpm:72,dens:.42,flute:.35,drum:0,pad:0},
-  field:{root:57,sc:[0,3,5,7,10],bpm:62,dens:.28,flute:.5,drum:0,pad:1},
-  night:{root:57,sc:[0,3,5,7,10],bpm:54,dens:.2,flute:.25,drum:0,pad:1},
-  battle:{root:64,sc:[0,3,5,7,10],bpm:116,dens:.55,flute:0,drum:1,pad:0},
-  title:{root:62,sc:[0,2,4,7,9],bpm:58,dens:.25,flute:.6,drum:0,pad:1}};
-const MUS={mode:null,want:'title',step:0,next:0,deg:4,fade:1,timer:null,combatT:0,padNodes:null,phrase:0};
-function musStart(){if(MUS.timer)return;MUS.next=AC.currentTime+.1;MUS.timer=setInterval(musTick,90)}
-function musWant(){
-  if(!playing)return'title';
-  if(typeof inCombat==='function'&&P&&P.hp>0&&inCombat())MUS.combatT=performance.now();
-  if(performance.now()-MUS.combatT<4500)return'battle';
-  if(REG==='gaebong')return'town';
-  return typeof tod==='number'&&(tod<.2||tod>.8)?'night':'field'}
-function padOn(m){padOff();if(!m.pad)return;const t=AC.currentTime,g=AC.createGain(),lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.035,t+3);
-  const os=[0,7,12].map((iv,i)=>{const o=AC.createOscillator();o.type='sine';o.frequency.value=mtof(m.root-12+iv);o.detune.value=(i-1)*6;o.connect(lp);o.start(t);return o});
-  lp.connect(g);g.connect(AMus);MUS.padNodes={g,os}}
-function padOff(){const p=MUS.padNodes;if(!p)return;const t=AC.currentTime;p.g.gain.setTargetAtTime(.0001,t,.6);p.os.forEach(o=>o.stop(t+3));MUS.padNodes=null}
-function musTick(){
-  if(!AC||AC.state!=='running')return;const want=musWant();
-
-  if(want!==MUS.mode){if(MUS.mode&&MUS.fade>0){MUS.fade=Math.max(0,MUS.fade-.12);sndApply();if(MUS.fade>0)return}
-    MUS.mode=want;MUS.step=0;MUS.next=AC.currentTime+.05;MUS.deg=4;padOn(MODES[want])}
-  else if(MUS.fade<1){MUS.fade=Math.min(1,MUS.fade+.08);sndApply()}
-  if(!SND.m){MUS.next=AC.currentTime+.1;return}
-  const m=MODES[MUS.mode],st=60/m.bpm/2;
-  while(MUS.next<AC.currentTime+.3){musStep(m,MUS.step,MUS.next,st);MUS.step++;MUS.next+=st*(MUS.step%2?1.04:.96)}}
-const noteOf=(m,deg)=>{const n=m.sc.length,o=Math.floor(deg/n);return m.root+o*12+m.sc[((deg%n)+n)%n]};
-function musStep(m,s,t,st){
-  const bar=Math.floor(s/8),b=s%8,D=AMus;
-
-  if(b===0&&bar%2===0){pluck(D,t,m.root-24,.5,-.3);pluck(D,t+st*2,m.root-17,.32,-.3)}
-  if(m.drum){const pat=[['big',1],null,['tick',.6],['mid',.7],['big',.9],['tick',.5],['mid',.8],['wood',.6]][b];if(pat)drum(D,t,pat[0],pat[1]*.8);if(b===0&&bar%4===3)drum(D,t+st,'big',.9)}
-  else if(b===0&&bar%4===0)drum(D,t,'wood',.35);
-
-  if(b===0&&bar%4===0&&Math.random()<.6){for(let i=0;i<5;i++)pluck(D,t+i*.045,noteOf(m,MUS.deg-4+i),.18,.2)}
-  const rest=bar%4===3&&b>=4;
-  if(!rest&&Math.random()<m.dens*(b%2?.7:1.2)){
-    MUS.deg+=[-2,-1,-1,1,1,2,0][Math.random()*7|0];if(MUS.deg<0)MUS.deg=2;if(MUS.deg>11)MUS.deg=8;
-    const n=noteOf(m,MUS.deg);pluck(D,t,n,.42,.15);
-    if(Math.random()<.15)pluck(D,t+st*.5,n+(Math.random()<.5?2:-2),.2,.15);   // 꾸밈음
-    if(m.drum&&Math.random()<.4)pluck(D,t,n-12,.25,-.1)}
-
-  if(m.flute&&b===0&&bar%4===1&&Math.random()<m.flute){const n=noteOf(m,5+(Math.random()*4|0));flute(D,t,n,st*6);if(Math.random()<.6)flute(D,t+st*6,noteOf(m,4+(Math.random()*3|0)),st*7)}}
-
-
 const sndNear=e=>!e||!P||Math.hypot(e.x-P.x,e.y-P.y)<10;
 {const wrap=(name,fn)=>{const o=window[name];if(typeof o!=='function')return;window[name]=function(...a){return fn(o,a,this)}};
-  wrap('damage',(o,a)=>{const[e,d,kb,stun,from,crit]=a,was=e&&e.hp>0;const r=o(...a);if(was&&sndNear(e)&&(from===undefined||from===P||allies.includes(from)))sfx(crit?'crit':'hit',{v:from&&from!==P?.5:1,cls:from===P?curCls():null});if(was&&e.hp<=0&&sndNear(e))sfx('kill');return r});
-  wrap('hitE',(o,a)=>{const e=a[1],hp=e&&e.hp,r=o(...a);if(e&&e.hp===hp&&e.hp>0&&sndNear(e))sfx('miss');return r});
-  wrap('hurtP',(o,a)=>{const hp=P.hp,r=o(...a);if(P.hp<hp&&P.hp>0)sfx('hurt');else if(P.hp===hp&&P.inv<=0)sfx('dodge');return r});
-  wrap('basicStrike',(o,a)=>{const b=P.bcd,r=o(...a);if(P.bcd>b){const c=curCls();sfx(c==='궁'&&hasWeaponFor('궁')?'bow':'swing',{cls:c})}return r});
-  wrap('useForm',(o,a)=>{const r=o(...a);if(r){const el=pEl(),f={금:880,목:660,수:587,화:784,토:523,양:830,음:494,뇌:988}[el]||660;sfx('swing',{cls:art().cls});sfx('form',{f})}return r});
+
+  wrap('hitE',(o,a)=>{const e=a[1],hp=e&&e.hp,from=a[5]===undefined?P:a[5],prev=sndHitCtx;
+    if(from===P||from&&!from.d&&!from.kind)sndHitCtx=a[0];
+    let r;try{r=o(...a)}finally{sndHitCtx=prev}
+    if(e&&hp>0&&e.hp===hp&&sndNear(e))sfx('miss');return r});
+  wrap('damage',(o,a)=>{const[e,d,kb,stun,from,crit]=a,was=e&&e.hp>0,fromP=from===undefined||from===P||!!sndHitCtx;
+    const r=o(...a);if(was&&sndNear(e)){
+      if(fromP)sndWeapon(sndHitCtx&&sndHitCtx.art?sndHitCtx.art.cls:curCls(),crit?'crit':'impact');
+      else if(allies.includes(from))sndWeapon(from.wcls||'권',crit?'crit':'impact',.4);
+      if(e.hp<=0)sfx('kill',{v:fromP?1:.5})
+    }return r});
+  wrap('hurtP',(o,a)=>{const hp=P.hp,r=o(...a);
+    if(P.hp<hp&&P.hp>0)sfx('hurt');else if(P.hp===hp&&P.inv<=0)sfx('dodge');return r});
+  wrap('basicStrike',(o,a)=>{if(P&&a[0]&&P.bcd<=0&&P.gcd<=0)sndWeapon(hasWeaponFor(curCls())?curCls():'권','air');return o(...a)});
+  wrap('heroAtk',(o,a)=>{if(sndCastCtx&&!sndCastCtx.played){const c=sndCastCtx;c.played=true;sndCast(c.f,c.cls,c.el)}return o(...a)});
+  wrap('useForm',(o,a)=>{const prev=sndCastCtx;
+    if(P&&P.hp>0){const artNow=art(),f=artNow&&artNow.forms[a[0]];if(f)sndCastCtx={f,cls:artNow.cls,el:pEl(),played:false}}
+    try{return o(...a)}finally{sndCastCtx=prev}});
   wrap('ultimate',(o,a)=>{const u=P.ucd,r=o(...a);if(P.ucd>u)sfx('ult');return r});
-  wrap('special',(o,a)=>{const r=o(...a);sfx('swing',{cls:'궁',v:.6});return r});
+  wrap('ultFire',(o,a)=>{const artNow=a[0];if(artNow&&artNow.ult)sndCast(artNow.ult.steps[0]||{p:'drop'},artNow.cls,pEl());return o(...a)});
+  wrap('special',(o,a)=>{const k=a[0],cd=P.scd[k],r=o(...a);if(P.scd[k]>cd)sndSpecial(k);return r});
+  wrap('bossStart',(o,a)=>{if(P&&sndNear(a[0])&&sndFxAllow('bossWarn',1))gong(ASfx,AC.currentTime,110,.13,1.4);return o(...a)});
+  wrap('clashStart',(o,a)=>{sfx('crit',{v:.7});return o(...a)});
+  wrap('duelStart',(o,a)=>{sfx('train');return o(...a)});
   wrap('leap',(o,a)=>{const q=P.qi,r=o(...a);if(P.qi<q)sfx('leap');return r});
   wrap('pickUp',(o,a)=>{const it=a[0]&&a[0].it,r=o(...a);if(r&&it)sfx(it.silver?'coin':it.item&&(it.item.slot==='book'||it.item.slot==='sbook')||it.page?'book':'item');return r});
   wrap('travel',(o,a)=>{const was=P.traveling;const r=o(...a);if(!was)sfx('travel');return r});
