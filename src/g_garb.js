@@ -81,7 +81,7 @@ function heroGarb(){
   if(!HERO_GARB[key]&&legOk()){const robe=rankRobe(L,rank);HERO_GARB[key]={leg:recolorAtlas(SHEETS.legacy.img,robe)}}   // v226: 옛 그림 셋(HERO·HBODY·HERO2)이 시트 한 장이라 한 번만 칠한다
   const imgs=HERO_GARB[key];if(!imgs)return null;
   // 시트마다 옷 색 그림 (v167: actfx는 장마다 캐릭터 몸 상자 cb 안만 칠해 푸른 이펙트는 그대로)
-  imgs.sh=imgs.sh||{};if(typeof sheetOk==='function')for(const n of['act','actfx'])if(!imgs.sh[n]&&sheetOk(n)&&(!SHEETS[n].srcF||SHEETS[n].sex===sx))imgs.sh[n]=recolorAtlas(SHEETS[n].img,rankRobe(L,rank),false,SHEETS[n].frames.map(f=>f.cb).filter(Boolean));
+  imgs.sh=imgs.sh||{};if(typeof sheetOk==='function')for(const n of['act','actfx','hand'])if(!imgs.sh[n]&&sheetOk(n)&&SHEETS[n].sex===sx)imgs.sh[n]=recolorAtlas(SHEETS[n].img,rankRobe(L,rank),false,SHEETS[n].frames.map(f=>f.cb).filter(Boolean));
   imgs.wx=imgs.sh.act;
   // 내 캐릭터는 망토를 두르지 않는다 (사용자 2026-10-13 "플레이어의 직위 망토가 어색해"): 직위는 머리 위 문장 표식(mark)으로 보인다
   return{...imgs,rank,pal:{cape:null,capeLen:0,capeEdge:null,emb:null},mark:rank>=1?{sid:P.sect,pips:rank-1,gold:rank>=4,trim:L.trim,accent:L.accent}:null}}

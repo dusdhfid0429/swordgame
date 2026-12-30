@@ -12,12 +12,12 @@ const {chromium}=require(process.env.PWPATH||'playwright');
     sock:S.clips.spear_1.f.filter(i=>f[i].sk.hand).length,noSock:S.clips.punches.f.every(i=>!f[i].sk.hand),white:(()=>{const fr=f[S.clips.punches.f[0]],w=whiteRect(S.img,...fr.r);if(!w)return false;const d=w.getContext('2d').getImageData(0,0,w.width,w.height).data;let ok=true,n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>0){n++;if(d[i]<250||d[i+1]<250||d[i+2]<250)ok=false}return ok&&n>50&&whiteRect(S.img,...fr.r)===w})(),k:sheetK('act'),kStaff:sheetK('act',S.clips.staff_1.f[0])/sheetK('act'),kPunch:sheetK('act',S.clips.punches.f[0])/sheetK('act')}});
   ok(`시트 ${s.n}장 ${s.clips}클립 · 같은 캔버스 ${s.canvas} · 창 클립 손 소켓 ${s.sock}장 · 맨손 클립 소켓 없음 ${s.noSock} · 번쩍 그림(장 하나만 흰색, 한 번 굽기) ${s.white} · 배율 ${s.k.toFixed(3)}`,
     s.n===147&&s.clips===22&&s.canvas&&s.sock>=5&&s.noSock&&s.white&&s.k>.4&&s.k<.55&&s.kStaff>1.05&&s.kStaff<1.2&&s.kPunch===1);
-  // 2. (v167 공격은 이펙트 포함판 actfx) 맨손 공격은 시트 클립(punches/kicks/combo/palm_strikes)을 쓰고 heroFrame이 시트 이름을 돌려준다. 발차기 무공은 각 줄(kicks)
+  // 2. (v167 공격은 이펙트 포함판 actfx) 맨손 공격은 시트 클립(2026-12-30부터 hand의 jab/kick/combo/round, 장풍만 actfx palm_strikes)을 쓰고 heroFrame이 시트 이름을 돌려준다. 발차기 무공은 각 줄(kicks)
   const a=await p.evaluate(()=>{P.satk=0;P.runT=0;P.sj=0;const r={};heroAtk('flat',null);r.flat=[P.ssh,P.sset.join(','),heroFrame()];heroAtk('vert',null);r.vert=P.sset.join(',');heroAtk('palm',null);r.palm=P.sset.join(',');
-    heroAtk('flat',{n:'선풍각'});r.kick=P.sset.join(',');P.satk=0;const S=SHEETS.actfx.clips;r.c={punches:S.punches.f.join(','),kicks:S.kicks.f.join(','),palm:S.palm_strikes.f.join(',')};r.after=heroFrame();return r});
+    heroAtk('flat',{n:'선풍각'});r.kick=P.sset.join(',');P.satk=0;const S=SHEETS.actfx.clips,H=SHEETS.hand.clips;r.c={punches:H.jab.f.join(','),kicks:H.kick.f.join(','),palm:S.palm_strikes.f.join(',')};r.after=heroFrame();return r});
   ok(`맨손 공격 ${a.flat[0]} ${a.flat[1]} (장 ${JSON.stringify(a.flat[2])}) · 세로 ${a.vert} · 장타 ${a.palm} · 발차기 무공 ${a.kick} · 공격 뒤 대기 ${JSON.stringify(a.after)}`,
-    a.flat[0]==='actfx'&&a.flat[1]===a.c.punches&&a.flat[2][4]==='actfx'&&a.flat[2][0]===+a.c.punches.split(',')[0]&&a.vert===a.c.kicks&&a.palm===a.c.palm&&a.kick===a.c.kicks&&!a.after[4]);
-  // 3. 운기조식·수련·피동 회피(맨손)는 시트 장, 맨손 달리기는 v189부터 검 달리기 장에서 검·검집을 지운 몸통 장(body 41~48). 검은 운기조식만 시트, 회피·달리기는 예전 그대로
+    a.flat[0]==='hand'&&a.flat[1]===a.c.punches&&a.flat[2][4]==='hand'&&a.flat[2][0]===+a.c.punches.split(',')[0]&&a.vert===a.c.kicks&&a.palm===a.c.palm&&a.kick===a.c.kicks&&a.after[4]==='hand');
+  // 3. 운기조식·수련·피동 회피(맨손)는 시트 장, 맨손 달리기는 2026-12-30부터 assets/hand(t248_handmove). 검은 운기조식만 시트, 회피·달리기는 예전 그대로
   const st=await p.evaluate(()=>{const r={};P.satk=0;P.runT=0;P.medit=true;r.med=heroFrame();P.medit=false;trnBusy={k:'str',t:0,dur:9};r.str=heroFrame();trnBusy={k:'pg2',t:0,dur:9};r.pg=heroFrame();trnBusy=null;
     P.dA=time-.1;r.dodge=heroFrame();P.dA=0;P.runT=.3;P.runPh=.2;r.run=heroFrame();P.runT=0;
     const S=SHEETS.act.clips;r.c={med:S.meditate.f,str:SHEETS.actfx.clips.strength.f,pg:S.waterfall_stance.f,dodge:S.dodge.f,run:S.run.f};
@@ -25,7 +25,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
     P.medit=true;r.swMed=heroFrame();P.medit=false;P.dA=time-.1;r.swDodge=heroFrame();P.dA=0;P.runT=.3;r.swRun=heroFrame();P.runT=0;return r});
   const inC=(f,c)=>f[4]==='act'&&c.includes(f[0]);
   ok(`운기조식 ${JSON.stringify(st.med)} · 근력 수련 ${JSON.stringify(st.str)} · 폐관 ${JSON.stringify(st.pg)} · 회피 ${JSON.stringify(st.dodge)} · 달리기 ${JSON.stringify(st.run)} · 검: 운기 ${st.swMed[4]} 회피 ${st.swDodge[4]} 달리기 ${st.swRun[4]}`,
-    inC(st.med,st.c.med)&&st.str[4]==='actfx'&&st.c.str.includes(st.str[0])&&inC(st.pg,st.c.pg)&&inC(st.dodge,st.c.dodge)&&st.run[1]&&st.run[0]>=41&&st.run[0]<=48&&!st.run[4]&&st.swMed[4]==='act'&&!st.swDodge[4]&&!st.swRun[4]);
+    inC(st.med,st.c.med)&&st.str[4]==='actfx'&&st.c.str.includes(st.str[0])&&inC(st.pg,st.c.pg)&&inC(st.dodge,st.c.dodge)&&st.run[4]==='hand'&&st.swMed[4]==='act'&&!st.swDodge[4]&&!st.swRun[4]);
   // 4. 시트 장으로 그릴 때 오류 없고, 발 기준점이 맞다: 가부좌 장의 아래끝이 발(0) 근처, 위끝은 위로
   const d=await p.evaluate(()=>{P.medit=true;draw();P.medit=false;const S=SHEETS.act,i=S.clips.meditate.f[0],f=S.frames[i],k=sheetK('act'),[x,y]=sheetXY('act',i,f.o[0],f.o[1],k);return{bottom:y+f.r[3]*k,top:sheetTop('act',i,k),x}});
   ok(`그리기 오류 없음 · 가부좌 장 아래끝 ${d.bottom.toFixed(1)} 위끝 ${d.top.toFixed(1)} 왼끝 ${d.x.toFixed(1)}`,Math.abs(d.bottom-3)<1&&d.top<-50&&d.x<0&&d.x>-60);

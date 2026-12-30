@@ -1,4 +1,5 @@
 // 경공 1·2·3단 (2026-10-12): 등급별 최고 단계, 숙련 개방, 버튼 연타 순서, 단계별 도트 줄, 비급·문파 화면
+// 맨손 1단은 새 그림(assets/hand)의 공중 돌려차기 장, 2·3단은 예전 줄 (2026-12-30)
 const {chromium}=require(process.env.PWPATH||'playwright');
 (async()=>{
   const b=await chromium.launch();const p=await b.newPage({viewport:{width:1100,height:760}});const errs=[];
@@ -15,9 +16,9 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   ok(`제운종 숙련 0→${r2.a}단, 30→${r2.b}단, 70→${r2.c}단 · 중승 연운보는 숙련 100이어도 ${r2.d}단`,r2.a===1&&r2.b===2&&r2.c===3&&r2.d===2);
   // 3. 이어 누르면 1→2→3단, 단계마다 더 멀리, 도트 줄이 j→j2→j3
   const r3=await p.evaluate(()=>{P.qi=P.maxQi;P.ggc=null;P.leap=null;const row=f=>Object.entries(A2).find(([k,v])=>f[0]>=v[0]&&f[0]<v[0]+v[1])[0];const out=[];
-    for(let i=0;i<4;i++){const x0=P.x,y0=P.y;leap();const L=P.leap;out.push({st:L&&L.st,d:L?+Math.hypot(L.ex-x0,L.ey-y0).toFixed(1):0,row:row(heroFrame()),sj:P.sjSt});P.leap=null}
+    for(let i=0;i<4;i++){const x0=P.x,y0=P.y;leap();const L=P.leap;out.push({st:L&&L.st,d:L?+Math.hypot(L.ex-x0,L.ey-y0).toFixed(1):0,row:(f=>f[4]==='hand'&&SHEETS.hand.clips.leap.f.includes(f[0])?'돌려차기':row(f))(heroFrame()),sj:P.sjSt});P.leap=null}
     return{out,c:P.ggc&&P.ggc.n}});
-  ok(`연타: ${r3.out.map(o=>`${o.st}단 ${o.d}칸 ${o.row}`).join(' → ')}`,r3.out.map(o=>o.st).join()==='1,2,3,1'&&r3.out.map(o=>o.row).join()==='j,j2,j3,j');
+  ok(`연타: ${r3.out.map(o=>`${o.st}단 ${o.d}칸 ${o.row}`).join(' → ')}`,r3.out.map(o=>o.st).join()==='1,2,3,1'&&r3.out.map(o=>o.row).join()==='돌려차기,j2,j3,돌려차기');
   // 4. 내려선 지 0.5초가 지나면 다시 1단부터
   await p.waitForTimeout(1400);const r4=await p.evaluate(()=>{P.qi=P.maxQi;const n=ggNext();return n});
   ok(`창이 닫히면 다음은 ${r4}단`,r4===1);
