@@ -231,7 +231,7 @@ function draw(){
     if(ob==='stall'){list.push({d:i+j+1,f:()=>drawStall(i,j)});continue}
     if(ob==='tent'){list.push({d:i+j+1,f:()=>drawTent({x:i,y:j})});continue}
     if(ob==='board'){list.push({d:i+j+1,f:()=>drawBoard(i,j)});continue}
-    if(ob==='wall'||ob==='pillar'||ob==='screen'){const mg=REGION().hall&&REGION().hall.mg,fn=ob==='wall'?drawWall:ob==='pillar'?drawPillar:drawScreen;list.push({d:i+j+1,f:()=>fn(i,j,mg)});continue}
+    if(ob==='wall'||ob==='pillar'||ob==='screen'){const mg=REGION().hall&&REGION().hall.mg,fn=ob==='wall'?drawWall:ob==='pillar'?room?roomPillar:drawPillar:drawScreen;list.push({d:i+j+1,f:()=>fn(i,j,mg)});continue}
     if(PROP[ob]){list.push({d:i+j+1,f:()=>drawProp(ob,i,j)});continue}   // v248 맵 소품 (r_bform.js)
     if(FURN[ob]){const mg=REGION().hall&&REGION().hall.mg;list.push({d:i+j+1,f:()=>drawFurn(ob,i,j,mg)});continue}
     if(ob.startsWith('flag:')){if(REGION().dead)continue;list.push({d:i+j+1,f:()=>drawFlag(i,j,ob.slice(5))});continue}
@@ -290,8 +290,8 @@ function draw(){
     lx.setTransform(S*dpr,0,0,S*dpr,0,0);lx.globalCompositeOperation='source-over';lx.clearRect(0,0,W,H);
     lx.fillStyle=`rgba(${room?ROOM.dk:cave&&cave.dk||'4,8,22'},${dark})`;lx.fillRect(0,0,W,H);lx.globalCompositeOperation='destination-out';
     for(const b of builds)if(b.kind!=='pavilion'){const q=scr(b.x+b.w/2,b.y+b.h+.3,20);lightAt(q[0],q[1],110,.8)}
-    if(room)lightAt(pp.x,pp.y-20,...ROOM.hero);else lightAt(pp.x,pp.y-20,240,1);
-    for(const l of lamps){const p=toScreen(l.x,l.y);if(room)lightAt(p.x,p.y-roomLampH(l),l.r+Math.sin(time*9+l.p)*4,l.a);else lightAt(p.x,p.y-30,150+Math.sin(time*9+l.p)*8,.95)}
+    if(room){lightAt(pp.x,pp.y-20,...ROOM.hero);roomLabelLight()}else lightAt(pp.x,pp.y-20,240,1);
+    for(const l of lamps){const p=toScreen(l.x,l.y);if(room)lightAt(p.x,p.y-roomLampH(l),l.r+Math.sin(time*9+l.p)*4,roomLit(l));else lightAt(p.x,p.y-30,150+Math.sin(time*9+l.p)*8,.95)}
     for(const d of drops)if(d.it.item||d.it.page){const p=toScreen(d.x,d.y);lightAt(p.x,p.y-10,60,.8)}
     if(G.giyeon){const p=toScreen(G.giyeon.x,G.giyeon.y);lightAt(p.x,p.y-20,120,.9)}
     for(const f of fx)if(f.t==='ring'||f.t==='lvl'){const p=toScreen(f.x,f.y);lightAt(p.x,p.y-(f.z||0),220,.8*f.life/(f.max||1.2))}

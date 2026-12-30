@@ -5,6 +5,26 @@
     "dark": 0.5,
     "dk": "16,9,5",
     "hero": [130, 0.55],
+    "auto": {
+      "_d": "이름 붙은 배치가 없는 전각: 용도(kit)마다 바닥, 융단·현판이 있는지, 오른쪽·왼쪽 뒷벽에 차례로 거는 것. wide 는 걸이 너비(칸)",
+      "wide": {"window": 1.6, "scroll": 0.7, "shelf": 2, "menu": 2.3, "rack": 1.7, "herbs": 1.2, "hats": 1.2, "banner": 0.9, "arms": 1.7, "bolts": 2},
+      "hall": {"floor": "plank", "carpet": 1, "plaque": 1, "R": ["window", "banner"], "L": ["window", "scroll", "window", "banner"]},
+      "office": {"floor": "plank", "carpet": 1, "plaque": 1, "R": ["scroll", "window"], "L": ["shelf", "window", "scroll"]},
+      "shrine": {"floor": "stone", "carpet": 1, "plaque": 1, "R": ["banner", "window"], "L": ["window", "scroll"]},
+      "library": {"floor": "plank", "R": ["scroll", "window"], "L": ["window", "scroll", "shelf"]},
+      "drill": {"floor": "plank", "plaque": 1, "R": ["arms", "banner"], "L": ["arms", "window", "banner"]},
+      "armory": {"floor": "stone", "R": ["arms", "window"], "L": ["arms", "banner", "arms"]},
+      "smith": {"floor": "stone", "R": ["rack", "arms", "window"], "L": ["arms", "window", "rack"]},
+      "store": {"floor": "stone", "R": ["window", "shelf"], "L": ["shelf", "window"]},
+      "shop": {"floor": "plank", "R": ["shelf", "menu", "window"], "L": ["window", "hats", "shelf"]},
+      "pharm": {"floor": "plank", "R": ["herbs", "shelf", "window"], "L": ["herbs", "window", "shelf"]},
+      "cloth": {"floor": "plank", "R": ["bolts", "window"], "L": ["bolts", "window", "bolts"]},
+      "inn": {"floor": "plank", "R": ["scroll", "menu", "window"], "L": ["window", "hats", "shelf"]},
+      "room": {"floor": "mat", "R": ["scroll", "window"], "L": ["window", "scroll", "hats"]},
+      "home": {"floor": "mat", "R": ["scroll", "window", "shelf"], "L": ["window", "scroll", "hats"]},
+      "esthome": {"floor": "plank", "R": ["scroll", "window", "shelf"], "L": ["window", "scroll", "window"]},
+      "tower": {"floor": "plank", "R": ["window", "window", "scroll"], "L": ["window", "window", "scroll"]}
+    },
     "plan": {
       "inn": {
         "w": 18,
@@ -24,7 +44,7 @@
           ["kettle", 13, 1], ["kettle", 14, 1], ["cabinet", 16, 1], ["counter", 14, 4], ["counter", 15, 4], ["onggi", 16, 3], ["jar", 16, 5], ["logs", 12, 1],
           ["desk", 13, 8], ["bed", 16, 8], ["bed", 16, 9], ["table", 14, 10], ["chest", 16, 12], ["cabinet", 15, 8]],
         "lamps": [["hang", 7.4, 4.6, 190, 1], ["hang", 5.2, 9, 200, 1], ["stand", 1, 6, 130, 0.9], ["stand", 10, 10, 150, 0.95], ["stand", 7, 12, 150, 0.95], ["fire", 13.9, 1.9, 170, 1], ["hang", 14.8, 5.2, 130, 0.8], ["stand", 12, 12, 140, 0.95], ["hang", 14.6, 9.8, 160, 0.9]],
-        "npc": {"patron": [[2.2, 8.2], [14.6, 12.2], [8.8, 5.8], [5.3, 11.6]], "intel": [[1.9, 3.3], [7.5, 2.5]]}
+        "npc": {"inn": [[7.5, 2.5]], "patron": [[2.2, 8.2], [14.6, 12.2], [8.8, 5.8], [5.3, 11.6]], "intel": [[1.9, 3.3], [9.6, 4.6]]}
       }
     }
   }

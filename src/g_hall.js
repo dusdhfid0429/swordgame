@@ -14,7 +14,7 @@ const findNpc=(reg,pred)=>{const R=REGIONS[reg];if(!R)return null;const f=L=>L&&
 const hqNpc=reg=>findNpc(reg,n=>n.hq);
 const npcsOf=reg=>{const R=REGIONS[reg];return R?[...R.npcs,...(R.halls||[]).flatMap(h=>[h.id,...(REGIONS[h.id].floorIds||[])]).flatMap(id=>REGIONS[id].npcs)]:[]};
 // 내부 맵 그리기. c: {w,h,mg(마교: 검은 벽·붉은 기둥),npcs}
-function genHall(c){if(c.room)return roomGen(c);   // 위에서 내려다보는 방 (g_room.js)
+function genHall(c){if(c.room)return roomGen(c);   // 여러 칸으로 나뉜 방 (g_room.js). 나머지도 그림은 g_room.js가 그린다
   N=c.w;NH=c.h;const r=rng(c.seed||1);map=[];objs=[];lamps=[];builds=[];rails=[];nodes=[];plots=[];tents=[];
   const mid=Math.floor(N/2);
   for(let y=0;y<NH;y++){map[y]=[];objs[y]=[];for(let x=0;x<N;x++){
@@ -23,7 +23,7 @@ function genHall(c){if(c.room)return roomGen(c);   // 위에서 내려다보는 
   for(const[x,y]of[[2,2],[N-3,2],[2,NH-3],[N-3,NH-3]])objs[y][x]='pillar';
   for(let x=mid-1;x<=mid+1;x++)objs[1][x]='screen';
   for(const[x,y]of[[mid-3,2],[mid+3,2]])if(x>2&&x<N-3){objs[y][x]='lamp';lamps.push({x:x+.5,y:y+.5,p:r()*6})}
-  hallFurnish(c,mid);
+  hallFurnish(c,mid);roomLamps(c);
 }
 // 건물 용도(kit)에 맞는 가구. 문 앞 가운데 길과 NPC 자리는 비워 둔다 (r_furn.js 가 그린다)
 // kit: inn 객잔·객청 / smith 대장간·병기당 / shop 잡화점 / pharm 약방·약당·단방 / cloth 포목점 / store 창고·병기고 / office 관아·서재 /
@@ -60,17 +60,18 @@ function hallFurnish(c,mid){const kit=c.kit||'hall',W=N,H=NH;
   // 마교 전각은 검은 벽이라 가구도 어둡게 그린다 (drawFurn 의 mg)
 }
 // 내부 맵의 바닥 그림: 나무 바닥만이라 bakeHQ 로 굽되 가장자리 어둡게 하지 않는다
-const hallRegion=(id,name,c)=>{const R={name,in:1,hall:c,theme:c.mg?'dark':'hall',size:c.w,h:c.h,gen:()=>genHall(c),bake:()=>c.room?roomBake():bakeHQ(c.mg?'dark':'hall'),
+const hallRegion=(id,name,c)=>{const R={name,in:1,hall:c,theme:c.mg?'dark':'hall',size:c.w,h:c.h,gen:()=>genHall(c),bake:()=>roomBake(),
   zone:()=>name,spawns:[],bosses:[],npcs:c.npcs,gates:[{x:Math.floor(c.w/2)+.5,y:c.h-.5,to:c.out,tx:c.tx,ty:c.ty,label:c.outName,door:1}]};
   REGIONS[id]=R;return R};
 // 바깥 지역 reg 의 건물 bi(builds 순서)에 이름 name 을 붙이고 내부 맵을 만든다. b: 건물 자리 {x,y,w,h}. ids: 안으로 들일 NPC id (없으면 비어 있는 전각)
 function hallAdd(reg,bi,b,name,ids=[],o={}){
+  if(name==='객잔')o={...o,w:GD.ROOM.plan.inn.w,h:GD.ROOM.plan.inn.h};   // 성읍 객잔은 홀·부엌·객실 (data/room.json)
   const R=REGIONS[reg];if(!R)return null;const id=hallId(reg,bi),w=o.w||(b.w>=5?18:b.w>=3?14:10),h=o.h||(b.w>=5?13:b.w>=3?12:9),mid=Math.floor(w/2);
   const dx=b.x+Math.floor(b.w/2)+.5,dy=b.y+b.h+.5;   // 앞문: 앞면 가운데 칸 (r_build.js wallFace 의 문 자리)
   const inside=[],keep=[];for(const n of R.npcs||[]){if(ids.includes(n.id))inside.push(n);else keep.push(n)}
   R.npcs=keep;
   inside.forEach((n,i)=>{n.x=i===0?mid+.5:mid+.5+(i%2?-3:3);n.y=i===0?3.6:4.4});
-  const c={w,h,mg:o.mg||R.stage&&R.stage.mg,seed:reg.length*31+bi,npcs:inside,out:reg,tx:dx,ty:dy+1,outName:R.name,kit:o.kit||hallKit(name,ids),room:o.room||null,ochre:!!(R.hq&&GD.SECT_STYLE[R.hq]&&GD.SECT_STYLE[R.hq].roof==='ochre')};
+  const c={w,h,mg:o.mg||R.stage&&R.stage.mg,seed:reg.length*31+bi,npcs:inside,out:reg,tx:dx,ty:dy+1,outName:R.name,kit:o.kit||hallKit(name,ids),room:o.room||(name==='객잔'?'inn':null),ochre:!!(R.hq&&GD.SECT_STYLE[R.hq]&&GD.SECT_STYLE[R.hq].roof==='ochre')};
   hallRegion(id,`${name}`,c);
   R.halls=R.halls||[];R.halls.push({id,bi,n:name,x:dx,y:dy});
   R.gates.push({x:dx,y:dy,to:id,tx:mid+.5,ty:h-2.5,label:name,door:1,hb:{x:b.x,y:b.y,w:b.w,h:b.h}});   // hb: 문을 정문 방향으로 옮길 때 건물을 찾는다 (g_facing.js)
