@@ -15,7 +15,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   // 8세 맨손으로 이길 수 있다: 기본 공격만으로 60초 안에 끝난다
   r=await p.evaluate(()=>{const e=mobs.find(m=>m.acadSpar==='mate');let t=0;P.target=e;for(;t<60&&G.acadDuel;t+=.1){P.target=e;update(.1)}
     return{t:Math.round(t),end:!G.acadDuel,done:!!P.acad.c.spar_mate,hp:Math.round(P.hp),next:acadCurK()}});
-  ok(`첫 대련 ${r.t}초 만에 끝남 ${r.end}, 과제 ${r.done}, 다음 ${r.next}`,r.end&&r.done&&r.next==='equip');
+  ok(`첫 대련 ${r.t}초 만에 끝남 ${r.end}, 과제 ${r.done}, 다음 ${r.next}`,r.end&&r.done&&r.next==='aid');
   // 2. 탭바 둘째 쪽: 무관 중엔 정세가 흐리고 졸업하면 밝다
   await p.waitForTimeout(700);
   r=await p.evaluate(()=>({dim:document.getElementById('tb_story').classList.contains('dim'),hist:document.getElementById('tb_hist').classList.contains('dim')}));
