@@ -6,6 +6,7 @@ const shot=n=>__dirname+'/shots/'+n+'.png';
   const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});const p=await c.newPage();
   p.on('pageerror',e=>errs.push('PE '+e.message));p.on('console',m=>{if(m.type()==='error')errs.push('CE '+m.text())});p.on('dialog',d=>d.accept());
   const ok=(name,v)=>console.log((v?'PASS ':'FAIL ')+name);
+  const landed=()=>p.waitForFunction(()=>!P.leap,null,{timeout:8000}).catch(()=>{});   // 느린 기계에서는 정해 둔 시간 안에 도약이 끝나지 않는다
   await p.goto('file://'+require('path').resolve(__dirname,'../dist/gangho.html')+'?noacad');await p.waitForTimeout(1500);
   await p.evaluate(()=>localStorage.clear());await p.tap('[data-s="new"]');await p.tap('[data-s="side:정"]');await p.tap('[data-s="cls:검"]');await p.tap('[data-s="start"]');await p.waitForTimeout(500);
   await p.evaluate(()=>{travel({to:'hq_hwasan',tx:20.5,ty:30})});await p.waitForTimeout(1500);await p.waitForFunction(()=>!(ground.src||ground).baking,{timeout:10000});   // v195: 바닥은 일꾼이 굽는다. 다 굽고 나서 시간 재기
@@ -33,7 +34,7 @@ const shot=n=>__dirname+'/shots/'+n+'.png';
   await p.evaluate(()=>{const e=mkMob('늑대',P.x,P.y+2.2);e.aggro=true;mobs.push(e);window._w=e});
   const hp0=await p.evaluate(()=>P.hp);await p.waitForTimeout(3000);
   ok('지붕 위에서는 늑대가 물지 못한다',await p.evaluate(h=>P.hp===h,hp0));
-  await p.waitForTimeout(5000);
+  const gt0=await p.evaluate(()=>time);await p.waitForFunction(t=>!window._w.aggro||time-t>8,gt0,{timeout:30000}).catch(()=>{});   // 게임 안 시간으로 잰다
   ok('6초 넘게 닿지 못하면 늑대가 포기한다',await p.evaluate(()=>!window._w.aggro));
   // 낙하 공격: 적을 고르면 그 위로 뛰어내린다
   // 명중 굴림(hitE)의 운을 빼고 늑대가 움직이지 못하게 해서 결과를 고정한다 (CI에서 간헐적으로 빗나가 실패하던 것)
@@ -42,12 +43,12 @@ const shot=n=>__dirname+'/shots/'+n+'.png';
   const s4=await p.evaluate(()=>{Math.random=window._rnd;return{hp:window._v.hp,perch:!!P.perch,z:P.z,walk:walkAt(P.x,P.y)}});
   ok(`지붕에서 적을 고르면 낙하 공격 (늑대 ${s3} → ${Math.round(s4.hp)}), 땅에 내려선다`,s4.hp<s3&&!s4.perch&&s4.z===0&&s4.walk);
   // 지붕에서 걸어 나가면 뛰어내린다
-  await p.evaluate(()=>{mobs=[];const bd=builds.find(q=>q.kind==='temple');P.x=bd.x+.5;P.y=bd.y+bd.h+.6;P.fx=0;P.fy=-1;P.qi=P.maxQi;P.target=null;leap()});await p.waitForTimeout(900);
-  await p.evaluate(()=>{for(let i=0;i<40&&P.perch;i++)perchMove(0,1,.1)});await p.waitForTimeout(700);
+  await p.evaluate(()=>{mobs=[];const bd=builds.find(q=>q.kind==='temple');P.x=bd.x+.5;P.y=bd.y+bd.h+.6;P.fx=0;P.fy=-1;P.qi=P.maxQi;P.target=null;leap()});await p.waitForTimeout(900);await landed();
+  await p.evaluate(()=>{for(let i=0;i<40&&P.perch;i++)perchMove(0,1,.1)});await p.waitForTimeout(700);await landed();
   ok('지붕 가장자리 밖으로 걸으면 뛰어내린다',await p.evaluate(()=>!P.perch&&P.z===0&&walkAt(P.x,P.y)));
   // 나무 위
   const tr=await p.evaluate(()=>{for(let j=3;j<N-3;j++)for(let i=3;i<N-3;i++)if(PERCH_TREE[objs[j][i]]&&walk(i,j+1)&&walk(i,j+2)&&Math.hypot(i-P.x,j-P.y)<20){P.x=i+.5;P.y=j+2.4;P.fx=0;P.fy=-1;P.qi=P.maxQi;leap();return[i,j]}return null});
-  await p.waitForTimeout(900);
+  await p.waitForTimeout(900);await landed();
   const s5=await p.evaluate(()=>({k:P.perch&&P.perch.k,z:P.z}));
   ok(`나무 위에 오른다 (높이 ${s5.z})`,!!tr&&s5.k==='tree'&&s5.z>20);
   await p.screenshot({path:shot('height_tree')});
@@ -60,17 +61,17 @@ const shot=n=>__dirname+'/shots/'+n+'.png';
     for(let r=2;r<=4&&!to;r++)for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){const i=q.i+dx*r,j=q.j+dy*r;if(i>2&&j>2&&i<N-3&&j<N-3&&PERCH_TREE[objs[j][i]]){to={i,j,dx,dy};break}}
     if(!to)return{none:1};const l=Math.hypot(to.dx,to.dy);joy.on=true;joy.gx=to.dx/l;joy.gy=to.dy/l;
     for(let i=0;i<3;i++)perchMove(joy.gx,joy.gy,.03);P.ggc=null;const still=!!P.perch,aim=leapAim();P.qi=P.maxQi;leap();joy.on=false;return{to,from,still,aim:!!aim}});
-  await p.waitForTimeout(900);
+  await p.waitForTimeout(900);await landed();
   const hop2=await p.evaluate(h=>({k:P.perch&&P.perch.k,i:P.perch&&P.perch.i,j:P.perch&&P.perch.j}),hop);
   ok(`나무 위에서 조이스틱을 잠깐 기울이면 떨어지지 않고 겨눈 자리가 보이며, 경공으로 그쪽 나무 위로 건너뛴다 (${hop.from?`${hop.from.i},${hop.from.j} → ${hop2.i},${hop2.j}`:'없음'})`,hop.still&&hop.aim&&hop2.k==='tree'&&(hop2.i!==hop.from.i||hop2.j!==hop.from.j)&&((hop2.i-hop.from.i)*hop.to.dx+(hop2.j-hop.from.j)*hop.to.dy)>0);
   await p.screenshot({path:shot('height_tree_hop')});
-  await p.evaluate(()=>{for(let i=0;i<45;i++)perchMove(1,0,.05)});await p.waitForTimeout(700);
+  await p.evaluate(()=>{for(let i=0;i<45;i++)perchMove(1,0,.05)});await p.waitForTimeout(700);await landed();
   ok('나무에서 조이스틱을 계속 밀면 아래로 내려온다',await p.evaluate(()=>!P.perch&&P.z===0&&walkAt(P.x,P.y)));
   // v154 (사용자): 오르는 건 1단뿐. 나무에 오르고 곧바로 이어 쓴 2단은 이동기라 다른 나무를 노리지 않고 땅으로 뛴다
   await p.evaluate(()=>{mobs=[];P.ggc=null;for(let j=3;j<N-3;j++)for(let i=3;i<N-3;i++)if(PERCH_TREE[objs[j][i]]&&walk(i,j+1)&&walk(i,j+2)&&Math.hypot(i-P.x,j-P.y)<20){P.x=i+.5;P.y=j+2.4;P.fx=0;P.fy=-1;P.qi=P.maxQi;leap();return}});
-  await p.waitForTimeout(900);
+  await p.waitForTimeout(900);await landed();
   const g2=await p.evaluate(()=>{const on=P.perch&&P.perch.k;const mx=ggMaxStage;ggMaxStage=()=>3;P.qi=P.maxQi;P.ggc={n:1,until:time+2.5};const st=ggNext();joy.on=true;joy.gx=0;joy.gy=-1;const aim=leapAim();joy.on=false;leap();ggMaxStage=mx;return{on,st,aim:!!aim,to:!!(P.leap&&P.leap.to)}});
-  await p.waitForTimeout(900);
+  await p.waitForTimeout(900);await landed();
   const g2b=await p.evaluate(()=>({perch:!!P.perch,z:P.z}));
   ok(`나무 위(${g2.on})에서 이어 쓴 경공 ${g2.st}단은 나무를 노리지 않고(겨눔 ${g2.aim}, 목표 ${g2.to}) 땅으로 뛴다 (나무 위 ${g2b.perch}, 높이 ${g2b.z})`,g2.on==='tree'&&g2.st===2&&!g2.aim&&!g2.to&&!g2b.perch&&g2b.z===0);
   // 지역을 옮기면 높이가 풀린다
