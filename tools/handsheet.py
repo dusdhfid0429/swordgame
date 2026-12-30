@@ -1,5 +1,5 @@
 """맨손(권) 주인공 시트 assets/hand, 남녀 두 벌 (2026-12-30, 동훈님이 준 그림).
-source_sheets/stand_m|f.png(서기 6장, 마젠타 바탕), move_m|f.png(걷기 8장 + 달리기 8장), run_m.png(남자 달리기 8장: 동훈님 GIF 30장에서 한 바퀴 16·17·18·19·12·29·14·15번을 골라 바탕을 마젠타로 바꾼 것), fist_m|f.png(권 공격 네 줄)을 잘라 핸드오프 포맷 hand.png(남)·hand_f.png(여) + atlas + clips로 만든다.
+source_sheets/stand_m|f.png(서기 6장, 마젠타 바탕), move_m|f.png(걷기 8장. 아래 줄의 달리기는 안 쓴다), run_m|f.png(달리기 8장: 동훈님 GIF 30장에서 한 바퀴를 골라 바탕을 마젠타로 바꾼 것. 남 16·17·18·19·12·29·14·15번, 여 24·25·26·27·20·28·22·23번), fist_m|f.png(권 공격 네 줄)을 잘라 핸드오프 포맷 hand.png(남)·hand_f.png(여) + atlas + clips로 만든다.
 - 바탕: 가장자리에서 이어진 밝은 회색(바탕·그림자·타격 빛·바람 선)만 지운다. 흰 바지는 어두운 테두리에 갇혀 있어 남는다.
 - 자리: 줄의 바닥선에 발을, 허리띠 높이의 옷 가운데를 가로 기준에 맞춘다. 떠 있는 장은 뜬 만큼 올린다.
 - 남녀는 같은 장 자리(rect·offset)를 쓴다: 장마다 두 그림을 다 담는 상자 (r_sheet.js heroSexSync가 그림만 바꿔 끼운다).
@@ -56,21 +56,15 @@ def tone(rgb, robe=1.0):
     v = np.where(navy[..., None], v * robe, v)
     return np.clip(np.where(skin[..., None], v * .93, v), 0, 255)
 
-# 여자 걷기·달리기 원본은 앞뒤 반 바퀴가 모두 밝은(가까운) 다리만 앞으로 나온다. 몸 모양은 두고 다리 명암을 바꿔 왼발·오른발이 번갈아 나오게 한다
-# walk: 가까운 다리와 먼 다리의 명암을 맞바꾸는 장. run: 앞에 나온 다리가 가까운(밝은) 다리인지
-LEGS = {'walk': [0, 0, 0, 1, 1, 1, 1, 0], 'run': [1, 0, 0, 0, 0, 1, 1, 1]}
-def swap_legs(f, row, i):
-    if row == 'walk' and not LEGS[row][i]: return f
+# 여자 걷기 원본은 앞뒤 반 바퀴가 모두 밝은(가까운) 다리만 앞으로 나온다. 몸 모양은 두고 3~6번 장의 다리 명암을 맞바꿔 두 발이 번갈아 나오게 한다
+def swap_legs(f):
     v = f[..., :3].astype(float); h = v.shape[0]; l = v.mean(2)
     lab, n = nd.label((f[..., 3] > 200) & (l > 118) & (v.max(2) - v.min(2) < 40) & (np.arange(h)[:, None] > h * .42))
-    legs = []
     for q in range(1, n + 1):
         m = lab == q; yy, xx = np.nonzero(m)
-        if len(yy) >= 20 and h * .54 < yy.mean() < h * .93: legs.append((len(yy), xx.mean(), float(np.median(l[m])), m))   # 소매 끝동과 신발 밑창은 빼고
-    legs.sort(key=lambda t: -t[0]); mid = (legs[0][1] + legs[1][1]) / 2
-    for size, x, med, m in legs:
-        near = med < 190 if row == 'walk' else (x > mid) == bool(LEGS[row][i])
-        v[m] *= (226 if near else 166) / med if size >= 100 else (1.33 if near else .75) if (med < 190) == near else 1
+        if len(yy) < 20 or not h * .54 < yy.mean() < h * .93: continue   # 소매 끝동과 신발 밑창은 빼고
+        med = float(np.median(l[m])); near = med < 190
+        v[m] *= (226 if near else 166) / med if len(yy) >= 100 else 1.33 if near else .75
     return np.dstack([np.clip(v, 0, 242), f[..., 3]]).astype('uint8')
 
 def torso_x(f):
@@ -81,7 +75,7 @@ def torso_x(f):
 # 시트의 줄: 이름 → (파일, 위, 아래, 장 수, 쓰는 장, 떠 있을 수 있는 장, 배율). 배율은 여자 그림을 남자와 같은 키로 맞춘다
 A8 = list(range(8))
 ROWS = {'m': {'stand': ('stand', 100, 700, 6, [0, 2, 3], [], .425), 'walk': ('move', 130, 362, 8, A8, [], 1), 'run': ('run', 10, 335, 8, A8, A8, .69)},
-        'f': {'stand': ('stand', 100, 700, 6, [0, 2, 3], [], .427), 'walk': ('move', 55, 341, 8, A8, [], .8), 'run': ('move', 430, 696, 8, A8, A8, .8)}}
+        'f': {'stand': ('stand', 100, 700, 6, [0, 2, 3], [], .427), 'walk': ('move', 55, 341, 8, A8, [], .8), 'run': ('run', 5, 335, 8, A8, A8, .67)}}
 for g in 'mf':
     ROWS[g].update({'jab': ('fist', 28, 180, 7, [0, 1, 2, 3, 5], [], 1), 'kick': ('fist', 208, 360, 7, [1, 2, 3, 5], [], 1),
                     'round': ('fist', 390, 541, 8, [0, 1, 2, 3, 5, 6], [1, 2, 3, 5], 1), 'combo': ('fist', 572, 722, 7, [0, 1, 2, 4, 5], [], 1)})
@@ -101,7 +95,7 @@ def rows_of(g):
     for name, (src, y0, y1, n, use, air, k) in ROWS[g].items():
         fs = cut(os.path.join(D, 'source_sheets', f'{src}_{g}.png'), y0, y1, n, {'fist': .8, 'run': 1.05}.get(src, .92)); base = max(b for _, b in fs)
         for i in use:
-            f, b = fs[i]; f = swap_legs(f, name, i) if g == 'f' and name in LEGS else f; lift = round((base - b) * k) if i in air else 0
+            f, b = fs[i]; f = swap_legs(f) if g == 'f' and name == 'walk' and 3 <= i <= 6 else f; lift = round((base - b) * k) if i in air else 0
             if k != 1: f = np.asarray(Image.fromarray(f, 'RGBA').resize((round(f.shape[1] * k), round(f.shape[0] * k)), Image.LANCZOS))
             out[name, i] = (f, FX - torso_x(f), FY - f.shape[0] - lift)
     # 서기는 발이 움직이지 않게 첫 장의 신발 왼끝에 맞춘다
