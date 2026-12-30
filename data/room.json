@@ -1,0 +1,51 @@
+{
+  "ROOM": {
+    "d": "위에서 내려다보는 실내 (동훈님 2026-12-30). 지붕을 걷어 낸 방: 뒤쪽 두 벽은 높게, 앞쪽 두 벽은 낮은 문턱으로 잘라 안이 보인다. H 벽 높이(px), dark 늘 깔리는 어둠(밤낮 같다), dk 어둠 색, hero 주인공 둘레 빛 [반지름, 세기]. plan: 방 배치 이름 → w·h 칸, up 위층 크기(누각), floors 바닥 [종류, x0, y0, x1, y1], rugs 돗자리 [x0,y0,x1,y1], cush 방석 [x,y], cols 세로 칸막이 [x, y0, 칸마다 글자, 들보가 끝나는 y], rows 가로 칸막이 [y, x0, 글자, 들보가 끝나는 x] (h 낮은 벽, o 트인 문), posts 온기둥, stubs 잘린 앞 기둥, wallR 오른쪽 뒷벽·wallL 왼쪽 뒷벽에 거는 것 [종류, 자리(칸), 너비(칸)], furn 가구 [종류,x,y], lamps 등 [종류,x,y,빛 반지름,세기] (hang 천장 등롱, stand 촛대, fire 아궁이 불빛), npc 사람 자리 {id:[[x,y],…]}.",
+    "H": 96,
+    "dark": 0.5,
+    "dk": "16,9,5",
+    "hero": [130, 0.55],
+    "auto": {
+      "_d": "이름 붙은 배치가 없는 전각: 용도(kit)마다 바닥, 융단·현판이 있는지, 오른쪽·왼쪽 뒷벽에 차례로 거는 것. wide 는 걸이 너비(칸)",
+      "wide": {"window": 1.6, "scroll": 0.7, "shelf": 2, "menu": 2.3, "rack": 1.7, "herbs": 1.2, "hats": 1.2, "banner": 0.9, "arms": 1.7, "bolts": 2},
+      "hall": {"floor": "plank", "carpet": 1, "plaque": 1, "R": ["window", "banner"], "L": ["window", "scroll", "window", "banner"]},
+      "office": {"floor": "plank", "carpet": 1, "plaque": 1, "R": ["scroll", "window"], "L": ["shelf", "window", "scroll"]},
+      "shrine": {"floor": "stone", "carpet": 1, "plaque": 1, "R": ["banner", "window"], "L": ["window", "scroll"]},
+      "library": {"floor": "plank", "R": ["scroll", "window"], "L": ["window", "scroll", "shelf"]},
+      "drill": {"floor": "plank", "plaque": 1, "R": ["arms", "banner"], "L": ["arms", "window", "banner"]},
+      "armory": {"floor": "stone", "R": ["arms", "window"], "L": ["arms", "banner", "arms"]},
+      "smith": {"floor": "stone", "R": ["rack", "arms", "window"], "L": ["arms", "window", "rack"]},
+      "store": {"floor": "stone", "R": ["window", "shelf"], "L": ["shelf", "window"]},
+      "shop": {"floor": "plank", "R": ["shelf", "menu", "window"], "L": ["window", "hats", "shelf"]},
+      "pharm": {"floor": "plank", "R": ["herbs", "shelf", "window"], "L": ["herbs", "window", "shelf"]},
+      "cloth": {"floor": "plank", "R": ["bolts", "window"], "L": ["bolts", "window", "bolts"]},
+      "inn": {"floor": "plank", "R": ["scroll", "menu", "window"], "L": ["window", "hats", "shelf"]},
+      "room": {"floor": "mat", "R": ["scroll", "window"], "L": ["window", "scroll", "hats"]},
+      "home": {"floor": "mat", "R": ["scroll", "window", "shelf"], "L": ["window", "scroll", "hats"]},
+      "esthome": {"floor": "plank", "R": ["scroll", "window", "shelf"], "L": ["window", "scroll", "window"]},
+      "tower": {"floor": "plank", "R": ["window", "window", "scroll"], "L": ["window", "window", "scroll"]}
+    },
+    "plan": {
+      "inn": {
+        "w": 18,
+        "h": 14,
+        "up": [14, 12],
+        "floors": [["plank", 1, 1, 11.5, 13], ["stone", 11.5, 1, 17, 7.5], ["mat", 11.5, 7.5, 17, 13]],
+        "rugs": [[2.1, 5.3, 4.9, 7.7], [6.1, 6.3, 8.9, 8.7], [2.1, 9.3, 4.9, 11.7], [13, 9.6, 15.6, 11.8]],
+        "cush": [[2.7, 6.5], [4.4, 6.5], [6.7, 7.5], [8.4, 7.5], [2.7, 10.5], [4.4, 10.5], [13.5, 10.6], [15.1, 10.6]],
+        "cols": [[11.5, 1, "hhoohhhhoohh", 7.5]],
+        "rows": [[7.5, 11.5, "ohhhhh", 17]],
+        "posts": [[1, 1], [1, 13], [17, 1], [11.5, 1], [11.5, 7.5], [17, 7.5]],
+        "stubs": [[11.5, 13], [17, 13], [9, 13], [10, 13]],
+        "wallR": [["scroll", 4.55, 0.7], ["shelf", 5.6, 2.6], ["menu", 8.6, 2.3], ["rack", 12, 1.7], ["window", 14, 1.4], ["herbs", 15.7, 1.1]],
+        "wallL": [["window", 2.7, 1.7], ["hats", 4.9, 1.2], ["window", 6.6, 1.7], ["scroll", 8.8, 0.7], ["shelf", 9.9, 2]],
+        "furn": [["shelf", 6, 1], ["cabinet", 7, 1], ["shelf", 8, 1], ["counter", 6, 3], ["counter", 7, 3], ["counter", 8, 3], ["onggi", 10, 1], ["jar", 10, 2],
+          ["table", 3, 6], ["table", 7, 7], ["table", 3, 10], ["chest", 1, 4], ["cabinet", 1, 8], ["jar", 1, 12], ["jar", 2, 12],
+          ["kettle", 13, 1], ["kettle", 14, 1], ["cabinet", 16, 1], ["counter", 14, 4], ["counter", 15, 4], ["onggi", 16, 3], ["jar", 16, 5], ["logs", 12, 1],
+          ["desk", 13, 8], ["bed", 16, 8], ["bed", 16, 9], ["table", 14, 10], ["chest", 16, 12], ["cabinet", 15, 8]],
+        "lamps": [["hang", 7.4, 4.6, 190, 1], ["hang", 5.2, 9, 200, 1], ["stand", 1, 6, 130, 0.9], ["stand", 10, 10, 150, 0.95], ["stand", 7, 12, 150, 0.95], ["fire", 13.9, 1.9, 170, 1], ["hang", 14.8, 5.2, 130, 0.8], ["stand", 12, 12, 140, 0.95], ["hang", 14.6, 9.8, 160, 0.9]],
+        "npc": {"inn": [[7.5, 2.5]], "patron": [[2.2, 8.2], [14.6, 12.2], [8.8, 5.8], [5.3, 11.6]], "intel": [[1.9, 3.3], [9.6, 4.6]]}
+      }
+    }
+  }
+}

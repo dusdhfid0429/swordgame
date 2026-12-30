@@ -206,7 +206,7 @@ function draw(){
   if(shake>0)ctx.translate((Math.random()-.5)*24*shake,(Math.random()-.5)*24*shake);
   if(!vistaBg()){ctx.fillStyle=terrBg();ctx.fillRect(-30,-30,W+60,H+60)}   // 고화질 시안: 원경 (g_vista.js)
   SM=P?seasonMix():null;SL_BUDGET=1;bcFrame();   // v173: 계절·날씨 (g_season.js)
-  const o=toScreen0(0,0);vistaExt(o);if(ground.chunked)drawChunks(ground,o);else if(ground.elev){const pw=ground.padW;ctx.drawImage(ground,o.x-NH*TW/2,o.y-pw,(N+NH)*TW/2,(N+NH)*TH/2+pw)}   // v179: 높낮이 맵은 위로 키운 바닥 그림 (g_elev.js)
+  const o=toScreen0(0,0);vistaExt(o);if(ground.chunked)drawChunks(ground,o);else if(ground.elev||ground.room){const pw=ground.padW;ctx.drawImage(ground,o.x-NH*TW/2,o.y-pw,(N+NH)*TW/2,(N+NH)*TH/2+pw)}   // v179: 높낮이 맵은 위로 키운 바닥 그림 (g_elev.js)
   else{const gx=o.x-NH*TW/2,gw=(N+NH)*TW/2,gh=(N+NH)*TH/2;ctx.drawImage(ground,gx,o.y,gw,gh);seasonGround(ground,gx,o.y,gw,gh)}
   vistaGround(o);   // 고화질 시안: 그림 바닥 질감 (g_vista.js)
   if(typeof drawGore==='function')drawGore();   // 멸문 폐허의 핏자국 (g_ruin.js)
@@ -220,17 +220,18 @@ function draw(){
   seasonWet();   // v173: 비 온 뒤 물웅덩이
   if(P.path&&P.path.length){const l=P.path[P.path.length-1],p=toScreen(l.x,l.y),k=(time*2)%1;ctx.strokeStyle=`rgba(230,200,120,${1-k})`;ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(p.x,p.y,6+k*10,3+k*5,0,0,7);ctx.stroke()}
   if(P.target&&P.target.hp>0){const p=toScreen(P.target.x,P.target.y);ctx.strokeStyle=P.target.d.hostile||P.target.aggro?'rgba(220,60,40,.85)':'rgba(230,200,120,.85)';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(p.x,p.y,18,8,0,0,7);ctx.stroke()}
+  const room=roomPlan();   // 위에서 내려다보는 방: 둘레 벽·칸막이는 g_room.js roomDraw가 그린다
   const list=[],pp=toScreen(P.x,P.y),vis=(x,y,m=90)=>{const p=toScreen(x,y);return p.x>-m&&p.x<W+m&&p.y>-40&&p.y<H+200};
   // 큰 지역은 사람 둘레만 살핀다
   const vr=Math.ceil(W/TW+H/TH)+4,j0=Math.max(0,Math.floor(P.y)-vr),j1=Math.min(NH,Math.floor(P.y)+vr),i0=Math.max(0,Math.floor(P.x)-vr),i1=Math.min(N,Math.floor(P.x)+vr);
   const mouthAt=ptMouthOn();   // 그림 동굴 입구 자리 (g_portal.js)
-  for(let j=j0;j<j1;j++)for(let i=i0;i<i1;i++){let ob=objs[j][i];if(!ob||ob==='lamp'||ob==='B'||ob==='cliff')continue;if(mouthAt&&NATURAL.has(ob)&&!(ob=ptMouthClear(mouthAt,ob,i,j)))continue;
+  for(let j=j0;j<j1;j++)for(let i=i0;i<i1;i++){let ob=objs[j][i];if(!ob||ob==='lamp'||ob==='B'||ob==='cliff'||ob==='rwall'||room&&ob==='wall')continue;if(mouthAt&&NATURAL.has(ob)&&!(ob=ptMouthClear(mouthAt,ob,i,j)))continue;
     if(ob!=='rock'&&NATURAL.has(ob)&&!REGION().cave&&gateLow(i,j)&&!(P.perch&&P.perch.i===i&&P.perch.j===j))ob='rock';   // 출입구를 가리는 나무·봉우리는 낮은 바위로 (g_facing.js)
     const p=toScreen(i+.5,j+.5);if(p.x<-90||p.x>W+90||p.y<-20||p.y>H+190)continue;
     if(ob==='stall'){list.push({d:i+j+1,f:()=>drawStall(i,j)});continue}
     if(ob==='tent'){list.push({d:i+j+1,f:()=>drawTent({x:i,y:j})});continue}
     if(ob==='board'){list.push({d:i+j+1,f:()=>drawBoard(i,j)});continue}
-    if(ob==='wall'||ob==='pillar'||ob==='screen'){const mg=REGION().hall&&REGION().hall.mg,fn=ob==='wall'?drawWall:ob==='pillar'?drawPillar:drawScreen;list.push({d:i+j+1,f:()=>fn(i,j,mg)});continue}
+    if(ob==='wall'||ob==='pillar'||ob==='screen'){const mg=REGION().hall&&REGION().hall.mg,fn=ob==='wall'?drawWall:ob==='pillar'?room?roomPillar:drawPillar:drawScreen;list.push({d:i+j+1,f:()=>fn(i,j,mg)});continue}
     if(PROP[ob]){list.push({d:i+j+1,f:()=>drawProp(ob,i,j)});continue}   // v248 맵 소품 (r_bform.js)
     if(FURN[ob]){const mg=REGION().hall&&REGION().hall.mg;list.push({d:i+j+1,f:()=>drawFurn(ob,i,j,mg)});continue}
     if(ob.startsWith('flag:')){if(REGION().dead)continue;list.push({d:i+j+1,f:()=>drawFlag(i,j,ob.slice(5))});continue}
@@ -282,15 +283,15 @@ function draw(){
   else if(w==='폭염'){ctx.globalCompositeOperation='soft-light';ctx.fillStyle='rgba(255,170,60,.45)';ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='source-over'}
   // night and the cave: darkness with holes cut by the hero's aura, lanterns and qi bursts
   const cave=REGION().cave||inCave(Math.floor(P.x),Math.floor(P.y));
-  const dark=Math.max(cave?cave.dark||.55:0,Math.min(.85,darkLvl()+(REGION().in||REGION().hall?0:worldMul('dark',0)))),   // v153: 마교가 천하통일하면 하늘이 어둡다
-    sunH=-Math.cos(tod*Math.PI*2),dusk=cave?0:Math.max(0,1-Math.abs(sunH)/.4);
+  const dark=room?ROOM.dark:Math.max(cave?cave.dark||.55:0,Math.min(.85,darkLvl()+(REGION().in||REGION().hall?0:worldMul('dark',0)))),   // v153: 마교가 천하통일하면 하늘이 어둡다
+    sunH=-Math.cos(tod*Math.PI*2),dusk=cave||room?0:Math.max(0,1-Math.abs(sunH)/.4);
   if(dusk>0){ctx.globalCompositeOperation='soft-light';ctx.fillStyle=`rgba(255,120,40,${.5*dusk})`;ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='source-over'}
   if(dark>.01){
     lx.setTransform(S*dpr,0,0,S*dpr,0,0);lx.globalCompositeOperation='source-over';lx.clearRect(0,0,W,H);
-    lx.fillStyle=`rgba(${cave&&cave.dk||'4,8,22'},${dark})`;lx.fillRect(0,0,W,H);lx.globalCompositeOperation='destination-out';
+    lx.fillStyle=`rgba(${room?ROOM.dk:cave&&cave.dk||'4,8,22'},${dark})`;lx.fillRect(0,0,W,H);lx.globalCompositeOperation='destination-out';
     for(const b of builds)if(b.kind!=='pavilion'){const q=scr(b.x+b.w/2,b.y+b.h+.3,20);lightAt(q[0],q[1],110,.8)}
-    lightAt(pp.x,pp.y-20,240,1);
-    for(const l of lamps){const p=toScreen(l.x,l.y);lightAt(p.x,p.y-30,150+Math.sin(time*9+l.p)*8,.95)}
+    if(room){lightAt(pp.x,pp.y-20,...ROOM.hero);roomLabelLight()}else lightAt(pp.x,pp.y-20,240,1);
+    for(const l of lamps){const p=toScreen(l.x,l.y);if(room)lightAt(p.x,p.y-roomLampH(l),l.r+Math.sin(time*9+l.p)*4,roomLit(l));else lightAt(p.x,p.y-30,150+Math.sin(time*9+l.p)*8,.95)}
     for(const d of drops)if(d.it.item||d.it.page){const p=toScreen(d.x,d.y);lightAt(p.x,p.y-10,60,.8)}
     if(G.giyeon){const p=toScreen(G.giyeon.x,G.giyeon.y);lightAt(p.x,p.y-20,120,.9)}
     for(const f of fx)if(f.t==='ring'||f.t==='lvl'){const p=toScreen(f.x,f.y);lightAt(p.x,p.y-(f.z||0),220,.8*f.life/(f.max||1.2))}
@@ -299,7 +300,7 @@ function draw(){
     runHooks('darkLights');   // 동굴 시안: 수정·횃불·용암 빛 (g_cave.js)
     ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(L,0,0);ctx.setTransform(S*dpr,0,0,S*dpr,0,0);
     ctx.globalCompositeOperation='lighter';
-    for(const l of lamps){const p=toScreen(l.x,l.y),g=ctx.createRadialGradient(p.x,p.y-30,0,p.x,p.y-30,120);g.addColorStop(0,`rgba(255,150,60,${.22*dark})`);g.addColorStop(1,'rgba(255,120,40,0)');ctx.fillStyle=g;ctx.fillRect(p.x-120,p.y-150,240,240)}
+    if(!room)for(const l of lamps){const p=toScreen(l.x,l.y),g=ctx.createRadialGradient(p.x,p.y-30,0,p.x,p.y-30,120);g.addColorStop(0,`rgba(255,150,60,${.22*dark})`);g.addColorStop(1,'rgba(255,120,40,0)');ctx.fillStyle=g;ctx.fillRect(p.x-120,p.y-150,240,240)}
     ctx.globalCompositeOperation='source-over';
   }
   runHooks('afterDark');   // 동굴 시안: 어둠 위의 빛과 움직임 (g_cave.js)
@@ -334,7 +335,7 @@ function vignette(){const w=Math.ceil(VW_PX||W),h=Math.ceil(VH_PX||H);   // v219
 // minimap: baked terrain + live dots
 const MINI=$('mini'),mctx=MINI.getContext('2d');let miniBase=null;
 function bakeMini(){const c=document.createElement('canvas');c.width=150;c.height=84;const g=c.getContext('2d');const col=['#3e5a2a','#8a7454','#2a4a5a','#7a5a3a','#8a8678','#5a4430','#3a3634','#6a5a44','#d8dde4','#4a4a30','#8a4a32','#2a2626','#c8a870','#7a5a3a'];
-  for(let y=0;y<NH;y++)for(let x=0;x<N;x++){if(shapeOut(x,y))continue;const[px,py]=miniXY(x+.5,y+.5),ms=80/(N+NH);g.fillStyle=objs[y][x]&&objs[y][x]!=='lamp'?(objs[y][x]==='B'||objs[y][x]==='tent'?'#c9b48a':objs[y][x]==='wall'||objs[y][x]==='pillar'||objs[y][x]==='screen'||objs[y][x]==='stupa'?'#8a8678':FURN[objs[y][x]]?'#6a4a2a':objs[y][x]==='cwall'||objs[y][x]==='cvoid'?'#141210':objs[y][x]==='jwall'?'#cfc3a8':objs[y][x]==='cmouth'?'#c9a14a':objs[y][x]==='spire'?'#7a766e':objs[y][x]==='plum'?'#6a3a4a':objs[y][x]==='maple'?'#6a3a1a':'#26381a'):col[map[y][x].g];g.fillRect(px-1.5*ms,py-ms,3.2*ms,2.2*ms)}elevMini(g);miniBase=c}
+  for(let y=0;y<NH;y++)for(let x=0;x<N;x++){if(shapeOut(x,y))continue;const[px,py]=miniXY(x+.5,y+.5),ms=80/(N+NH);g.fillStyle=objs[y][x]&&objs[y][x]!=='lamp'?(objs[y][x]==='B'||objs[y][x]==='tent'?'#c9b48a':objs[y][x]==='wall'||objs[y][x]==='rwall'||objs[y][x]==='pillar'||objs[y][x]==='screen'||objs[y][x]==='stupa'?'#8a8678':FURN[objs[y][x]]?'#6a4a2a':objs[y][x]==='cwall'||objs[y][x]==='cvoid'?'#141210':objs[y][x]==='jwall'?'#cfc3a8':objs[y][x]==='cmouth'?'#c9a14a':objs[y][x]==='spire'?'#7a766e':objs[y][x]==='plum'?'#6a3a4a':objs[y][x]==='maple'?'#6a3a1a':'#26381a'):col[map[y][x].g];g.fillRect(px-1.5*ms,py-ms,3.2*ms,2.2*ms)}elevMini(g);miniBase=c}
 const miniXY=(x,y)=>[75+((x-y)-(N-NH)/2)*148/(N+NH),2+(x+y)*80/(N+NH)];   // 가로 N 세로 NH 마름모를 150×84 안에
 function drawMini(){if(!P)return;if(!miniBase)bakeMini();mctx.clearRect(0,0,150,84);mctx.drawImage(miniBase,0,0);
   for(const m of mobs){const[x,y]=miniXY(m.x,m.y);mctx.fillStyle=m.d.boss?'#ff5040':m.d.fac&&peaceful(m)?'#7ab0e0':m.d.hostile?'#d06050':m.d.villager?'#c8c0a8':'#a0c080';mctx.fillRect(x-1,y-1,m.d.boss?3:2,m.d.boss?3:2)}
