@@ -10,10 +10,10 @@ function blobImg(im,src){const u=blobUrl(src);if(!u){im.src=src;return im}
 {const el=document.getElementById('sheets'),J=el?JSON.parse(el.textContent):{},T={};document.querySelectorAll('script.sh').forEach(e=>{T[/** @type {HTMLElement} */(e).dataset.k]=e.textContent;e.remove()});
   for(const n in J){const s=J[n],img=blobImg(new Image(),T[n]);SHEETS[n]={img,frames:s.frames,clips:s.clips,imgM:img,srcF:T[n+'_f']||null,sex:'m'}}
   if(el)el.remove()}   // 큰 base64 글을 문서에 남기지 않는다
-// 2026-12-22 (동훈님 "성별 고를 수 있게"): 여자 주인공이면 주인공 시트(act·actfx·legacy)의 그림만 imgF로 바꿔 끼운다. 장 자리(frames)는 남녀가 같다.
+// 2026-12-22 (동훈님 "성별 고를 수 있게"): 여자 주인공이면 주인공 시트(act·actfx·legacy·hand)의 그림만 imgF로 바꿔 끼운다. 장 자리(frames)는 남녀가 같다.
 // 여자 그림은 처음 필요할 때 연다(메모리). 옷 색 그림(HERO_GARB)은 성별마다 따로 칠한다(g_garb.js 열쇠 _f)
 function heroSexSync(){const f=typeof P!=='undefined'&&P&&P.sex==='f'?'f':'m';
-  for(const n of['act','actfx','legacy']){const s=SHEETS[n];if(!s||s.sex===f)continue;
+  for(const n of['act','actfx','legacy','hand']){const s=SHEETS[n];if(!s||s.sex===f)continue;
     if(f==='f'){if(!s.srcF)continue;if(!s.imgF){s.imgF=blobImg(new Image(),s.srcF);s.srcF='열었음'}if(!s.imgF.complete||!s.imgF.naturalWidth)continue;s.img=s.imgF}else s.img=s.imgM;s.sex=f}}
 // 맞을 때 번쩍이는 흰 그림: 시트 전체를 흰색으로 한 벌 더 굽던 것(시트·옛 아틀라스 합쳐 약 46MB)을, 실제로 번쩍인 장 하나 크기로만 처음 쓸 때 굽는다 (사용자 2026-10-24 "게임이 자꾸 꺼져")
 // 그림 img의 (x,y,w,h) 조각을 흰 실루엣으로. 아직 안 불렸으면 null
@@ -27,7 +27,7 @@ function drawPart(img,flash,sx,sy,sw,sh,dx,dy,dw,dh){const w=flash&&whiteRect(im
 const sheetOk=n=>{const s=SHEETS[n];return!!s&&s.img.complete&&s.img.naturalWidth>0};
 const sheetClip=(n,c)=>{const s=SHEETS[n];return s&&s.clips[c]||null};
 // 시트의 서 있는 키를 원본 주인공(155px × .47)과 맞춘 배율
-const SHEET_K={wuxia:.47*155/157,act:.47*155/157/1.035,actfx:.47*155/157/1.035};   // v167 actfx는 act와 같은 크기로 잘렸다(캐릭터 상자 높이 같음)   // 서 있는 장(punches 첫 장 등)이 158px 안팎. v166 act는 같은 원화를 3.5% 크게 잘라 냈다(tools/actsheet.py 겹침 배율)
+const SHEET_K={wuxia:.47*155/157,act:.47*155/157/1.035,actfx:.47*155/157/1.035,hand:.35};   // v167 actfx는 act와 같은 크기로 잘렸다(캐릭터 상자 높이 같음)   // 서 있는 장(punches 첫 장 등)이 158px 안팎. v166 act는 같은 원화를 3.5% 크게 잘라 냈다(tools/actsheet.py 겹침 배율)
 // v127: 장 번호 i를 주면 그 장이 속한 클립의 배율(data/anim.json ANIM.sheetK)도 곱한다 — 무기 공격 클립이 맨손 클립보다 작게 그려져 있어서
 const sheetK=(n,i)=>(SHEET_K[n]||.5)*(i==null?1:sheetClipK(n,i));
 const _CLIPK={};

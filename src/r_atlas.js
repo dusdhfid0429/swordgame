@@ -34,7 +34,10 @@ function heroAtk(kind,f){if(!kind){P.hc=((P.hc|0)+1)%3;kind=['flat','vert','diag
   // v123: 핸드오프 시트의 공격 클립이 그 줄에 바인딩돼 있고 시트가 읽혔으면 그 장 배열을 쓴다 (P.ssh = 시트 이름)
   // v167: 이펙트·무기 그림이 든 actfx 시트가 읽혔으면 그것, 아니면 act. v214: 내공이 바닥난 기본 공격(f 없음)은 이펙트 없는 act
   P.ssh=null;const wx=ANIM.atk.wx&&ANIM.atk.wx[row],sn=(wx&&wx.sheet?[wx.sheet]:ANIM.atk.wxSheet||[]).filter(n=>f||n!=='actfx'||!noQi()).find(n=>sheetOk(n)&&wx&&wx[kind]&&sheetClip(n,wx[kind]))||'act',wc=wx&&wx[kind]&&sheetClip(sn,wx[kind]);
-  if(wc&&sheetOk(sn)){P.sset=wc.f;P.ssh=sn}
+  // 2026-12-30 맨손 공격 그림(assets/hand)이 있으면 그것부터
+  const hc=sheetOk('hand')&&ANIM.atk.hand[row]&&sheetClip('hand',ANIM.atk.hand[row][kind]);
+  if(hc){P.sset=hc.f;P.ssh='hand'}
+  else if(wc&&sheetOk(sn)){P.sset=wc.f;P.ssh=sn}
   else if(w!=='검'&&hero2Ok()&&W2SET[row]){const s=W2SET[row][kind]||(kind==='palm'?W2SET.권.palm.map(i=>a2i('권',i)):null);
     if(s){P.sset=kind==='palm'&&!W2SET[row].palm?s:s.map(i=>a2i(row,i));P.ss2=1}}
   if(!P.ss2&&!P.ssh)P.sset=w==='검'?HSET[kind]:(WSET[w]||WSET.권)[kind];
@@ -51,6 +54,8 @@ function trainClip(tk){const b=ANIM.hero.base;for(const k of[(b.train||{})[tk],(
 const clipOut=(c,u,lk)=>[clipAt(c,u),c.a==='body',c.lk||(c.a==='body'?lk:''),c.a==='a2',SHEETS[c.a]?c.a:null];
 // returns [frame, use body atlas, weapon line kind ('b' blade, 's' scabbard, 'p' polearm, '' none), use atlas 2 (HF2)]
 // 상태 우선순위: 경공 > 보법 > 피동 회피 > 위빙 > 공격 > 달리기 > 대기 (상태 하나, 클립은 무기 variant가 고른다)
+// 걷는 중인가: 막 움직이기 시작했고, 질주·싸움·표적 쫓기가 아니고, 몸이 아주 빠르지 않을 때 (data/anim.json ANIM.walk)
+function heroWalks(){const w=ANIM.walk;return(P.runPh||0)<w.sec&&!P.run&&!P.target&&moveSpd()<w.spd&&!inCombat()}
 function heroFrame(){
   const w=heroCls(),h2=hero2Ok(),v=ANIM.hero[w]||{},lk=v.lk||ANIM.hero.base.lk||'';
   // 경공 1~3단 (두 번째 시트). 시트가 없으면 variant의 jumpNb
@@ -68,14 +73,15 @@ function heroFrame(){
   // 피동 회피 (측면 회피 줄) 0.45초
   if(P.dA&&h2&&time>=P.dA&&P.satk<=0){const c=heroClip('dodge',w)||CLIP.dodge;if(time-P.dA<c.dur)return clipOut(c,(time-P.dA)/c.dur*clipFrames(c).length,lk)}
   // 맨손으로 상대를 마주 보고 서 있으면 위빙
-  if(w==='권'&&h2&&P.satk<=0&&P.runT<=0&&P.target&&P.target.hp>0&&dist(P.target,P)<4){const c=CLIP.weave;return clipOut(c,time*c.fps,lk)}
+  if(w==='권'&&h2&&P.satk<=0&&P.runT<=0&&P.target&&P.target.hp>0&&dist(P.target,P)<4){const c=heroClip('guard',w)||CLIP.weave;return clipOut(c,time*c.fps,lk)}
   // 공격: heroAtk가 고른 장 배열(P.sset), 장 배분은 atkIdx
   if(P.satk>0){const s=P.sset,i=s[atkIdx(1-P.satk/P.satkMax,s.length)];if(P.ssh&&sheetOk(P.ssh))return[i,false,'',false,P.ssh];if(P.ss2&&h2)return[i,false,'',true];if(w==='검')return[i,false,''];
     return[i,true,WL.b[i]?(w==='권'||w==='각'?'':'b'):lk]}
   // 달리기: 몸통 아틀라스 41~48 + 코드 무기 (사용자 결정 2026-10-12, 새 도트 안 씀)
-  if(P.runT>0){const c=heroClip('run',w)||CLIP.run;return clipOut(c,P.runPh*moveSpd()*3.6,lk)}
+  // 맨손(권)은 걷기·달리기 그림이 따로 있다 (동훈님 그림 2026-12-30)
+  if(P.runT>0){const c=heroWalks()&&heroClip('walk',w)||heroClip('run',w)||CLIP.run;return clipOut(c,P.runPh*moveSpd()*(c.fpt||3.6),lk)}
   // 대기: 두 번째 시트의 무기별 대기 줄 (창·봉은 자루 잘라내고 코드 자루, v119), 없으면 idleNb/base
-  const c=h2&&v.idle?CLIP[v.idle]:CLIP[v.idleNb||ANIM.hero.base.idle];return clipOut(c,time*(c.fps||5),lk)}
+  const c=h2&&v.idle&&clipReady(CLIP[v.idle])?CLIP[v.idle]:CLIP[v.idleNb||ANIM.hero.base.idle];return clipOut(c,time*(c.fps||5),lk)}
 // v124: 시트 장의 소켓(hand/hand2/aim)으로 무기 선 [손x,손y,방향x,방향y]. 양손 자루는 두 손 가운데를 잡고 뒷손→앞손 방향, 한손 무기는 hand→aim
 function sheetWeaponLine(sh,fi,kind){const f=SHEETS[sh].frames[fi],sk=f&&f.sk;if(!sk||!sk.hand)return null;const h=sk.hand,pole=kind==='창'||kind==='봉';
   if(pole&&sk.hand2){const b=sk.hand2,m=[(h[0]+b[0])/2,(h[1]+b[1])/2];return[m[0],m[1],m[0]+(h[0]-b[0]),m[1]+(h[1]-b[1])]}
