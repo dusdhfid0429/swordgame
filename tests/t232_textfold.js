@@ -7,7 +7,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   await p.click('[data-s="new"]');await p.click('[data-s="side:정"]');await p.click('[data-s="start"]');await p.waitForFunction(()=>playing);await p.waitForTimeout(400);
   // 1. 다음 과제 알림은 이름만 (설명 문장 없음)
   const r1=await p.evaluate(()=>{acadSpar('mate');acadDuelEnd(true,mobs.find(m=>m.acadSpar));const l=logHist.filter(x=>x.t.startsWith('다음 과제')).pop();return l&&l.t});
-  ok(`다음 과제 알림: "${r1}"`,r1==='다음 과제: 무관복 입기');
+  ok(`다음 과제 알림: "${r1}"`,r1==='다음 과제: 대련한 석두에게 금창약 건네기');
   // 2. 병기 교두: 대련 단추가 병기고보다 위, 고른 병기·보법·경공은 한 줄
   const r2=await p.evaluate(()=>{const a=P.acad;a.stage=2;a.done={'2:0':1,'2:1':1,'2:2':1,'2:3':1,'2:4':1,'2:5':1,'2:6':1,'2:7':1};acadPick('검');P.vit=999;readBook(P.bag.find(i=>i.slot==='book'));
     bobInit();P.bob={b_basic:1};P.bcur='b_basic';P.gk={g_basic:1};P.gkcur='g_basic';a.cur=null;acadCheck();
