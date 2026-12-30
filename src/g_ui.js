@@ -39,8 +39,8 @@ let noteT;
 const SYS=document.createElement('div');SYS.className='sysmsg';SYS.setAttribute('role','status');SYS.setAttribute('aria-live','polite');$('stage').appendChild(SYS);
 function sysMsg(t,c){
   t=josa(t);const last=SYS.lastElementChild;
-  if(last&&last.textContent===t&&last.classList.contains('on')){clearTimeout(last.t);last.t=setTimeout(()=>sysOut(last),2600);return}
-  const p=document.createElement('p');p.className=c||'';p.textContent=t;SYS.appendChild(p);
+  if(last&&last.textContent===t&&last.classList.contains('on')){if(WIN_ACT)last.classList.add('act');clearTimeout(last.t);last.t=setTimeout(()=>sysOut(last),2600);return}
+  const p=document.createElement('p');p.className=(c||'')+(WIN_ACT?' act':'');p.textContent=t;SYS.appendChild(p);
   while(SYS.children.length>(document.body.classList.contains('touch')?2:3))SYS.firstElementChild.remove();document.body.classList.add('sys-on');
   requestAnimationFrame(()=>requestAnimationFrame(()=>p.classList.add('on')));
   p.t=setTimeout(()=>sysOut(p),2600+Math.min(1600,t.length*30))}
@@ -386,7 +386,10 @@ function openHouse(){if(typeof homeEnter==='function'&&homeEnter())return;openPa
 // 창을 연 손가락 탭의 click이 막 열린 창의 버튼을 누르지 않게 (터치 버튼은 pointerdown에 창을 연다). 창 안에서 눌러 시작한 탭과 키보드는 그대로
 let wDown=0;$('wbody').addEventListener('pointerdown',()=>{wDown=performance.now()});
 $('wbody').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled||(e.detail&&wDown<panelAt))return;act(b.dataset.act)});
-function act(s){
+// 창 단추를 눌러 나온 알림은 터치 화면에서 창 위에도 띄운다(sysMsg의 'act' 줄). 그 밖의 알림은 창이 열린 동안 감춘다 (v328 뒤로 단추가 거절해도 까닭이 안 보였다, 2026-12-31)
+let WIN_ACT=0;
+function act(s){WIN_ACT++;try{actDo(s)}finally{WIN_ACT--}}
+function actDo(s){
   const[a,x,y]=s.split(':'),n=+x;
   if(a==='wp'){wpToggle(s.slice(3));return}   // v327 위젯 말풍선 (g_wpop.js)
   if(a==='wtab'){WTAB[x]=+y;WSEL=null;renderOpen();$('wbody').scrollTop=0;return}

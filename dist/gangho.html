@@ -267,8 +267,8 @@ details.brief .bbody{margin-top:4px;padding:6px 8px;border-left:2px solid #5a4a2
 .iprow{display:flex;align-items:center;gap:8px;width:100%;margin:4px 0 0;padding:8px 10px;min-height:40px;border:1px solid #3d3122;border-radius:8px;background:#0e0b07cc;color:var(--paper-dim);font:12.5px var(--body);text-align:left;cursor:pointer}.iprow .ips{flex:1;min-width:0}.iprow .ipgo{flex:none;font-style:normal;color:#c9a24a;font-size:18px;line-height:1}.iprow .chip{margin-bottom:0}
 .touch #wbody{grid-template-columns:minmax(0,1fr)}.touch #wbody>*{min-width:0}   /* v322: 한 줄로 자른 글(nowrap)이 창 칸을 넓혀 옆으로 밀리던 것 (v321 뒤 '행낭 가로가 넓어') */
 .touch #wbody .it.it1>div>span:not(.chip){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.touch #wbody .it.it1>div{min-width:0}.touch #wbody .it.it1{cursor:pointer}
-/* 창이 떠 있으면 위쪽 시스템 알림(소문 등)이 창을 덮지 않게 감춘다. 기록 창에는 남는다 */
-.touch.won .sysmsg{visibility:hidden;pointer-events:none}
+/* 창이 떠 있으면 위쪽 시스템 알림(소문 등)이 창을 덮지 않게 감춘다. 기록 창에는 남는다. 창 단추를 눌러 나온 줄(.act)만 보이고, 터치는 통과한다 */
+.touch.won .sysmsg p:not(.act){display:none}.touch.won .sysmsg p{pointer-events:none}
 #ipop{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px}#ipop[hidden]{display:none}
 #ipop .ipbg{position:absolute;inset:0;background:#000a}
 #ipop .ipcard{position:relative;width:100%;max-width:520px;max-height:78%;display:flex;flex-direction:column;background:#17120c;border:1px solid #c9a24a;border-radius:12px;box-shadow:0 10px 30px #000e;animation:ipIn .14s ease-out}
@@ -3017,8 +3017,8 @@ let noteT;
 const SYS=document.createElement('div');SYS.className='sysmsg';SYS.setAttribute('role','status');SYS.setAttribute('aria-live','polite');$('stage').appendChild(SYS);
 function sysMsg(t,c){
   t=josa(t);const last=SYS.lastElementChild;
-  if(last&&last.textContent===t&&last.classList.contains('on')){clearTimeout(last.t);last.t=setTimeout(()=>sysOut(last),2600);return}
-  const p=document.createElement('p');p.className=c||'';p.textContent=t;SYS.appendChild(p);
+  if(last&&last.textContent===t&&last.classList.contains('on')){if(WIN_ACT)last.classList.add('act');clearTimeout(last.t);last.t=setTimeout(()=>sysOut(last),2600);return}
+  const p=document.createElement('p');p.className=(c||'')+(WIN_ACT?' act':'');p.textContent=t;SYS.appendChild(p);
   while(SYS.children.length>(document.body.classList.contains('touch')?2:3))SYS.firstElementChild.remove();document.body.classList.add('sys-on');
   requestAnimationFrame(()=>requestAnimationFrame(()=>p.classList.add('on')));
   p.t=setTimeout(()=>sysOut(p),2600+Math.min(1600,t.length*30))}
@@ -3364,7 +3364,10 @@ function openHouse(){if(typeof homeEnter==='function'&&homeEnter())return;openPa
 
 let wDown=0;$('wbody').addEventListener('pointerdown',()=>{wDown=performance.now()});
 $('wbody').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled||(e.detail&&wDown<panelAt))return;act(b.dataset.act)});
-function act(s){
+
+let WIN_ACT=0;
+function act(s){WIN_ACT++;try{actDo(s)}finally{WIN_ACT--}}
+function actDo(s){
   const[a,x,y]=s.split(':'),n=+x;
   if(a==='wp'){wpToggle(s.slice(3));return}   // v327 위젯 말풍선 (g_wpop.js)
   if(a==='wtab'){WTAB[x]=+y;WSEL=null;renderOpen();$('wbody').scrollTop=0;return}
@@ -17450,8 +17453,7 @@ function chAskHtml(it){if(chAsk!==it.id||!chOk(it))return'';const a=ARTS[it.art]
   const rows=chOpts(it).map(o=>`<div class="it"><div><b>${o.n}</b><span>${o.d}${o.why?` · <span class="bad">${o.why}</span>`:''}</span></div><div class="ib">${B(`chdo:${it.id}:${o.k}`,o.n,{d:!!o.why,pri:!o.why})}</div></div>`).join('');
   const more=g<CHM.minG.sd?` <small class="dim">${g<CHM.minG.en?'중승 이상이면 깨달음, ':''}상승 이상이면 심득도 고를 수 있다.</small>`:'';
   return `<div class="card" id="chask" style="flex:1 1 100%;width:100%;box-sizing:border-box"><p><b class="gold">참오</b> [${a.n} · ${a.forms[it.form].n}]을(를) 읽어 익히지 않고 이치만 얻는다. 책은 사라진다.${more}</p><div class="list">${rows}</div><div class="center">${B('chno','그만둔다')}</div></div>`}
-function chDo(id,k){const it=P.bag.find(i=>i.id===id);if(!chOk(it))return false;const o=chOpts(it).find(q=>q.k===k);if(!o||o.why){if(o&&o.why)log(o.why+'.','info');return false}
-  if(inCombat()){log('싸움 중에는 무공서를 참오할 수 없다.','info');return false}
+function chDo(id,k){const it=P.bag.find(i=>i.id===id);if(!chOk(it))return false;const o=chOpts(it).find(q=>q.k===k);if(!o||o.why){if(o&&o.why)log(o.why+'.','info');return false}   // 싸움 중에도 된다: 창이 열린 동안 시간이 멈추고 '읽기'도 막지 않는다 (2026-12-31)
   const a=ARTS[it.art],g=chG(a),f=a.forms[it.form];P.bag.splice(P.bag.indexOf(it),1);chAsk=null;
   const head=`[${a.n} · ${f.n}]을(를) 참오했다.`;
   if(k==='pc'){P.mkp=P.mkp||{};P.mkp[g]=(P.mkp[g]||0)+1;log(`${head} ${AGR[g]} 창안 조각 +1 (${P.mkp[g]}장)`,'xp')}

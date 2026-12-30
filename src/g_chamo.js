@@ -27,8 +27,7 @@ function chAskHtml(it){if(chAsk!==it.id||!chOk(it))return'';const a=ARTS[it.art]
   const rows=chOpts(it).map(o=>`<div class="it"><div><b>${o.n}</b><span>${o.d}${o.why?` · <span class="bad">${o.why}</span>`:''}</span></div><div class="ib">${B(`chdo:${it.id}:${o.k}`,o.n,{d:!!o.why,pri:!o.why})}</div></div>`).join('');
   const more=g<CHM.minG.sd?` <small class="dim">${g<CHM.minG.en?'중승 이상이면 깨달음, ':''}상승 이상이면 심득도 고를 수 있다.</small>`:'';
   return `<div class="card" id="chask" style="flex:1 1 100%;width:100%;box-sizing:border-box"><p><b class="gold">참오</b> [${a.n} · ${a.forms[it.form].n}]을(를) 읽어 익히지 않고 이치만 얻는다. 책은 사라진다.${more}</p><div class="list">${rows}</div><div class="center">${B('chno','그만둔다')}</div></div>`}
-function chDo(id,k){const it=P.bag.find(i=>i.id===id);if(!chOk(it))return false;const o=chOpts(it).find(q=>q.k===k);if(!o||o.why){if(o&&o.why)log(o.why+'.','info');return false}
-  if(inCombat()){log('싸움 중에는 무공서를 참오할 수 없다.','info');return false}
+function chDo(id,k){const it=P.bag.find(i=>i.id===id);if(!chOk(it))return false;const o=chOpts(it).find(q=>q.k===k);if(!o||o.why){if(o&&o.why)log(o.why+'.','info');return false}   // 싸움 중에도 된다: 창이 열린 동안 시간이 멈추고 '읽기'도 막지 않는다 (2026-12-31)
   const a=ARTS[it.art],g=chG(a),f=a.forms[it.form];P.bag.splice(P.bag.indexOf(it),1);chAsk=null;
   const head=`[${a.n} · ${f.n}]을(를) 참오했다.`;
   if(k==='pc'){P.mkp=P.mkp||{};P.mkp[g]=(P.mkp[g]||0)+1;log(`${head} ${AGR[g]} 창안 조각 +1 (${P.mkp[g]}장)`,'xp')}
