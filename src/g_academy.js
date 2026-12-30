@@ -17,9 +17,12 @@ const ACAD_DVIT=GD.ACAD_DVIT||{per:5,cap:40};
 // v147 (사용자): 보법은 교두가 던지는 목환을 피하는 수련, 경공은 지붕·나무로 된 수련장을 건너는 과제
 const ACAD_BOBD=GD.ACAD_BOBD,ACAD_GKC=GD.ACAD_GKC;
 // v146 (사용자): 목인장 과제는 심법을 고른 뒤, 내공 수련 앞. 활력도 그 단계부터 오른다 (기본기에 활력을 다 써도 내공 수련 전에 채울 수 있게)
-const ACAD=GD.ACAD,ACAD_ST=GD.ACAD_STAGES,ACAD_SPOTS=GD.ACAD_SPOTS,ACAD_SPAR=GD.ACAD_SPAR,ACAD_GRADE=GD.ACAD_GRADE,ACAD_SIM=GD.ACAD_SIM,ACAD_SIM_COST=GD.ACAD_SIM_COST;
+const ACAD=GD.ACAD,ACAD_ST=GD.ACAD_STAGES,ACAD_MAP=GD.ACAD_MAP,ACAD_SPAR=GD.ACAD_SPAR,ACAD_GRADE=GD.ACAD_GRADE,ACAD_SIM=GD.ACAD_SIM,ACAD_SIM_COST=GD.ACAD_SIM_COST;
 const ACAD_OFF=/[?&#]noacad/.test(location.href);
 const acadOf=side=>ACAD[side]||ACAD['정'];
+// 무관마다 본관 맵 배치 (동훈님 2026-12-30 "패천관이랑 청운무관이 맵이 같은데???"). data/academy.json ACAD_MAP
+const acadMap=(side=P&&P.side)=>ACAD_MAP[side]||ACAD_MAP['정'];
+const acadSpots=side=>acadMap(side).spots;
 const acadOn=()=>!!(P&&P.acad&&!P.acad.grad);
 // 졸업했거나 윤회 때 무관을 건너뛰었으면(v138, P.acadSkip) 맹 총관에게서 남은 하승 심법을 배울 수 있다
 const acadPast=()=>!!(P&&((P.acad&&P.acad.grad)||P.acadSkip));
@@ -41,22 +44,23 @@ function acadEnroll(){const A=acadOf(P.side);
   P.feats.push(`8세에 ${A.n}에 들었다`)}
 
 // ---- 지역: 무관 본관과 수련곡 ----
-const acadSpotsOf=()=>Object.entries(ACAD_SPOTS);
-['정','사'].forEach((side,idx)=>{const A=ACAD[side],M=MAENG[A.al],f=alFac(A.al),pal=A.pal;
+const acadSpotsOf=side=>Object.entries(acadSpots(side));
+['정','사'].forEach((side,idx)=>{const A=ACAD[side],L=ACAD_MAP[side],M=MAENG[A.al],f=alFac(A.al),pal=A.pal;
   const inYard=(x,y)=>x>=8&&x<=32&&y>=6&&y<=30;
   const gkc=ACAD_GKC,inGk=(x,y)=>x>=gkc.water[0]&&x<=gkc.start[2]+1&&y>=gkc.water[1]&&y<=gkc.path[3]+1;
-  const zone=(x,y)=>{if(inGk(x,y))return `${A.n} ${gkc.n}`;if(!inYard(x,y))return `${A.n} 문밖`;let best=null,bd=3.2;for(const[k,[sx,sy]]of acadSpotsOf()){const d=Math.hypot(sx-x,sy-y);if(d<bd){bd=d;best=k}}return best?`${A.n} ${best}`:A.n};
-  const c={id:A.id,name:A.n,s:{id:A.id,n:A.n,al:A.al,tier:'mid',i:95+idx},th:A.th,seed:A.seed,top:1,yard:[8,6,32,30],
-    builds:[{x:24,y:7,w:5,h:3,kind:'hall'},{x:9,y:8,w:3,h:2,kind:'hall'},{x:14,y:8,w:3,h:2},{x:9,y:17,w:3,h:2},{x:28,y:17,w:3,h:2},{x:9,y:24,w:3,h:2},{x:28,y:24,w:3,h:2},...gkc.builds.map(b=>({...b}))],
-    lamps:[[13,13],[27,13],[13,28],[27,28],[18,30],[23,30]],flags:[[18,31],[23,31]],zone,
-    npcs:[{id:'ac_master',acad:side,role:'master',n:A.master,x:26.5,y:11.6,pal},
-      ...A.inst.map((n,i)=>({id:'ac_i'+i,acad:side,role:'inst',i,n,pal:i===1?'smithy':i===2?(side==='정'?'taoist':'cultist'):'chief',...[{x:17.5,y:15.6},{x:16.5,y:11.6},{x:12.5,y:11.6},{x:23.5,y:15.6}][i]})),
-      ...A.mates.map((m,i)=>({id:'ac_m'+i,acad:side,role:'mate',i,n:`동기 ${m[0]}`,x:12.5+i*2,y:22.6,pal:'disciple'})),
-      {id:'smith',n:`${A.n} 대장장이`,x:27.5,y:22.6,pal:'smithy'},{id:'inn',n:`${A.n} 식당 숙수`,x:30.5,y:20.6,pal:'keeper'}],
+  const zone=(x,y)=>{if(inGk(x,y))return `${A.n} ${gkc.n}`;if(!inYard(x,y))return `${A.n} 문밖`;let best=null,bd=3.2;for(const[k,[sx,sy]]of acadSpotsOf(side)){const d=Math.hypot(sx-x,sy-y);if(d<bd){bd=d;best=k}}return best?`${A.n} ${best}`:A.n};
+  const xy=([x,y])=>({x,y}),[mx,my,mg]=L.mates;
+  const c={id:A.id,name:A.n,s:{id:A.id,n:A.n,al:A.al,tier:'mid',i:95+idx},th:L.th,seed:A.seed,top:1,yard:[8,6,32,30],rc:L.rc,
+    builds:[...L.builds.map(b=>({...b})),...gkc.builds.map(b=>({...b}))],fence:L.fence,ground:L.ground,deco:L.deco,
+    lamps:L.lamps,flags:L.flags,zone,
+    npcs:[{id:'ac_master',acad:side,role:'master',n:A.master,...xy(L.master),pal},
+      ...A.inst.map((n,i)=>({id:'ac_i'+i,acad:side,role:'inst',i,n,pal:i===1?'smithy':i===2?(side==='정'?'taoist':'cultist'):'chief',...xy(L.inst[i])})),
+      ...A.mates.map((m,i)=>({id:'ac_m'+i,acad:side,role:'mate',i,n:`동기 ${m[0]}`,x:mx+i*mg,y:my,pal:'disciple'})),
+      {id:'smith',n:`${A.n} 대장장이`,...xy(L.smith),pal:'smithy'},{id:'inn',n:`${A.n} 식당 숙수`,...xy(L.inn),pal:'keeper'}],
     spawns:[]};
   const R=stageRegion(c);R.hq=null;R.acad=side;const g0=R.gen;R.gen=()=>{g0();acadGkCarve()};R.capital=0;R.acadProv=M.prov;R.arrive={x:20.5,y:34.6};
   // 수련곡: 산적·늑대·약초, 북쪽 깊은 곳에 산적두목
-  const fc={id:acadField(side),name:A.field,s:{id:acadField(side),n:A.field,al:A.al,tier:'small',i:97+idx},th:A.fth,seed:A.seed+11,top:0,
+  const fc={id:acadField(side),name:A.field,s:{id:acadField(side),n:A.field,al:A.al,tier:'small',i:97+idx},th:L.fth,seed:A.seed+11,top:0,
     zone:(x,y)=>y<11?`${A.field} 깊은 곳`:A.field,nodes:{herb:12,ore:4,wood:4},
     spawns:[['산적',5,(x,y)=>y>=11&&y<=30],['산적궁수',2,(x,y)=>y>=11&&y<=26],['늑대',2,(x,y)=>y>=6&&y<=20],['산적두목',1,(x,y)=>y<10],['토끼',3,(x,y)=>y>=24]]};
   const FR=stageRegion(fc);FR.hq=null;FR.acad=side;FR.capital=0;FR.acadProv=M.prov;
@@ -65,9 +69,8 @@ const acadSpotsOf=()=>Object.entries(ACAD_SPOTS);
   linkCityPortal(R,A.id,A.n,M.prov,M.city);
 });
 // 연무장 목인장: 맞아도 쓰러지지 않고 반격하지 않는다. 숙련은 소성(25)까지만 오른다(g_core hitE)
-const ACAD_DUMMY=[[14.5,20.5],[16.5,20.5],[25.5,20.5]];
 hook('regionLoaded',id=>{if(!P||!REGIONS[id]||REGIONS[id].acad==null||id.endsWith('_field'))return;if(mobs.some(m=>m.acadDummy))return;
-  for(const[x,y]of ACAD_DUMMY){const e=mkMob('목인장',x,y,{hp:99999,atk:0,def:0,hm:0,sp:0,pal:'villager',o:{acadDummy:1,fixed:'dummy'}});e.hp=e.maxHp=99999;e.atk=0;mobs.push(e)}});
+  for(const[x,y]of ACAD_MAP[REGIONS[id].acad].dummy){const e=mkMob('목인장',x,y,{hp:99999,atk:0,def:0,hm:0,sp:0,pal:'villager',o:{acadDummy:1,fixed:'dummy'}});e.hp=e.maxHp=99999;e.atk=0;mobs.push(e)}});
 hook('mobTick',e=>{if(!e.acadDummy)return;e.hp=e.maxHp;e.stun=.5;e.aggro=false;e.tgt=null;e.kb.x=e.kb.y=0;e.x=e.home.x;e.y=e.home.y;e.burn=e.psn=0});
 
 // ---- 과제 판정 ----
@@ -159,7 +162,7 @@ hook('preDie',c=>{if(c.stop||!acadOn()||c.cause==='천수')return;c.stop=true;co
   const fee=Math.floor((P.silver||0)*ACAD_SAFE.silver);P.silver-=fee;
   log(`정신을 잃고 쓰러졌습니다. ${A.master}이(가) 사람을 보내 무관으로 데려왔습니다.${fee?` 치료비 은자 ${fee}.`:''} 졸업 전에는 목숨을 잃지 않지만, 졸업하고 강호에 나가면 쓰러지는 것이 곧 생의 끝입니다.`,'dmg');
   showBanner('무관으로 실려 오다','졸업 전에는 관주가 지켜 준다');
-  if(REG!==acadReg())setTimeout(()=>{if(P&&playing&&!P.traveling)travel({to:acadReg(),tx:26.5,ty:13.2})},300);else{P.x=26.5;P.y=13.2}});
+  if(REG!==acadReg())setTimeout(()=>{if(P&&playing&&!P.traveling)travel({to:acadReg(),tx:acadMap().rescue[0],ty:acadMap().rescue[1]})},300);else{[P.x,P.y]=acadMap().rescue}});
 hook('panelOpen',id=>{if(acadOn())P.acad.c['panel_'+id]=1});
 
 // ---- 대련·월반 시험·졸업 비무 (비무 틀을 빌린다) ----
@@ -346,7 +349,7 @@ function acadMarks(){if(!acadOn())return[];const a=P.acad,A=acadOf(P.side),R=REG
   const dummy=l=>near(mobs.filter(m=>m.acadDummy),l||'목인장',70);
   if(!g)return npc(a.stage===4?'ac_master':'ac_i'+acadSt().inst,'보고');
   switch(g.k){
-    case'goto':{const left=g.spots.filter(s=>!a.c['spot_'+s]).map(s=>({x:ACAD_SPOTS[s][0],y:ACAD_SPOTS[s][1]+1.2,s}));const m=near(left,'',44)[0];return m?[{...m,l:left.find(o=>o.x===m.x&&o.y===m.y).s}]:[]}
+    case'goto':{const left=g.spots.filter(s=>!a.c['spot_'+s]).map(s=>({x:acadSpots()[s][0],y:acadSpots()[s][1]+1.2,s}));const m=near(left,'',44)[0];return m?[{...m,l:left.find(o=>o.x===m.x&&o.y===m.y).s}]:[]}
     case'hit':case'mast':case'mu':return dummy();
     case'throw':return dummy('비도 던지기');
     case'bobd':{const s=acadDrSpot();return Math.hypot(P.x-s.x,P.y-s.y)<ACAD_BOBD.area?[]:[{x:s.x,y:s.y,l:'보법 수련 자리',h:44}]}
@@ -358,7 +361,7 @@ function acadMarks(){if(!acadOn())return[];const a=P.acad,A=acadOf(P.side),R=REG
     case'repair':return npc('smith');
     case'boss':return gate(acadField(P.side));
     case'quest':return qs.some(q=>questProg(q).done)||!qs.length?npc('ac_i3'):gate(acadField(P.side));
-    case'realm':return[{x:ACAD_SPOTS.폐관실[0],y:ACAD_SPOTS.폐관실[1]+1.2,l:'폐관실',h:44}]}
+    case'realm':return[{x:acadSpots().폐관실[0],y:acadSpots().폐관실[1]+1.2,l:'폐관실',h:44}]}
   return[]}
 function acadMarkDraw(m){const p=toScreen(m.x,m.y),pad=26,top=60,bot=H-120,off=p.x<pad||p.x>W-pad||p.y-m.h<top||p.y>bot;ctx.save();
   ctx.font='bold 12px "Gowun Dodum"';ctx.textAlign='center';ctx.lineJoin='round';
@@ -399,7 +402,7 @@ const gkGoalB=()=>builds.find(b=>b.goal);
 const gkInStart=(x,y)=>{const s=ACAD_GKC.start;return x>=s[0]&&x<s[2]+1&&y>=s[1]&&y<s[3]+1},gkOnStart=()=>!P.perch&&!P.leap&&gkInStart(P.x,P.y);
 let acadDr=null;   // 보법 수련: 지금 날아오는 목환 {t, tx, ty, ox, oy, bob0}
 const acadDrOrigin=()=>{const n=(REGION().npcs||[]).find(n=>n.id==='ac_i1');return n?{x:n.x,y:n.y}:{x:P.x-6,y:P.y-6}};
-const acadDrSpot=()=>{const s=ACAD_SPOTS[ACAD_BOBD.spot];return{x:s[0],y:s[1]}};
+const acadDrSpot=()=>{const s=acadSpots()[ACAD_BOBD.spot];return{x:s[0],y:s[1]}};
 hook('tick',dt=>{if(!acadOn()||REG!==acadOf(P.side).id){acadDr=null;return}const c=P.acad.c,k=acadCurK();
   // 경공 수련장
   if(k==='gkrun'){if(gkOnStart()){if(c.gkOn)c.gkOn=0;c.gkArm=1}else if(P.leap&&!c.gkOn&&gkInStart(P.leap.sx,P.leap.sy))c.gkArm=1;   // 출발점에서 뛰어오른 것도 출발로 (한 프레임 안에 뛴 경우)
