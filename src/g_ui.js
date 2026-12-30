@@ -22,7 +22,7 @@ let qtrackKey='';
 $('qtrack').addEventListener('click',e=>{if(!playing||!P)return;if(e.target.closest('[data-iny]')){openPanel('npc',{id:'iny',n:'인연'});return}if(e.target.closest('[data-md]')){mdOpen();return}openPanel(e.target.closest('[data-story]')?'story':'quest')});   // v220: 인연·세월 넘기기 줄 (g_madi.js)
 function questTrack(){const el=$('qtrack');if(!el)return;const qs=P.quests||[];
   const rows=qs.map(q=>{const pr=questProg(q),have=pr.have,done=pr.done,g=qGoal(q),what=q.kind==='kill'?g.plain+' 처치':g.plain+' '+g.v;return{n:q.n,s:`${q.n.includes(what)?'':what+' '}<b>${have}/${q.cnt}</b>`,done}});
-  const ac=acadTrackHtml()+(typeof sryTrackHtml==='function'?sryTrackHtml():'')+(typeof sabuTrackHtml==='function'?sabuTrackHtml():'')+(typeof imkTrackHtml==='function'?imkTrackHtml():'')+(typeof mgrTrackHtml==='function'?mgrTrackHtml():'')+(typeof hwTrackHtml==='function'?hwTrackHtml():'')+(typeof pevTrackHtml==='function'?pevTrackHtml():''),md=typeof mdTrackHtml==='function'?mdTrackHtml():'';   // 무관 과제 (g_academy.js)
+  const ac=acadTrackHtml()+(typeof sryTrackHtml==='function'?sryTrackHtml():'')+(typeof sabuTrackHtml==='function'?sabuTrackHtml():'')+(typeof imkTrackHtml==='function'?imkTrackHtml():'')+(typeof entTrackHtml==='function'?entTrackHtml():'')+(typeof mgrTrackHtml==='function'?mgrTrackHtml():'')+(typeof hwTrackHtml==='function'?hwTrackHtml():'')+(typeof pevTrackHtml==='function'?pevTrackHtml():''),md=typeof mdTrackHtml==='function'?mdTrackHtml():'';   // 무관 과제 (g_academy.js)
   // v149: 정세(사건 선택·정세 임무)는 맨 위, 남은 시간과 함께. 정세 임무는 아래 일반 임무 줄에서 뺀다
   const sr=typeof storyRows==='function'?storyRows():[],sq=new Set(sr.map(r=>r.q).filter(Boolean)),rest=rows.filter((r,i)=>!sq.has(qs[i]));
   const st=sr.map(r=>`<div class="sq${r.done?' done':''}" data-story="1">${esc(r.n)}${r.prog?` <b>${r.prog}</b>`:''}${r.left!=null?` · <i>${r.lbl} ${fmtLeft(r.left)}</i>`:''}</div>`).join('');
@@ -337,7 +337,7 @@ function buy(id,i){
   else if(t==='tbook')P.bag.push(mkTBook(k.split(':')[1]));else if(t==='pbook')P.bag.push(mkPBook(k.split(':')[1]));else if(t==='bbook')P.bag.push(mkBBook(k.split(':')[1]));else if(t==='gbook')P.bag.push(mkGBook(k.split(':')[1]));else P.bag.push(mkSBook(k.split(':')[1]));
   log(`샀습니다. (은자 -${p})`,'sys');renderOpen();
 }
-function pNpc(n){const c={n,html:null};runHooks('npcDlg',c);return (typeof gyclTalkHtml==='function'?gyclTalkHtml(n):'')+(c.html??pNpcBase(n))}   // v247: 할 이야기(소문)가 있으면 맨 위에 (g_gyclue.js)
+function pNpc(n){const c={n,html:null};runHooks('npcDlg',c);return (typeof entTalkHtml==='function'?entTalkHtml(n):'')+(typeof gyclTalkHtml==='function'?gyclTalkHtml(n):'')+(c.html??pNpcBase(n))}   // v247: 할 이야기(소문)가 있으면 맨 위에 (g_gyclue.js)
 function pNpcBase(n){
   if(n.hq)return hqDlg(n);if(n.id==='post')return postDlg();
   const sellB=B('sellmode','물건 팔기 (행낭)');
