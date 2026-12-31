@@ -121,7 +121,7 @@ hook('afterDark',()=>{if(!VISTA.on||!P||REGION().in||REGION().hall||REGION().cav
 // 메모리(2026-12-22, t145): 그림은 처음 쓸 때 연다. pOk가 아직 안 연 그림을 만나면 열기 시작하고 그동안은 코드 그림을 그린다. 맵에 들어올 때 그 맵의 건물 그림을 미리 연다(paintWarm)
 /** @type {Record<string,HTMLImageElement>} */
 const PAINT={};
-const PAINTSRC=(()=>{const o={};document.querySelectorAll('script.pt').forEach(e=>{o[/** @type {HTMLElement} */(e).dataset.k]=e.textContent;e.remove()});return o})();   // 큰 base64 글을 문서에 남기지 않는다
+const PAINTSRC=(()=>{const o={};document.querySelectorAll('script.pt').forEach(e=>{o[/** @type {HTMLElement} */(e).dataset.k]=unpackImage(e.textContent);e.remove()});return o})();   // 큰 base64 글을 문서에 남기지 않는다
 function pOpen(k){let im=PAINT[k];if(!im&&PAINTSRC[k]){im=PAINT[k]=blobImg(new Image(),PAINTSRC[k]);delete PAINTSRC[k]}return im}
 const pOk=k=>{const im=PAINT[k]||pOpen(k);return!!im&&im.complete&&im.naturalWidth>0};
 // 원경 그림: 화면을 덮게 키우고, 카메라를 따라 조금만 움직인다
@@ -129,7 +129,7 @@ let VPC=null;   // 원경을 기기 화소 크기로 한 번 줄여 둔 캔버�
 // 맵마다 원경 고르기 (2026-12-24 동훈님 "성도에 있는데 원경이 위는 산, 아래는 구름인 것 자체가 어색" + "산 테마별 그림도 같이"): data/terrain.json VISTAK
 // 원경은 맵 뒤쪽(화면 위)에만 보인다. 앞쪽은 vistaExt가 땅을 잇는다. 그림이 없으면 vista(초록 봉우리)
 const VK=GD.VISTAK,VSRC={};
-for(const k in PAINTSRC)if(k==='vista'||k.startsWith('v_')){VSRC[k]=blobUrl(PAINTSRC[k])||unpackImage(PAINTSRC[k]);delete PAINTSRC[k]}   // base64 글을 쥐고 있지 않게 blob으로 (메모리)
+for(const k in PAINTSRC)if(k==='vista'||k.startsWith('v_')){VSRC[k]=blobUrl(PAINTSRC[k])||PAINTSRC[k];delete PAINTSRC[k]}   // base64 글을 쥐고 있지 않게 blob으로 (메모리)
 // 원경 그림은 화면 크기로 한 번 구우면(VPC) 바로 닫는다: 풀린 그림을 두 벌 쥐지 않는다. 맵·화면 크기가 바뀌면 blob 주소로 다시 연다
 function vClose(k){if(PAINT[k]){PAINT[k].src='';delete PAINT[k]}}
 function vOpen(k){if(!PAINT[k]&&VSRC[k]){const im=new Image();im.src=VSRC[k];PAINT[k]=im}return pOk(k)}

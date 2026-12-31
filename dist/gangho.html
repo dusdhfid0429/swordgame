@@ -15236,7 +15236,7 @@ hook('afterDark',()=>{if(!VISTA.on||!P||REGION().in||REGION().hall||REGION().cav
 
 /** @type {Record<string,HTMLImageElement>} */
 const PAINT={};
-const PAINTSRC=(()=>{const o={};document.querySelectorAll('script.pt').forEach(e=>{o[/** @type {HTMLElement} */(e).dataset.k]=e.textContent;e.remove()});return o})();   // 큰 base64 글을 문서에 남기지 않는다
+const PAINTSRC=(()=>{const o={};document.querySelectorAll('script.pt').forEach(e=>{o[/** @type {HTMLElement} */(e).dataset.k]=unpackImage(e.textContent);e.remove()});return o})();   // 큰 base64 글을 문서에 남기지 않는다
 function pOpen(k){let im=PAINT[k];if(!im&&PAINTSRC[k]){im=PAINT[k]=blobImg(new Image(),PAINTSRC[k]);delete PAINTSRC[k]}return im}
 const pOk=k=>{const im=PAINT[k]||pOpen(k);return!!im&&im.complete&&im.naturalWidth>0};
 
@@ -15244,7 +15244,7 @@ let VPC=null;   // 원경을 기기 화소 크기로 한 번 줄여 둔 캔버�
 
 
 const VK=GD.VISTAK,VSRC={};
-for(const k in PAINTSRC)if(k==='vista'||k.startsWith('v_')){VSRC[k]=blobUrl(PAINTSRC[k])||unpackImage(PAINTSRC[k]);delete PAINTSRC[k]}   // base64 글을 쥐고 있지 않게 blob으로 (메모리)
+for(const k in PAINTSRC)if(k==='vista'||k.startsWith('v_')){VSRC[k]=blobUrl(PAINTSRC[k])||PAINTSRC[k];delete PAINTSRC[k]}   // base64 글을 쥐고 있지 않게 blob으로 (메모리)
 
 function vClose(k){if(PAINT[k]){PAINT[k].src='';delete PAINT[k]}}
 function vOpen(k){if(!PAINT[k]&&VSRC[k]){const im=new Image();im.src=VSRC[k];PAINT[k]=im}return pOk(k)}
