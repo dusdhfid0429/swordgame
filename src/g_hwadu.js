@@ -12,9 +12,12 @@ const statMin=()=>Math.floor(capOf('oe')*HW.cap.min);
 const statNeed=k=>STATS.reduce((a,s)=>a+(s.k===k?0:Math.max(0,statMin()-P.st[s.k])),0);   // k 말고 다른 기본기들이 최소치까지 모자란 합
 const statCap1=()=>capOf('oe')-3*statMin();   // 한 기본기에 다 몰았을 때의 끝
 // 수련할 수 없는 까닭 ('' 이면 된다). k = str/end/agi/qi 또는 'ne'(내공)
+// 막힌 까닭의 말: 세 기둥이 다 찬 진짜 벽일 때만 '벽에 막혔다'. 이 기둥만 찼으면 '문턱까지 찼다' (모자란 기둥은 g_realm.js lackRow)
+const capTxt=()=>realmIdx()>=RANKS.length-1?'한계에 닿았다':atWall()?'벽에 막혔다':'문턱까지 찼다';
+const capMsg=cw=>cw==='벽에 막혔다'?`${cw}. 벽을 깨야 더 오른다.`:cw==='문턱까지 찼다'?`${cw}. ${rk(realmIdx()+1)}의 벽에 닿으려면 ${lackTxt()}이(가) 모자라다.`:`${cw}.`;
 function capWhy(k){if(!P)return'';
-  if(k==='ne'||k==='neigong')return baseQi()>=capOf('ne')?'벽에 막혔다':'';
-  if(pillarVal('oe')>=capOf('oe'))return'벽에 막혔다';
+  if(k==='ne'||k==='neigong')return baseQi()>=capOf('ne')?capTxt():'';
+  if(pillarVal('oe')>=capOf('oe'))return capTxt();
   if(P.st[k]>=statMin()&&capOf('oe')-pillarVal('oe')-1<statNeed(k))return'다른 기본기가 모자라다';return''}
 // ---- 화두 ----
 // v266 (사용자 2026-11-13 "임무에 경지별 차등이 없어 너무 쉽게 돌파된다", "임무당 성공 확률을 더 낮게", "모두 완료해도 실패 확률이 남고 경지가 오를수록 커지게",

@@ -22,6 +22,7 @@ const unreadBook=()=>P.bag.find(it=>it.slot==='book'&&!readBlock(it));
 function todoOf(p){
   if(p==='char'||p==='train'){
     if(typeof atWall==='function'&&atWall())return{t:'벽에 닿았다. 수련 창의 벽 깨기로 경지를 넘는다.',b:['trainwin','수련 창']};
+    if(nearWall())return{t:`${rk(realmIdx()+1)}의 벽까지 ${lackTxt()} 모자라다.`,b:['trainwin','수련 창']};
     const c=Math.min(...STATS.map(s=>statCost(s.k)));if(P.vit>=c)return{t:`활력 ${P.vit}이 있다. 수련 창에서 기본기와 내공을 다진다.`,b:['trainwin','수련 창']}}
   if(p==='arts'||p==='bag'){const b=unreadBook();if(b)return{t:`[${(ARTS[b.art]||{}).n||b.name}] 비급을 읽어 초식을 익힌다.`,b:['tread:'+b.id,'읽기']}}
   if(p==='quest'){const q=P.quests.find(q=>questProg(q).done);if(q)return{t:`[${q.n}]을(를) 마쳤다. 맡긴 사람에게 보고하러 간다.`}

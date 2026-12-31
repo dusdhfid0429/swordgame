@@ -11,7 +11,7 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   // 상한: 기본기 합이 다음 경지 문턱에 닿으면 수련이 막힌다
   const a=await p.evaluate(()=>{let n=0;const ks=['str','end','agi','qi'];for(let i=0;i<400;i++){const k=ks[i%4];const v=P.st[k];P.vit=99999;trainStat(k);if(P.st[k]>v)n++}
     return{oe:pillarVal('oe'),cap:capOf('oe'),n,why:capWhy('str')}});
-  ok(`기본기 합 ${a.oe} = 상한 ${a.cap} (수련 ${a.n}번), 그 뒤 '${a.why}'`,a.oe===a.cap&&a.why==='벽에 막혔다');
+  ok(`기본기 합 ${a.oe} = 상한 ${a.cap} (수련 ${a.n}번), 그 뒤 '${a.why}'`,a.oe===a.cap&&a.why==='문턱까지 찼다');
   // 한 능력치 몰아 찍기: 문턱의 40%까지
   const s=await p.evaluate(()=>{for(const k of['str','end','agi','qi'])P.st[k]=P.base[k];for(let i=0;i<200;i++){P.vit=99999;trainStat('str')}return{str:P.st.str,cap:statCap1(),why:capWhy('str'),end:capWhy('end')}});
   ok(`근력만 올리면 ${s.str}에서 멈춘다 (끝 ${s.cap}): '${s.why}', 지구력은 '${s.end}'`,s.str<=s.cap&&s.why==='다른 기본기가 모자라다'&&s.end==='');
@@ -19,7 +19,14 @@ const {chromium}=require(process.env.PWPATH||'playwright');
   ok(`나머지를 채우면 합 ${m.oe}=${m.cap}, 넷 다 최소치 ${m.min} 이상 (${Object.values(m.st)})`,m.oe===m.cap&&Object.values(m.st).every(v=>v>=m.min));
   // 내공 상한
   const q=await p.evaluate(()=>{P.sim=P.sim;let n=0;for(let i=0;i<300;i++){P.vit=99999;const b0=baseQi();if(capWhy('ne'))break;const g=qiGain();qiAccAdd(g);P.qiN++;n++}recalc();return{q:baseQi(),cap:capOf('ne'),why:capWhy('ne')}});
-  ok(`내공 ${q.q} ≥ 상한 ${q.cap} 이면 '${q.why}'`,q.q>=q.cap&&q.why==='벽에 막혔다');
+  ok(`내공 ${q.q} ≥ 상한 ${q.cap} 이면 '${q.why}'`,q.q>=q.cap&&q.why==='문턱까지 찼다');
+  // 외공·내공은 찼는데 무리만 모자라면: '벽'이라 하지 않고, 벽 깨기 자리에 모자란 무리와 무공 창 단추가 보인다 (2026-12-31)
+  const lr=await p.evaluate(()=>{const o={ar:P.arts,enl:P.enl,re:P.realm};P.realm=2;for(const k of['str','end','agi','qi'])P.st[k]=0;P.st.str=18;P.st.end=22;P.st.agi=22;P.st.qi=capOf('oe')-62;const qx=P.qiX;P.qiX=(P.qiX||0)+Math.max(0,capOf('ne')-baseQi());openTrain();window._o={...o,qx};
+    const r=$('lackrow');return{wall:atWall(),row:r&&r.textContent.replace(/\s+/g,' '),b:!!TRN.querySelector('[data-tr="goarts"]:not([disabled])'),s:TRN.querySelector('[data-tr="str"]').textContent.trim(),first:!!r&&r===TRN.querySelector('.tlist').firstElementChild}});
+  await p.waitForTimeout(500);await p.screenshot({path:__dirname+'/shots/t160_lack.png'});
+  ok(`무리만 모자람: ${lr.row} / ${lr.s}`,!lr.wall&&lr.first&&lr.b&&/무리 [\d.]+\/17 모자람/.test(lr.row)&&!lr.s.includes('벽'));
+  await p.tap('[data-tr="goarts"]');ok('무공 보기 → 무공 창',await p.evaluate(()=>panel==='arts'&&!trnOpen));
+  await p.evaluate(()=>{closePanels();P.realm=_o.re;P.qiX=_o.qx;for(const k of['str','end','agi','qi'])P.st[k]=P.base[k];recalc()});
   // 수련 창 단추도 막힌다
   await p.evaluate(()=>{const ks=['str','end','agi','qi'];for(let i=0;i<400;i++){P.vit=99999;trainStat(ks[i%4])}P.arts.base.p=60;P.arts[Object.keys(ARTS)[0]]={p:30,f:[true,false,false]};wallCheck();openTrain()});await p.waitForTimeout(400);
   const w=await p.evaluate(()=>({wall:atWall(),btn:[...TRN.querySelectorAll('[data-tr="str"],[data-tr="neigong"]')].map(x=>x.disabled+':'+x.textContent.trim()),hw:P.hw&&P.hw.l.length,txt:TRN.textContent.includes('화두'),why:pgWhy(),ch:pgChance(),cost:pgCost()}));

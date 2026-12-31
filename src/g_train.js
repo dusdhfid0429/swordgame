@@ -33,6 +33,7 @@ TRN.addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(!b||b.
   if(k==='close'){closeTrain();return}startTrain(k)});
 function startTrain(k){
   if(k==='pg'||k==='pg2')return pgStart(k);
+  if(k==='goarts')return openPanel('arts');   // 무리가 모자랄 때 (g_realm.js lackRow)
   if(k==='pgw')return pgwOpen();   // 폐관 네 갈래 (g_pgw.js)
   if(k==='hob')return hobHire();   // 폐관수련 (g_realm.js)
   if(k.startsWith('mk:'))return mkStart(k);   // 무공 창안 (g_create.js)
@@ -40,7 +41,7 @@ function startTrain(k){
   if(trnBusy||P.hp<=0)return;if(inCombat()){log('싸움 중에는 수련할 수 없습니다.','info');return}
   const neo=k==='neigong',cost=neo?qiCost(P.side,P.qiN):statCost(k);
   if(neo&&simCur().none){log('익힌 심법이 없어 내공을 쌓을 수 없습니다.','info');return}
-  {const cw=capWhy(k);if(cw){log(`${cw}. 벽을 깨야 더 오른다.`,'info');return}}
+  {const cw=capWhy(k);if(cw){log(capMsg(cw),'info');return}}
   if(P.vit<cost){log(`활력이 부족합니다. (필요 ${cost})`,'info');return}
   P.path=null;P.target=null;P.medit=false;P.chan=null;
   trnBusy={k,t:0,dur:TRN_DUR[k]};if(neo){P.qiTraining=true;qfShowName()}else trainFx(k);renderTrain();
