@@ -59,13 +59,13 @@ function exec(f,e,X){
   if(f.delay){const g={...f,delay:0};later(f.delay,()=>exec(g,e,X));return}
   const t=X.t,c=X.art.c,m=f.m,rm=t>=2?1.2:1,mr=meleeRad(X,f),stun=f.stun||0,kb=f.kb||.3,hits=f.hits||1;
   switch(f.p){
-    case'melee':anim(.2);if(e){hitE(X,e,m,kb,stun,P,true);fxHit(X,e)}fArc(X,1.15,1.6,c,3,.2);break;
-    case'multi':for(let i=0;i<hits+(t>=3?1:0);i++)later(i*.1,()=>{anim(.1);if(e&&e.hp>0){hitE(X,e,m,.08,stun,P,true);fxHit(X,e,.8)}fArc(X,.8,1.1,c,2,.14)});break;
-    case'arc':for(let i=0;i<hits;i++)later(i*.12,()=>{anim(.24);arcHit(X,mr*rm,Math.cos(f.spread/2),m,kb,stun);fArc(X,mr*rm*FX_R,f.spread,c,6,.28,true)});break;
-    case'circle':for(let i=0;i<hits;i++)later(i*.13,()=>{anim(.26);circleHit(X,P,mr*rm,m,kb,stun);fSpin(X,P,mr*rm,c,5,.32)});break;
+    case'melee':formContact(X,'melee');anim(.2);if(e){hitE(X,e,m,kb,stun,P,true);fxHit(X,e)}fArc(X,1.15,1.6,c,3,.2);break;
+    case'multi':for(let i=0;i<hits+(t>=3?1:0);i++)later(i*.1,()=>{formContact(X,'multi');anim(.1);if(e&&e.hp>0){hitE(X,e,m,.08,stun,P,true);fxHit(X,e,.8)}fArc(X,.8,1.1,c,2,.14)});break;
+    case'arc':for(let i=0;i<hits;i++)later(i*.12,()=>{formContact(X,'arc');anim(.24);arcHit(X,mr*rm,Math.cos(f.spread/2),m,kb,stun);fArc(X,mr*rm*FX_R,f.spread,c,6,.28,true)});break;
+    case'circle':for(let i=0;i<hits;i++)later(i*.13,()=>{formContact(X,'circle');anim(.26);circleHit(X,P,mr*rm,m,kb,stun);fSpin(X,P,mr*rm,c,5,.32)});break;
     case'line':anim(.22);lineHit(X,f.len*rm,f.w,m,kb,stun);fLine(X,f.len*rm,c,f.len>5?10:5,.3,f.wavy);break;
     case'proj':{
-      const fire=()=>{anim(.22);let n=f.cnt;if(f.full)n=Math.round(n*(t>=1?1.5:1));else if(t>=1)n+=1;
+      const fire=()=>{formContact(X,'proj');anim(.22);let n=f.cnt;if(f.full)n=Math.round(n*(t>=1?1.5:1));else if(t>=1)n+=1;
       const base=Math.atan2(P.fy,P.fx),sp=(f.spread||.3)*(n>f.cnt&&!f.full?1.2:1),dirs=[];
       for(let i=0;i<n;i++)dirs.push(f.full?base+i/n*Math.PI*2:base+(n>1?(i/(n-1)-.5)*sp:0));
       const am=X.art.cls==='암',vol=am?new Map:null,shot=(a,tg)=>{if(tg)a=Math.atan2(tg.y-P.y,tg.x-P.x)+(Math.random()-.5)*.04;
@@ -77,12 +77,12 @@ function exec(f,e,X){
       else dirs.forEach(a=>shot(a))};
       if(f.path==='bullet'){anim(.15);amgiCharge(X,c);later(APATH.bullet.charge,fire)}else fire();   // 회전 일격: 기를 모았다 던진다
       break}
-    case'drop':{anim(.3);const ctr=f.self?{x:P.x,y:P.y}:e?{x:e.x,y:e.y}:front(Math.min(f.r,2));
+    case'drop':{formContact(X,'drop');anim(.3);const ctr=f.self?{x:P.x,y:P.y}:e?{x:e.x,y:e.y}:front(Math.min(f.r,2));
       circleHit(X,ctr,f.rad*rm,m,kb,stun);fBolt(X,ctr,c,f.rad>2?1.6:1);fx.push({t:'puff',x:ctr.x,y:ctr.y,life:.6});fRing(X,ctr,f.rad*rm,c,4,.4);if(f.rad>2)shake=.3;break}
     case'rain':{anim(.3);const ctr=f.self?{x:P.x,y:P.y}:e?{x:e.x,y:e.y}:front(2),n=f.cnt+(t>=1?2:0)+(t>=3?3:0);
       for(let i=0;i<n;i++)later(i*.06,()=>{const a=Math.random()*Math.PI*2,d=Math.sqrt(Math.random())*f.rad*rm,pt={x:ctr.x+Math.cos(a)*d,y:ctr.y+Math.sin(a)*d};
         circleHit(X,pt,.8,m,.2,stun);if(X.art.cls==='암')needleRain(X,pt,c);else fBolt(X,pt,c,.7);fRing(X,pt,.8,c,3,.3);if(X.art.pt==='petal')fParts(X,pt,c,6,50,'petal',.6)});break}
-    case'pull':{anim(.3);const o={x:P.x,y:P.y},R=f.rad*rm;
+    case'pull':{formContact(X,'pull');anim(.3);const o={x:P.x,y:P.y},R=f.rad*rm;
       for(const en of foes())if(en.hp>0&&dist(en,o)<R){hitE(X,en,m,0,stun);en.kb={x:(o.x-en.x)*1.4,y:(o.y-en.y)*1.4}}
       GL({t:'vortex',x:o.x,y:o.y,r:R,col:c,w:3,life:.5},X);break}
     case'chain':{anim(.24);let cur=e||nearest(f.r);if(!cur){fArc(X,1,1.4,c,3,.2);break}

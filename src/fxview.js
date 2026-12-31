@@ -19,6 +19,7 @@ hook('regionGen',id=>{if(id!=='fxv_arena')return;for(let y=0;y<NH;y++)for(let x=
   builds=builds.filter(b=>Math.hypot(b.x+b.w/2-HOME.x,b.y+b.h/2-HOME.y)>9);lamps=lamps.filter(l=>Math.hypot(l.x-HOME.x,l.y-HOME.y)>6)});
 // ---- 시작: 무관 없이 정파 검객으로 태어나 연무장에 선다 ----
 function boot(){
+  warmTechnique();
   G=G0();showCreate();CR.side='정';CR.opts=rollGG('정');CR.gg=CR.opts[0];CR.cls='검';CR.name='시연';beginLife();
   closePanels();enterRegion('fxv_arena',HOME.x,HOME.y);arena();
   P.mode='manual';P.inv=1e9;P.qi=P.maxQi;   // 내공은 0.2초마다 다시 채운다 (최대 내공을 부풀리면 초식 피해가 부푼다, v178)
@@ -64,8 +65,8 @@ function setAmmo(){P.beltGift=1;P.dagGift=1;const b=P.eq.weapon&&P.eq.weapon.cls
 function useArtFx(id,i){const a=ARTS[id];setWeapon(a.cls);setAmmo();P.arts=P.arts||{};if(!P.arts[id])P.arts[id]={p:TIERP[V.tier],f:a.forms.map(()=>1)};
   P.cur=id;P.arts[id].p=TIERP[V.tier];place();const e=tgt(),X=mkX(id,1);X.t=V.tier;
   // v232 게임과 같이: 발동 연출(심법 속성 기운)이 끝난 뒤 무공이 나간다 (g_ult.js)
-  if(i==='ult'){P.ultCast=null;for(const k in calloutAt)delete calloutAt[k];showBanner(a.ult.n,`${a.n} 필살기`);P.target=e;ultCastStart(a,1,e,V.el||null);return}
-  const f=a.forms[i];P.qs=V.qs;qsX(X,f,V.qs);heroAtk(HKIND[f.p],f);texts.push({x:P.x,y:P.y,t:f.n+(V.qs<QS.n?` · ${V.qs}성`:''),c:`rgb(${a.ct||'255,240,200'})`,life:.9,call:1});exec(f,e,X)}
+  if(i==='ult'){P.ultCast=null;for(const k in calloutAt)delete calloutAt[k];showBanner(a.ult.n,`${a.n} 필살기`);P.target=e;if(!ultCastStart(a,1,e,V.el||null))ultFire(a,1,e);return}
+  const f=a.forms[i];P.qs=V.qs;qsX(X,f,V.qs);heroAtk(HKIND[f.p],f);beginForm(a,i,f,X);texts.push({x:P.x,y:P.y,t:f.n+(V.qs<QS.n?` · ${V.qs}성`:''),c:`rgb(${a.ct||'255,240,200'})`,life:.9,call:1});exec(f,e,X)}
 function playAll(id){const a=ARTS[id],steps=[...a.forms.map((_,i)=>i),'ult'];let k=0;clearTimeout(V.timer);
   const go=()=>{if(k>=steps.length)return;const i=steps[k++];useArtFx(id,i);note(`${a.n} · ${i==='ult'?a.ult.n+' (필살기)':a.forms[i].n}`);V.timer=setTimeout(go,(i==='ult'?2200+ULTC.cast*1000:1300)/V.speed)};go()}
 
