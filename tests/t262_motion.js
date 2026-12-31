@@ -1,7 +1,26 @@
 const { chromium } = require(process.env.PWPATH || 'playwright');
 const { pathToFileURL } = require('url');
 const path = require('path');
+const fs = require('fs');
+const assert = require('assert/strict');
+function verifyImages(){
+  const root=path.resolve(__dirname,'..');
+  const html=fs.readFileSync(path.join(root,'dist/gangho.html'),'utf8');
+  const source=fs.readFileSync(path.join(root,'src/r_sheet.js'),'utf8');
+  const unpack=require('vm').runInNewContext('('+source.match(/function unpackImage[^]*?\n}/)[0]+')',{btoa});
+  let count=0;
+  for(const [,type,key,data] of html.matchAll(/<script class="(sh|pt)" data-k="([^"]+)" type="text\/plain">([^<]+)<\/script>/g)){
+    const folder=type==='pt'?'paint':key.replace(/_f$/,'');
+    const uri=unpack(data),ext=uri.slice(11,uri.indexOf(';'));
+    const original=fs.readFileSync(path.join(root,'assets',folder,key+'.'+ext));
+    assert.ok(original.equals(Buffer.from(uri.split(',')[1],'base64')),key);
+    count++;
+  }
+  assert.ok(count>0);
+  console.log('PASS 이미지 원본과 일치',count);
+}
 (async()=>{
+  verifyImages();
   const browser=await chromium.launch();
   try {
     const page=await browser.newPage({viewport:{width:900,height:700}});
@@ -77,5 +96,6 @@ const path = require('path');
       return {clips:[...seen],draw500ms:elapsed,decodedBytes:S.img.width*S.img.height*4};
     }));
     if(errors.length)throw Error(errors.join('\n'));
+    console.log('PASS 남성 맨손 15개 동작과 저장 복귀');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
