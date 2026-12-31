@@ -350,7 +350,7 @@ function useForm(i,silent){
   const ch=P.chain;if(time-ch.t<1.7&&i>ch.last){ch.sum+=f.bonus;ch.n++}else{ch.sum=f.bonus;ch.n=1}ch.last=i;ch.t=time;
   const X=mkX(a.id,1+ch.sum/100);qsX(X,f);const r=engage(f),e=P.target&&P.target.hp>0&&dist(P.target,P)<r?P.target:nearest(r);
   P.qi-=Math.round(q*(1-simTv('qcost')/100)*(typeof tcFqK==='function'?tcFqK():1));P.fcd[i]=P.fmax[i]=(f.cd*2.2+i*.35)*(X.t>=2?.9:1)*cdMul();P.gcd=.2;P.lastAtk=time;heroAtk(HKIND[f.p],f);if(e)face(e.x,e.y);P.chan=null;P.medit=false;
-  texts.push({x:P.x,y:P.y,t:(ch.n>1?`${f.n} · 연속기 ${ch.n} (${100+ch.sum}%)`:f.n)+(X.qs<QS.n?` · ${X.qs}성`:''),c:`rgb(${a.ct})`,life:.9,call:1});if(typeof tcForm==='function')tcForm(i,X);exec(f,e,X);return true;
+  texts.push({x:P.x,y:P.y,t:(ch.n>1?`${f.n} · 연속기 ${ch.n} (${100+ch.sum}%)`:f.n)+(X.qs<QS.n?` · ${X.qs}성`:''),c:`rgb(${a.ct})`,life:.9,call:1});if(typeof tcForm==='function')tcForm(i,X);beginForm(a,i,f,X);exec(f,e,X);return true;
 }
 function basicStrike(e){
   if(P.bcd>0||P.gcd>0||!e)return;const useArt=hasWeaponFor(curCls())?P.cur:'base',a=ARTS[useArt];const X=mkX(useArt);X.pj=CLASS[a.cls].pj;
@@ -375,7 +375,7 @@ function ultimate(){
 }
 function ultFire(a,combo,e){P.ultT=time;   // v269: 현경 필살기 덤은 X.ult 가 붙은 필살기 타격에만 (g_realmfx.js)
   if(!e||e.hp<=0)e=P.target&&P.target.hp>0?P.target:nearest(6);if(e)face(e.x,e.y);
-  heroAtk('ult');const X=mkX(a.id,combo);X.ult=1;X.qm=ultPow();   // v269: 위력은 초식처럼 그 경지 표준 내공 대비 (예전 내공 수련 회차 ×1%는 자연경에서 ×2.6)P.flash=.5;P.flashCol=a.c;shake=.35;P.inv=Math.max(P.inv,.6);
+  heroAtk('ult');const X=mkX(a.id,combo);X.ult=1;beginForm(a,'ult',a.ult,X);X.qm=ultPow();   // v269: 위력은 초식처럼 그 경지 표준 내공 대비 (예전 내공 수련 회차 ×1%는 자연경에서 ×2.6)P.flash=.5;P.flashCol=a.c;shake=.35;P.inv=Math.max(P.inv,.6);
   const jd=typeof jdUlt==='function'?jdUlt(a.id):1;   // v247 자득 (g_chamo.js)
   a.ult.steps.forEach(st=>exec({...st,m:st.m*(1+.1*X.t)*jd},e,X));
 }

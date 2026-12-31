@@ -64,8 +64,8 @@ function setAmmo(){P.beltGift=1;P.dagGift=1;const b=P.eq.weapon&&P.eq.weapon.cls
 function useArtFx(id,i){const a=ARTS[id];setWeapon(a.cls);setAmmo();P.arts=P.arts||{};if(!P.arts[id])P.arts[id]={p:TIERP[V.tier],f:a.forms.map(()=>1)};
   P.cur=id;P.arts[id].p=TIERP[V.tier];place();const e=tgt(),X=mkX(id,1);X.t=V.tier;
   // v232 게임과 같이: 발동 연출(심법 속성 기운)이 끝난 뒤 무공이 나간다 (g_ult.js)
-  if(i==='ult'){P.ultCast=null;for(const k in calloutAt)delete calloutAt[k];showBanner(a.ult.n,`${a.n} 필살기`);P.target=e;ultCastStart(a,1,e,V.el||null);return}
-  const f=a.forms[i];P.qs=V.qs;qsX(X,f,V.qs);heroAtk(HKIND[f.p],f);texts.push({x:P.x,y:P.y,t:f.n+(V.qs<QS.n?` · ${V.qs}성`:''),c:`rgb(${a.ct||'255,240,200'})`,life:.9,call:1});exec(f,e,X)}
+  if(i==='ult'){P.ultCast=null;for(const k in calloutAt)delete calloutAt[k];showBanner(a.ult.n,`${a.n} 필살기`);P.target=e;if(!ultCastStart(a,1,e,V.el||null))ultFire(a,1,e);return}
+  const f=a.forms[i];P.qs=V.qs;qsX(X,f,V.qs);heroAtk(HKIND[f.p],f);beginForm(a,i,f,X);texts.push({x:P.x,y:P.y,t:f.n+(V.qs<QS.n?` · ${V.qs}성`:''),c:`rgb(${a.ct||'255,240,200'})`,life:.9,call:1});exec(f,e,X)}
 function playAll(id){const a=ARTS[id],steps=[...a.forms.map((_,i)=>i),'ult'];let k=0;clearTimeout(V.timer);
   const go=()=>{if(k>=steps.length)return;const i=steps[k++];useArtFx(id,i);note(`${a.n} · ${i==='ult'?a.ult.n+' (필살기)':a.forms[i].n}`);V.timer=setTimeout(go,(i==='ult'?2200+ULTC.cast*1000:1300)/V.speed)};go()}
 

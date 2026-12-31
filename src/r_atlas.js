@@ -29,7 +29,7 @@ const HKIND={proj:'flat',line:'flat',dash:'flat',blink:'flat',blinkMulti:'flat',
 const a2i=(row,i)=>A2[row][0]+Math.min(i,A2[row][1]-1);
 // f: 쓰는 초식. 권 계열인데 이름이 발차기면 각법 줄을 쓴다 (각법 무공은 권 풀에 섞여 있다)
 const isKick=f=>!!f&&/각|퇴|족|발/.test(f.n||'');
-function heroAtk(kind,f){if(!kind){P.hc=((P.hc|0)+1)%3;kind=['flat','vert','diag'][P.hc]}
+function heroAtk(kind,f){formMotion=null;if(!kind){P.hc=((P.hc|0)+1)%3;kind=['flat','vert','diag'][P.hc]}
   const w=heroCls();P.ss2=0;const row=P.atkRow=w==='권'&&(isKick(f)||(!f&&kind==='vert'))?'각':w==='도'&&P&&ARTS[P.cur]&&ARTS[P.cur].cls==='예'&&hasWeaponFor('예')&&ANIM.atk.wx&&ANIM.atk.wx.예?'예':w;   // v264 예도는 검 클립(가는 칼선) 줄
   // v123: 핸드오프 시트의 공격 클립이 그 줄에 바인딩돼 있고 시트가 읽혔으면 그 장 배열을 쓴다 (P.ssh = 시트 이름)
   // v167: 이펙트·무기 그림이 든 actfx 시트가 읽혔으면 그것, 아니면 act. v214: 내공이 바닥난 기본 공격(f 없음)은 이펙트 없는 act
@@ -132,6 +132,7 @@ function heroMotionFrame(base,w){
   const step=P.bA;
   if(lifeResult&&(lifeResult.owner!==P||P.chan||P.moving||P.hit>0||P.satk>0||P.sj>0||
       P.medit||P.qiTraining||step||time<lifeResult.start||time-lifeResult.start>=1.2))lifeResult=null;
+  const attack=formPose(w);if(attack)return attack;
   if(w!=='권'||P.sex==='f'||!sheetOk('motion'))return base;
   function pose(key,ms){
     const c=sheetClip('motion',key);
@@ -164,4 +165,59 @@ function heroMotionFrame(base,w){
   if(clips.guard.f.includes(base[0]))return pose('guard',time*1000);
   if(clips.stand.f.includes(base[0]))return pose('idle',time*1000);
   return base;
+}
+
+// 판정별 첫 장은 exec에서만 연다. X가 다른 예약 타격은 현재 자세를 바꾸지 않는다.
+let formMotion=null;
+hook('loadRegion',()=>{formMotion=null});
+function formBinding(a,i,f,t){
+  const table=ANIM.forms||GD_BUNDLED.ANIM.forms;
+  const b=a&&table&&table[a.id]?.[i];
+  if(!Array.isArray(b)||!f||f.n!==b[0]||!sheetOk('technique'))return null;
+  const [,key,kind,normal,extra,next]=b,c=sheetClip('technique',key);
+  const ult=i==='ult',first=ult?f.steps?.[0]:f;
+  if(!first||first.p!==kind||first.delay||first.path==='bullet'||!Array.isArray(normal)||
+     (first.hits||1)!==(ult?1:normal.length))return null;
+  if(ult&&(f.steps.length!==(next?2:1)||next&&(f.steps[1].p!==next[0]||
+      f.steps[1].delay!==next[1]||(f.steps[1].hits||1)!==1)))return null;
+  const beats=t>=3&&kind==='multi'?extra:normal;
+  if(!c||!c.ms||c.ms.length!==c.f.length||!Array.isArray(beats)||
+     beats.length!==(kind==='multi'?first.hits+(t>=3?1:0):next?2:1)||
+     !beats.every(r=>Array.isArray(r)&&r.length&&r.every(j=>c.ms[j]>0&&SHEETS.technique.frames[c.f[j]])))return null;
+  if(!(beats[0][0]>0))return null;
+  return {c,beats,kind,next};
+}
+function beginForm(a,i,f,X){
+  const b=P.sex!=='f'&&formBinding(a,i,f,X.t);
+  formMotion=b?{...b,X,owner:P,weapon:P.eq.weapon,index:-1,start:time}:null;
+}
+function formContact(X,kind){
+  const m=formMotion;
+  if(!m||m.X!==X||m.index+1>=m.beats.length)return;
+  if(kind!==(m.index>=0&&m.next?m.next[0]:m.kind))return;
+  m.index++;m.start=time;
+}
+function formPose(w){
+  const cast=P.ultCast,m=formMotion;
+  if(!cast&&!m)return null;
+  if(w!=='권'||P.sex==='f'||P.hp<=0||P.sj>0||P.bA||P.hit>0||P.ride||!sheetOk('technique')){
+    formMotion=null;return null;
+  }
+  let c,frames,ms;
+  if(cast){
+    const a=ARTS[cast.a],b=a&&P.cur===cast.a&&formBinding(a,'ult',a.ult,0);
+    if(!b)return null;
+    c=b.c;frames=Array.from({length:b.beats[0][0]},(_,i)=>i);
+    ms=frames.reduce((s,j)=>s+c.ms[j],0)-(cast.dur-cast.t)*1000;
+  }else{
+    if(m.owner!==P||m.weapon!==P.eq.weapon||P.cur!==m.X.key||P.satk<=0||time<m.start){
+      formMotion=null;return null;
+    }
+    c=m.c;frames=m.index<0?[m.beats[0][0]-1]:m.beats[m.index];
+    ms=(time-m.start)*1000;
+  }
+  let i=0;
+  while(i<frames.length-1&&ms>=c.ms[frames[i]])ms-=c.ms[frames[i++]];
+  const fi=c.f[frames[i]];
+  return SHEETS.technique.frames[fi]?[fi,false,'',false,'technique']:null;
 }

@@ -7,7 +7,7 @@
 const ULTC=GD.ULTCAST;
 function ultCastStart(a,combo,e,elo){
   if(!(ULTC.cast>0))return false;const el=elo||pEl(),by=P.byh||P.name;
-  P.ultCast={a:a.id,combo,e,t:0,dur:ULTC.cast,el,au:0};P.path=null;P.chan=null;P.medit=false;
+  formMotion=null;P.ultCast={a:a.id,combo,e,t:0,dur:ULTC.cast,el,au:0};P.path=null;P.chan=null;P.medit=false;
   if(typeof callout==='function')callout(a.ult.n,by,{dur:ULTC.cast,el,ult:1,force:1});
   fx.push({t:'ring',x:P.x,y:P.y,life:.5,max:.5,um:1,col:ultAuraCol(el)});return true}
 const ultAuraCol=el=>el==='마'?'130,40,170':(EL[el]||EL.금).c;
