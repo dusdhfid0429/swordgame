@@ -56,7 +56,14 @@ function pgWhy(){if(realmIdx()>=RANKS.length-1)return'더 오를 경지가 없�
   if(hwSolved()<1)return'화두를 하나도 풀지 못했다';
   // v296 (사용자 2026-11-30): 벽 깨기와 폐관을 떼어 놓았다. 벽 깨기는 세월이 흐르지 않으니 강호의 사건·천하대전에 막히지 않는다
   if(typeof talmaWhy==='function'){const w=talmaWhy(realmIdx()+1);if(w)return w}return''}
-function pgRow(){if(!atWall())return'';const why=pgWhy(),r=realmIdx()+1,pill=(P.mats.소환단||0)>0,busy=trnBusy&&trnBusy.k.startsWith('pg');
+// 외공이나 내공은 문턱까지 찼는데 다른 기둥이 모자라 아직 벽이 아닐 때: 벽 깨기 자리에 무엇이 모자란지 보여 준다 (동훈님 2026-12-31 "벽에 막혔는데 돌파 단추가 안 나와")
+const LACK_HOW={oe:'기본기를 더 수련한다',ne:'내공 심법을 더 수련한다',mu:'무공 숙련 단계를 올리거나 새 무공을 익히고, 산 정상에서 깨달음을 얻는다'};
+const lackTxt=()=>lacking().map(p=>`${p.n} ${pillarVal(p.k)}/${REALM_NEED[p.k][realmIdx()+1]}`).join(' · ');
+const nearWall=()=>{const lk=lacking();return lk.length>0&&!atWall()&&['oe','ne'].some(k=>!lk.some(p=>p.k===k))};
+function lackRow(){if(!nearWall())return'';const lk=lacking(),mu=lk.some(p=>p.k==='mu');
+  return `<div class="trow" id="lackrow"><div class="tname"><b>벽 깨기</b> <span class="num gold">${rk(realmIdx()+1)}</span><small><span class="bad">${lackTxt()} 모자람</span> · ${lk.map(p=>LACK_HOW[p.k]).join(' · ')}</small></div>
+    <button type="button" class="btn tbtn" ${mu?'data-tr="goarts">무공 보기':`disabled>${lk.map(p=>p.n).join('·')} 모자람`}</button></div>`}
+function pgRow(){if(!atWall())return lackRow();const why=pgWhy(),r=realmIdx()+1,pill=(P.mats.소환단||0)>0,busy=trnBusy&&trnBusy.k.startsWith('pg');
   return `<div class="trow"><div class="tname"><b>벽 깨기</b> <span class="num gold">${rk(r)}</span><small>${pgPlace()||'할 곳: '+pgSpots().join('·')} · 깨달음 ${Math.round(hwRate()*100)}% · 성공 ${Math.round(pgChance()*100)}%${hobeop()?' · 호법':''}</small></div>
     <button type="button" class="btn tbtn${busy?' busy':''}" data-tr="pg"${why||trnBusy?' disabled':''}>${why||(hwFull()?`벽 깨기 · ${Math.round(pgChance()*100)}%`:`무릅쓰고 벽 깨기 · ${Math.round(pgChance()*100)}%`)}<i class="tcd"></i></button>
     ${pill&&!why&&pgChance()<1?`<button type="button" class="btn tbtn" data-tr="pg2"${trnBusy?' disabled':''}>소환단 먹고 · 후유증 가볍게<i class="tcd"></i></button>`:''}
@@ -98,7 +105,7 @@ function realmCard(c){const ri=realmIdx(),r=ri+1,top=r>=RANKS.length,wall=atWall
     return `<div class="it"><div>${n} <b class="num ${ok?'good':'gold'}">${v}</b>${top?'':` <small class="dim">/ ${need}</small>`}<span>${d}</span><div class="mbar"><i style="width:${w}%"></i></div></div><div class="ib"></div></div>`}).join('');
   const lk=lacking();
   const msg=top?'무학의 끝에 닿았다.':wall?`<b class="gold">벽에 막혔다.</b> 기본기와 내공은 더 오르지 않는다. 화두를 풀어 깨달음을 채운 뒤 문파·내 집·산 정상에서 벽 깨기로 ${rk(r)}의 벽을 넘는다. 깨달음 ${Math.round(hwRate()*100)}% · 성공 ${Math.round(pgChance()*100)}%`
-    :`${rk(r)}에 오르려면: ${lk.map(p=>`<span class="bad">${p.lack}</span>`).join(' · ')}`;
+    :`${rk(r)}에 오르려면: ${lk.map(p=>`<span class="bad">${p.lack}</span>`).join(' · ')}${nearWall()?`<br>${lk.map(p=>`${p.n}: ${LACK_HOW[p.k]}`).join('<br>')}`:''}`;
   return `<div class="card"><div class="row2"><h4>경지 ${realmName()}</h4><span class="num tag">${top?'최고 경지':`다음 ${rk(r)}`}</span></div>
     <p class="note">경지는 외공·내공·무리 세 기둥이 함께 차야 오른다. 외공과 내공은 다음 경지 문턱까지만 오르고, 벽을 깨야 다시 오른다.</p>
     ${realmCardExtra()}<div class="list">${bars}</div><p>${msg}</p>${wall?hwListHtml():''}

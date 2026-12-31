@@ -1805,7 +1805,7 @@ function face(tx,ty){const dx=tx-P.x,dy=ty-P.y,l=Math.hypot(dx,dy);if(l>.01){P.f
 
 
 function trainQi(){
-  {const cw=capWhy('ne');if(cw){log(`${cw}. 벽을 깨야 내공이 더 쌓인다.`,'info');return}}
+  {const cw=capWhy('ne');if(cw){log(capMsg(cw),'info');return}}
   const c=qiCost(P.side,P.qiN);if(P.vit<c){log(`활력이 부족합니다. (필요 ${c})`,'info');return}
   if(inCombat()){log('싸움 중에는 운기할 수 없습니다.','info');return}
   const done=()=>{P.vit-=c;const g=qiGain();qiAccAdd(g);P.qiN++;recalc();P.qi=P.maxQi;fx.push({t:'lvl',x:P.x,y:P.y,z:P.z||0,life:1.2});
@@ -1817,7 +1817,7 @@ function trainQi(){
 }
 const statCost=k=>Math.round((12+Math.max(0,P.st[k]-P.base[k])*6)*(P.hgt?BODY.hg.cost:1));   // 환골탈태한 몸은 -20% (g_body.js)
 function trainStat(k){
-  const cw=capWhy(k);if(cw){log(`${cw}. 벽을 깨야 더 오른다.`,'info');return}   // v248 성장 상한 (g_hwadu.js)
+  const cw=capWhy(k);if(cw){log(capMsg(cw),'info');return}   // v248 성장 상한 (g_hwadu.js)
   const c=statCost(k);if(P.vit<c){log(`활력이 부족합니다. (필요 ${c})`,'info');return}
   P.vit-=c;P.st[k]++;recalc();log(`${STATS.find(s=>s.k===k).n}이(가) 1 올랐습니다.`,'sys');renderOpen();
 }
@@ -6371,6 +6371,7 @@ TRN.addEventListener('click',e=>{const b=e.target.closest('[data-tr]');if(!b||b.
   if(k==='close'){closeTrain();return}startTrain(k)});
 function startTrain(k){
   if(k==='pg'||k==='pg2')return pgStart(k);
+  if(k==='goarts')return openPanel('arts');   // 무리가 모자랄 때 (g_realm.js lackRow)
   if(k==='pgw')return pgwOpen();   // 폐관 네 갈래 (g_pgw.js)
   if(k==='hob')return hobHire();   // 폐관수련 (g_realm.js)
   if(k.startsWith('mk:'))return mkStart(k);   // 무공 창안 (g_create.js)
@@ -6378,7 +6379,7 @@ function startTrain(k){
   if(trnBusy||P.hp<=0)return;if(inCombat()){log('싸움 중에는 수련할 수 없습니다.','info');return}
   const neo=k==='neigong',cost=neo?qiCost(P.side,P.qiN):statCost(k);
   if(neo&&simCur().none){log('익힌 심법이 없어 내공을 쌓을 수 없습니다.','info');return}
-  {const cw=capWhy(k);if(cw){log(`${cw}. 벽을 깨야 더 오른다.`,'info');return}}
+  {const cw=capWhy(k);if(cw){log(capMsg(cw),'info');return}}
   if(P.vit<cost){log(`활력이 부족합니다. (필요 ${cost})`,'info');return}
   P.path=null;P.target=null;P.medit=false;P.chan=null;
   trnBusy={k,t:0,dur:TRN_DUR[k]};if(neo){P.qiTraining=true;qfShowName()}else trainFx(k);renderTrain();
@@ -6528,7 +6529,14 @@ function pgWhy(){if(realmIdx()>=RANKS.length-1)return'더 오를 경지가 없�
   if(hwSolved()<1)return'화두를 하나도 풀지 못했다';
 
   if(typeof talmaWhy==='function'){const w=talmaWhy(realmIdx()+1);if(w)return w}return''}
-function pgRow(){if(!atWall())return'';const why=pgWhy(),r=realmIdx()+1,pill=(P.mats.소환단||0)>0,busy=trnBusy&&trnBusy.k.startsWith('pg');
+
+const LACK_HOW={oe:'기본기를 더 수련한다',ne:'내공 심법을 더 수련한다',mu:'무공 숙련 단계를 올리거나 새 무공을 익히고, 산 정상에서 깨달음을 얻는다'};
+const lackTxt=()=>lacking().map(p=>`${p.n} ${pillarVal(p.k)}/${REALM_NEED[p.k][realmIdx()+1]}`).join(' · ');
+const nearWall=()=>{const lk=lacking();return lk.length>0&&!atWall()&&['oe','ne'].some(k=>!lk.some(p=>p.k===k))};
+function lackRow(){if(!nearWall())return'';const lk=lacking(),mu=lk.some(p=>p.k==='mu');
+  return `<div class="trow" id="lackrow"><div class="tname"><b>벽 깨기</b> <span class="num gold">${rk(realmIdx()+1)}</span><small><span class="bad">${lackTxt()} 모자람</span> · ${lk.map(p=>LACK_HOW[p.k]).join(' · ')}</small></div>
+    <button type="button" class="btn tbtn" ${mu?'data-tr="goarts">무공 보기':`disabled>${lk.map(p=>p.n).join('·')} 모자람`}</button></div>`}
+function pgRow(){if(!atWall())return lackRow();const why=pgWhy(),r=realmIdx()+1,pill=(P.mats.소환단||0)>0,busy=trnBusy&&trnBusy.k.startsWith('pg');
   return `<div class="trow"><div class="tname"><b>벽 깨기</b> <span class="num gold">${rk(r)}</span><small>${pgPlace()||'할 곳: '+pgSpots().join('·')} · 깨달음 ${Math.round(hwRate()*100)}% · 성공 ${Math.round(pgChance()*100)}%${hobeop()?' · 호법':''}</small></div>
     <button type="button" class="btn tbtn${busy?' busy':''}" data-tr="pg"${why||trnBusy?' disabled':''}>${why||(hwFull()?`벽 깨기 · ${Math.round(pgChance()*100)}%`:`무릅쓰고 벽 깨기 · ${Math.round(pgChance()*100)}%`)}<i class="tcd"></i></button>
     ${pill&&!why&&pgChance()<1?`<button type="button" class="btn tbtn" data-tr="pg2"${trnBusy?' disabled':''}>소환단 먹고 · 후유증 가볍게<i class="tcd"></i></button>`:''}
@@ -6570,7 +6578,7 @@ function realmCard(c){const ri=realmIdx(),r=ri+1,top=r>=RANKS.length,wall=atWall
     return `<div class="it"><div>${n} <b class="num ${ok?'good':'gold'}">${v}</b>${top?'':` <small class="dim">/ ${need}</small>`}<span>${d}</span><div class="mbar"><i style="width:${w}%"></i></div></div><div class="ib"></div></div>`}).join('');
   const lk=lacking();
   const msg=top?'무학의 끝에 닿았다.':wall?`<b class="gold">벽에 막혔다.</b> 기본기와 내공은 더 오르지 않는다. 화두를 풀어 깨달음을 채운 뒤 문파·내 집·산 정상에서 벽 깨기로 ${rk(r)}의 벽을 넘는다. 깨달음 ${Math.round(hwRate()*100)}% · 성공 ${Math.round(pgChance()*100)}%`
-    :`${rk(r)}에 오르려면: ${lk.map(p=>`<span class="bad">${p.lack}</span>`).join(' · ')}`;
+    :`${rk(r)}에 오르려면: ${lk.map(p=>`<span class="bad">${p.lack}</span>`).join(' · ')}${nearWall()?`<br>${lk.map(p=>`${p.n}: ${LACK_HOW[p.k]}`).join('<br>')}`:''}`;
   return `<div class="card"><div class="row2"><h4>경지 ${realmName()}</h4><span class="num tag">${top?'최고 경지':`다음 ${rk(r)}`}</span></div>
     <p class="note">경지는 외공·내공·무리 세 기둥이 함께 차야 오른다. 외공과 내공은 다음 경지 문턱까지만 오르고, 벽을 깨야 다시 오른다.</p>
     ${realmCardExtra()}<div class="list">${bars}</div><p>${msg}</p>${wall?hwListHtml():''}
@@ -14071,6 +14079,7 @@ const unreadBook=()=>P.bag.find(it=>it.slot==='book'&&!readBlock(it));
 function todoOf(p){
   if(p==='char'||p==='train'){
     if(typeof atWall==='function'&&atWall())return{t:'벽에 닿았다. 수련 창의 벽 깨기로 경지를 넘는다.',b:['trainwin','수련 창']};
+    if(nearWall())return{t:`${rk(realmIdx()+1)}의 벽까지 ${lackTxt()} 모자라다.`,b:['trainwin','수련 창']};
     const c=Math.min(...STATS.map(s=>statCost(s.k)));if(P.vit>=c)return{t:`활력 ${P.vit}이 있다. 수련 창에서 기본기와 내공을 다진다.`,b:['trainwin','수련 창']}}
   if(p==='arts'||p==='bag'){const b=unreadBook();if(b)return{t:`[${(ARTS[b.art]||{}).n||b.name}] 비급을 읽어 초식을 익힌다.`,b:['tread:'+b.id,'읽기']}}
   if(p==='quest'){const q=P.quests.find(q=>questProg(q).done);if(q)return{t:`[${q.n}]을(를) 마쳤다. 맡긴 사람에게 보고하러 간다.`}
@@ -19387,9 +19396,12 @@ const statMin=()=>Math.floor(capOf('oe')*HW.cap.min);
 const statNeed=k=>STATS.reduce((a,s)=>a+(s.k===k?0:Math.max(0,statMin()-P.st[s.k])),0);   // k 말고 다른 기본기들이 최소치까지 모자란 합
 const statCap1=()=>capOf('oe')-3*statMin();   // 한 기본기에 다 몰았을 때의 끝
 
+
+const capTxt=()=>realmIdx()>=RANKS.length-1?'한계에 닿았다':atWall()?'벽에 막혔다':'문턱까지 찼다';
+const capMsg=cw=>cw==='벽에 막혔다'?`${cw}. 벽을 깨야 더 오른다.`:cw==='문턱까지 찼다'?`${cw}. ${rk(realmIdx()+1)}의 벽에 닿으려면 ${lackTxt()}이(가) 모자라다.`:`${cw}.`;
 function capWhy(k){if(!P)return'';
-  if(k==='ne'||k==='neigong')return baseQi()>=capOf('ne')?'벽에 막혔다':'';
-  if(pillarVal('oe')>=capOf('oe'))return'벽에 막혔다';
+  if(k==='ne'||k==='neigong')return baseQi()>=capOf('ne')?capTxt():'';
+  if(pillarVal('oe')>=capOf('oe'))return capTxt();
   if(P.st[k]>=statMin()&&capOf('oe')-pillarVal('oe')-1<statNeed(k))return'다른 기본기가 모자라다';return''}
 
 
