@@ -1,4 +1,4 @@
-"""Build the ten unarmed runtime clips from the approved phase 3 book (Pillow)."""
+"""Build the unarmed runtime clips from the approved phase 3 book (Pillow)."""
 from pathlib import Path
 import json
 from PIL import Image
@@ -12,7 +12,8 @@ image = Image.open(src/'unarmed.webp').convert('RGBA')
 sheet = Image.new('RGBA',(1024,2048))
 frames, clips, indices = {}, {}, {}
 x = y = row = 0
-for key in ('punch','chain','sweep','tornado','palm','scatter','arc','press','draw','ult'):
+for key in ('punch','chain','sweep','tornado','palm','scatter','arc','press','draw','ult',
+            'pair','hook','elbow','hammer','double','claw','grab','flick','release'):
     clip = book['sources'][key]
     ids = []
     for i in clip['ids']:
