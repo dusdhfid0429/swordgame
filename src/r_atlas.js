@@ -170,10 +170,40 @@ function heroMotionFrame(base,w){
 // 판정별 첫 장은 exec에서만 연다. X가 다른 예약 타격은 현재 자세를 바꾸지 않는다.
 let formMotion=null;
 hook('loadRegion',()=>{formMotion=null});
+// 추가 무공은 판정 종류별로 자세를 찾는다. 범위 연타 도중 별도의 발사가 섞일 수 있다.
+function formTable(id){
+  return ANIM.forms?.[id]||GD_BUNDLED.ANIM.forms?.[id];
+}
+function formTracks(f,rows,ult,t){
+  const steps=ult?f.steps:[f],tracks={};
+  if(!Array.isArray(steps)||!Array.isArray(rows)||!rows.length||steps.length!==rows.length)return null;
+  let first=null;
+  for(let i=0;i<steps.length;i++){
+    const s=steps[i],row=rows[i];
+    if(!s||!Array.isArray(row))return null;
+    const [kind,move,count,delay,full]=row;
+    if(s.p!==kind||(s.hits||s.cnt||1)!==count||Math.round((s.delay||0)*1000)!==delay||
+       +!!s.full!==full||s.path==='bullet')return null;
+    if(kind==='dash'&&(s.then?.p!=='circle'||s.then.delay||(s.then.hits||1)!==1))return null;
+    const event=kind==='dash'?'circle':kind;
+    const spec=ANIM.strikes?.[move]||GD_BUNDLED.ANIM.strikes?.[move];
+    if(!Array.isArray(spec)||spec.length<2)return null;
+    const [key,...beats]=spec,c=sheetClip('technique',key);
+    if(!c||!c.ms||c.ms.length!==c.f.length||!beats.every(r=>Array.isArray(r)&&r[0]>0&&
+       r.every(j=>c.ms[j]>0&&SHEETS.technique.frames[c.f[j]])))return null;
+    const n=kind==='multi'?count+(t>=3?1:0):kind==='circle'?count:kind==='blinkMulti'?count+(t>=2?1:0):1;
+    if(tracks[event]){
+      if(tracks[event].move!==move)return null;
+      tracks[event].total+=n;
+    }else tracks[event]={c,beats,move,total:n,played:0};
+    if(!first)first=tracks[event];
+  }
+  return {c:first.c,beats:first.beats,tracks};
+}
 function formBinding(a,i,f,t){
-  const table=ANIM.forms||GD_BUNDLED.ANIM.forms;
-  const b=a&&table&&table[a.id]?.[i];
+  const b=a&&formTable(a.id)?.[i];
   if(!Array.isArray(b)||!f||f.n!==b[0]||!sheetOk('technique'))return null;
+  if(b.length===2)return formTracks(f,b[1],i==='ult',t);
   const [,key,kind,normal,extra,next]=b,c=sheetClip('technique',key);
   const ult=i==='ult',first=ult?f.steps?.[0]:f;
   if(!first||first.p!==kind||first.delay||first.path==='bullet'||!Array.isArray(normal)||
@@ -188,13 +218,27 @@ function formBinding(a,i,f,t){
   return {c,beats,kind,next};
 }
 function beginForm(a,i,f,X){
-  if(P.sex!=='f'&&(ANIM.forms||GD_BUNDLED.ANIM.forms)?.[a.id])warmTechnique();
+  if(P.sex!=='f'&&formTable(a.id))warmTechnique();
   const b=P.sex!=='f'&&formBinding(a,i,f,X.t);
   formMotion=b?{...b,X,owner:P,weapon:P.eq.weapon,index:-1,start:time}:null;
 }
 function formContact(X,kind){
   const m=formMotion;
-  if(!m||m.X!==X||m.index+1>=m.beats.length)return;
+  if(!m||m.X!==X)return;
+  if(m.tracks){
+    const tr=m.tracks[kind];
+    if(!tr||tr.played>=tr.total)return;
+    const j=tr.played++;
+    const r=tr.beats[tr.move==='kick'&&j>0?1:j%tr.beats.length];
+    m.c=tr.c;m.frames=r;m.index++;m.start=time;
+    // 100ms 간격 안에서 손을 거두고 다음 팔을 내민다. 마지막 타격만 끝까지 복귀한다.
+    if(kind==='multi'&&tr.played<tr.total){
+      m.frames=r.slice(0,tr.move==='pair'||(tr.move==='kick'&&!j)?3:2);
+      m.rate=m.frames.reduce((v,k)=>v+m.c.ms[k],0)/100;
+    }else m.rate=1;
+    return;
+  }
+  if(m.index+1>=m.beats.length)return;
   if(kind!==(m.index>=0&&m.next?m.next[0]:m.kind))return;
   m.index++;m.start=time;
 }
@@ -211,11 +255,18 @@ function formPose(w){
     c=b.c;frames=Array.from({length:b.beats[0][0]},(_,i)=>i);
     ms=frames.reduce((s,j)=>s+c.ms[j],0)-(cast.dur-cast.t)*1000;
   }else{
-    if(m.owner!==P||m.weapon!==P.eq.weapon||P.cur!==m.X.key||P.satk<=0||time<m.start){
+    // 긴 축지·범위 연타는 공격 고정 시간이 끝나도 실제 후속타가 들어온 순간에만 다시 보인다.
+    const late=m.tracks&&m.frames&&time-m.start<.32;
+    if(m.owner!==P||m.weapon!==P.eq.weapon||P.cur!==m.X.key||time<m.start||
+       (P.satk<=0&&(!m.tracks||time-m.start>1.6))){
       formMotion=null;return null;
     }
-    c=m.c;frames=m.index<0?[m.beats[0][0]-1]:m.beats[m.index];
-    ms=(time-m.start)*1000;
+    if(P.satk<=0){
+      if(P.moving||P.chan||P.medit||P.qiTraining){formMotion=null;return null}
+      if(!late)return null;
+    }
+    c=m.c;frames=m.frames||(m.index<0?[m.beats[0][0]-1]:m.beats[m.index]);
+    ms=(time-m.start)*1000*(m.rate||1);
   }
   let i=0;
   while(i<frames.length-1&&ms>=c.ms[frames[i]])ms-=c.ms[frames[i++]];

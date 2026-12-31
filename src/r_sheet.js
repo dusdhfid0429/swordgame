@@ -54,7 +54,7 @@ function warmTechnique(){
   if(s&&s.pending){blobImg(s.img,s.pending);s.pending=null}
 }
 function heroSexSync(){const f=typeof P!=='undefined'&&P&&P.sex==='f'?'f':'m';
-  if(f==='m'&&P&&(ANIM.forms||GD_BUNDLED.ANIM.forms)?.[P.cur])warmTechnique();
+  if(f==='m'&&P&&formTable(P.cur))warmTechnique();
   for(const n of['act','actfx','legacy','hand']){const s=SHEETS[n];if(!s||s.sex===f)continue;
     if(f==='f'){if(!s.srcF)continue;if(!s.imgF){s.imgF=blobImg(new Image(),s.srcF);s.srcF='열었음'}if(!s.imgF.complete||!s.imgF.naturalWidth)continue;s.img=s.imgF}else s.img=s.imgM;s.sex=f}}
 // 맞을 때 번쩍이는 흰 그림: 시트 전체를 흰색으로 한 벌 더 굽던 것(시트·옛 아틀라스 합쳐 약 46MB)을, 실제로 번쩍인 장 하나 크기로만 처음 쓸 때 굽는다 (사용자 2026-10-24 "게임이 자꾸 꺼져")

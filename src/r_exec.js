@@ -63,7 +63,7 @@ function exec(f,e,X){
     case'multi':for(let i=0;i<hits+(t>=3?1:0);i++)later(i*.1,()=>{formContact(X,'multi');anim(.1);if(e&&e.hp>0){hitE(X,e,m,.08,stun,P,true);fxHit(X,e,.8)}fArc(X,.8,1.1,c,2,.14)});break;
     case'arc':for(let i=0;i<hits;i++)later(i*.12,()=>{formContact(X,'arc');anim(.24);arcHit(X,mr*rm,Math.cos(f.spread/2),m,kb,stun);fArc(X,mr*rm*FX_R,f.spread,c,6,.28,true)});break;
     case'circle':for(let i=0;i<hits;i++)later(i*.13,()=>{formContact(X,'circle');anim(.26);circleHit(X,P,mr*rm,m,kb,stun);fSpin(X,P,mr*rm,c,5,.32)});break;
-    case'line':anim(.22);lineHit(X,f.len*rm,f.w,m,kb,stun);fLine(X,f.len*rm,c,f.len>5?10:5,.3,f.wavy);break;
+    case'line':formContact(X,'line');anim(.22);lineHit(X,f.len*rm,f.w,m,kb,stun);fLine(X,f.len*rm,c,f.len>5?10:5,.3,f.wavy);break;
     case'proj':{
       const fire=()=>{formContact(X,'proj');anim(.22);let n=f.cnt;if(f.full)n=Math.round(n*(t>=1?1.5:1));else if(t>=1)n+=1;
       const base=Math.atan2(P.fy,P.fx),sp=(f.spread||.3)*(n>f.cnt&&!f.full?1.2:1),dirs=[];
@@ -79,21 +79,21 @@ function exec(f,e,X){
       break}
     case'drop':{formContact(X,'drop');anim(.3);const ctr=f.self?{x:P.x,y:P.y}:e?{x:e.x,y:e.y}:front(Math.min(f.r,2));
       circleHit(X,ctr,f.rad*rm,m,kb,stun);fBolt(X,ctr,c,f.rad>2?1.6:1);fx.push({t:'puff',x:ctr.x,y:ctr.y,life:.6});fRing(X,ctr,f.rad*rm,c,4,.4);if(f.rad>2)shake=.3;break}
-    case'rain':{anim(.3);const ctr=f.self?{x:P.x,y:P.y}:e?{x:e.x,y:e.y}:front(2),n=f.cnt+(t>=1?2:0)+(t>=3?3:0);
+    case'rain':{formContact(X,'rain');anim(.3);const ctr=f.self?{x:P.x,y:P.y}:e?{x:e.x,y:e.y}:front(2),n=f.cnt+(t>=1?2:0)+(t>=3?3:0);
       for(let i=0;i<n;i++)later(i*.06,()=>{const a=Math.random()*Math.PI*2,d=Math.sqrt(Math.random())*f.rad*rm,pt={x:ctr.x+Math.cos(a)*d,y:ctr.y+Math.sin(a)*d};
         circleHit(X,pt,.8,m,.2,stun);if(X.art.cls==='암')needleRain(X,pt,c);else fBolt(X,pt,c,.7);fRing(X,pt,.8,c,3,.3);if(X.art.pt==='petal')fParts(X,pt,c,6,50,'petal',.6)});break}
     case'pull':{formContact(X,'pull');anim(.3);const o={x:P.x,y:P.y},R=f.rad*rm;
       for(const en of foes())if(en.hp>0&&dist(en,o)<R){hitE(X,en,m,0,stun);en.kb={x:(o.x-en.x)*1.4,y:(o.y-en.y)*1.4}}
       GL({t:'vortex',x:o.x,y:o.y,r:R,col:c,w:3,life:.5},X);break}
-    case'chain':{anim(.24);let cur=e||nearest(f.r);if(!cur){fArc(X,1,1.4,c,3,.2);break}
+    case'chain':{formContact(X,'chain');anim(.24);let cur=e||nearest(f.r);if(!cur){fArc(X,1,1.4,c,3,.2);break}
       const done=new Set,n=f.cnt+(t>=1?1:0)+(t>=3?2:0);let from={x:P.x,y:P.y};
       for(let i=0;i<n&&cur;i++){const a=from,b=cur;later(i*.08,()=>{hitE(X,b,m,.1,stun);GL({t:'zap',x:a.x,y:a.y,ex:b.x,ey:b.y,col:c,w:3,life:.25},X)});
         done.add(cur);from={x:cur.x,y:cur.y};let nb=null,bd=2.8;for(const o of foes())if(o.hp>0&&!done.has(o)){const d=dist(o,cur);if(d<bd){bd=d;nb=o}}cur=nb}
       break}
-    case'blink':{const tg=e||nearest(f.r);if(!tg){fArc(X,1,1.4,c,3,.2);break}blinkTo(X,tg);anim(.2);hitE(X,tg,m,.6,stun,P,true);fxHit(X,tg,1.3);break}
+    case'blink':{const tg=e||nearest(f.r);if(!tg){formContact(X,'blink');fArc(X,1,1.4,c,3,.2);break}blinkTo(X,tg);formContact(X,'blink');anim(.2);hitE(X,tg,m,.6,stun,P,true);fxHit(X,tg,1.3);break}
     case'blinkMulti':{const list=foes().filter(o=>o.hp>0&&dist(o,P)<6).sort((a,b)=>dist(a,P)-dist(b,P)).slice(0,f.cnt+(t>=2?1:0));
-      list.forEach((tg,i)=>later(i*.13,()=>{if(tg.hp<=0)return;blinkTo(X,tg);anim(.12);hitE(X,tg,m,.4,stun,P,true);fxHit(X,tg,1.1)}));
-      if(!list.length)fArc(X,1,1.4,c,3,.2);break}
+      list.forEach((tg,i)=>later(i*.13,()=>{if(tg.hp<=0)return;blinkTo(X,tg);formContact(X,'blinkMulti');anim(.12);hitE(X,tg,m,.4,stun,P,true);fxHit(X,tg,1.1)}));
+      if(!list.length){formContact(X,'blinkMulti');fArc(X,1,1.4,c,3,.2)}break}
     case'dash':{for(let s=0;s<Math.round(f.dist*4);s++){const nx=P.x+P.fx*.25,ny=P.y+P.fy*.25;if(!walkAt(nx,ny)||!hstep(P.x,P.y,nx,ny))break;if(s%2===0)fx.push({t:'ghost',x:P.x,y:P.y,life:.3,col:c});P.x=nx;P.y=ny}
       P.inv=Math.max(P.inv,.2);P.path=null;exec(f.then,e,X);break}
   }
