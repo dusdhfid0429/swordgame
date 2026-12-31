@@ -19,6 +19,7 @@ hook('regionGen',id=>{if(id!=='fxv_arena')return;for(let y=0;y<NH;y++)for(let x=
   builds=builds.filter(b=>Math.hypot(b.x+b.w/2-HOME.x,b.y+b.h/2-HOME.y)>9);lamps=lamps.filter(l=>Math.hypot(l.x-HOME.x,l.y-HOME.y)>6)});
 // ---- 시작: 무관 없이 정파 검객으로 태어나 연무장에 선다 ----
 function boot(){
+  warmTechnique();
   G=G0();showCreate();CR.side='정';CR.opts=rollGG('정');CR.gg=CR.opts[0];CR.cls='검';CR.name='시연';beginLife();
   closePanels();enterRegion('fxv_arena',HOME.x,HOME.y);arena();
   P.mode='manual';P.inv=1e9;P.qi=P.maxQi;   // 내공은 0.2초마다 다시 채운다 (최대 내공을 부풀리면 초식 피해가 부푼다, v178)

@@ -3,7 +3,7 @@
 // 장(frame): r=[x,y,w,h] 아틀라스 안 자리, o=[x,y] 트림 조각을 캔버스에 놓는 좌상단, s=[w,h] 캔버스 크기, pv=[0.5,1] 기준점(발), sk={이름:[x,y]} 소켓(캔버스 좌표)
 // 클립: f=장 번호 배열, fps, loop. 같은 캔버스·같은 기준점이라 장마다 자리 보정이 필요 없다 (참고 게임의 SpriteFrame + AnimationClip 구조)
 const SHEETS={};
-function unpackImage(src){
+function unpackImage(src,binary=false){
   if(src.startsWith('data:'))return src;
   const a=src.indexOf(':'),b=src.indexOf(':',a+1);
   const bytes=new Uint8Array(Number(src.slice(a+1,b)));
@@ -19,21 +19,42 @@ function unpackImage(src){
       bits-=8;
     }
   }
+  if(binary)return {bytes,type:'image/'+src.slice(0,a)};
   let raw='';
   for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));
   return 'data:image/'+src.slice(0,a)+';base64,'+btoa(raw);
 }
 
 // data: 글을 짧은 blob: 주소로 바꾼다. data: 글을 그대로 주소로 쓰면 그림마다 긴 글이 렌더러에 여러 벌 남는다 (2026-12-23, t145). blob: 그림을 막는 곳이면 data: 로 다시 연다
-function blobUrl(src){try{const s=atob(src.slice(src.indexOf(',')+1)),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return URL.createObjectURL(new Blob([a],{type:src.slice(5,src.indexOf(';'))}))}catch(e){return''}}
-function blobImg(im,src){const u=blobUrl(src);if(!u){im.src=src;return im}
-  im.onerror=()=>{im.onerror=im.onload=null;im.src=src};im.onload=()=>{im.onerror=im.onload=null;src=''};im.src=u;return im}
-{const el=document.getElementById('sheets'),J=el?JSON.parse(el.textContent):{},T={};document.querySelectorAll('script.sh').forEach(e=>{T[/** @type {HTMLElement} */(e).dataset.k]=unpackImage(e.textContent);e.remove()});
-  for(const n in J){const s=J[n],img=blobImg(new Image(),T[n]);SHEETS[n]={img,frames:s.frames,clips:s.clips,imgM:img,srcF:T[n+'_f']||null,sex:'m'}}
+function blobUrl(src){
+  try{
+    if(!src.startsWith('data:')){
+      const {bytes,type}=unpackImage(src,true);
+      return URL.createObjectURL(new Blob([bytes],{type}));
+    }
+    const s=atob(src.slice(src.indexOf(',')+1)),a=new Uint8Array(s.length);
+    for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);
+    return URL.createObjectURL(new Blob([a],{type:src.slice(5,src.indexOf(';'))}));
+  }catch(e){return ''}
+}
+// 압축 원본은 바이트에서 곧바로 Blob을 만든다. 긴 base64 문자열은 대체 경로에서만 만든다.
+function blobImg(im,src){
+  const u=blobUrl(src);
+  if(!u){im.src=unpackImage(src);return im}
+  im.onerror=()=>{im.onerror=im.onload=null;im.src=unpackImage(src)};im.onload=()=>{im.onerror=im.onload=null;src=''};im.src=u;return im}
+{const el=document.getElementById('sheets'),J=el?JSON.parse(el.textContent):{},T={};document.querySelectorAll('script.sh').forEach(e=>{T[/** @type {HTMLElement} */(e).dataset.k]=e.textContent;e.remove()});
+  for(const n in J){const s=J[n],img=new Image(),pending=n==='technique'?T[n]:null;
+    if(!pending)blobImg(img,T[n]);
+    SHEETS[n]={img,pending,frames:s.frames,clips:s.clips,imgM:img,srcF:T[n+'_f']||null,sex:'m'}}
   if(el)el.remove()}   // 큰 base64 글을 문서에 남기지 않는다
 // 2026-12-22 (동훈님 "성별 고를 수 있게"): 여자 주인공이면 주인공 시트(act·actfx·legacy·hand)의 그림만 imgF로 바꿔 끼운다. 장 자리(frames)는 남녀가 같다.
 // 여자 그림은 처음 필요할 때 연다(메모리). 옷 색 그림(HERO_GARB)은 성별마다 따로 칠한다(g_garb.js 열쇠 _f)
+function warmTechnique(){
+  const s=SHEETS.technique;
+  if(s&&s.pending){blobImg(s.img,s.pending);s.pending=null}
+}
 function heroSexSync(){const f=typeof P!=='undefined'&&P&&P.sex==='f'?'f':'m';
+  if(f==='m'&&P&&(ANIM.forms||GD_BUNDLED.ANIM.forms)?.[P.cur])warmTechnique();
   for(const n of['act','actfx','legacy','hand']){const s=SHEETS[n];if(!s||s.sex===f)continue;
     if(f==='f'){if(!s.srcF)continue;if(!s.imgF){s.imgF=blobImg(new Image(),s.srcF);s.srcF='열었음'}if(!s.imgF.complete||!s.imgF.naturalWidth)continue;s.img=s.imgF}else s.img=s.imgM;s.sex=f}}
 // 맞을 때 번쩍이는 흰 그림: 시트 전체를 흰색으로 한 벌 더 굽던 것(시트·옛 아틀라스 합쳐 약 46MB)을, 실제로 번쩍인 장 하나 크기로만 처음 쓸 때 굽는다 (사용자 2026-10-24 "게임이 자꾸 꺼져")

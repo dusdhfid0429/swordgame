@@ -780,7 +780,7 @@ setTimeout(()=>gdCheckUpdate().then(r=>{gdCheckUpdate.last=r}),3000);
 
 
 const SHEETS={};
-function unpackImage(src){
+function unpackImage(src,binary=false){
   if(src.startsWith('data:'))return src;
   const a=src.indexOf(':'),b=src.indexOf(':',a+1);
   const bytes=new Uint8Array(Number(src.slice(a+1,b)));
@@ -796,21 +796,42 @@ function unpackImage(src){
       bits-=8;
     }
   }
+  if(binary)return {bytes,type:'image/'+src.slice(0,a)};
   let raw='';
   for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));
   return 'data:image/'+src.slice(0,a)+';base64,'+btoa(raw);
 }
 
 
-function blobUrl(src){try{const s=atob(src.slice(src.indexOf(',')+1)),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return URL.createObjectURL(new Blob([a],{type:src.slice(5,src.indexOf(';'))}))}catch(e){return''}}
-function blobImg(im,src){const u=blobUrl(src);if(!u){im.src=src;return im}
-  im.onerror=()=>{im.onerror=im.onload=null;im.src=src};im.onload=()=>{im.onerror=im.onload=null;src=''};im.src=u;return im}
-{const el=document.getElementById('sheets'),J=el?JSON.parse(el.textContent):{},T={};document.querySelectorAll('script.sh').forEach(e=>{T[/** @type {HTMLElement} */(e).dataset.k]=unpackImage(e.textContent);e.remove()});
-  for(const n in J){const s=J[n],img=blobImg(new Image(),T[n]);SHEETS[n]={img,frames:s.frames,clips:s.clips,imgM:img,srcF:T[n+'_f']||null,sex:'m'}}
+function blobUrl(src){
+  try{
+    if(!src.startsWith('data:')){
+      const {bytes,type}=unpackImage(src,true);
+      return URL.createObjectURL(new Blob([bytes],{type}));
+    }
+    const s=atob(src.slice(src.indexOf(',')+1)),a=new Uint8Array(s.length);
+    for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);
+    return URL.createObjectURL(new Blob([a],{type:src.slice(5,src.indexOf(';'))}));
+  }catch(e){return ''}
+}
+
+function blobImg(im,src){
+  const u=blobUrl(src);
+  if(!u){im.src=unpackImage(src);return im}
+  im.onerror=()=>{im.onerror=im.onload=null;im.src=unpackImage(src)};im.onload=()=>{im.onerror=im.onload=null;src=''};im.src=u;return im}
+{const el=document.getElementById('sheets'),J=el?JSON.parse(el.textContent):{},T={};document.querySelectorAll('script.sh').forEach(e=>{T[/** @type {HTMLElement} */(e).dataset.k]=e.textContent;e.remove()});
+  for(const n in J){const s=J[n],img=new Image(),pending=n==='technique'?T[n]:null;
+    if(!pending)blobImg(img,T[n]);
+    SHEETS[n]={img,pending,frames:s.frames,clips:s.clips,imgM:img,srcF:T[n+'_f']||null,sex:'m'}}
   if(el)el.remove()}   // 큰 base64 글을 문서에 남기지 않는다
 
 
+function warmTechnique(){
+  const s=SHEETS.technique;
+  if(s&&s.pending){blobImg(s.img,s.pending);s.pending=null}
+}
 function heroSexSync(){const f=typeof P!=='undefined'&&P&&P.sex==='f'?'f':'m';
+  if(f==='m'&&P&&(ANIM.forms||GD_BUNDLED.ANIM.forms)?.[P.cur])warmTechnique();
   for(const n of['act','actfx','legacy','hand']){const s=SHEETS[n];if(!s||s.sex===f)continue;
     if(f==='f'){if(!s.srcF)continue;if(!s.imgF){s.imgF=blobImg(new Image(),s.srcF);s.srcF='열었음'}if(!s.imgF.complete||!s.imgF.naturalWidth)continue;s.img=s.imgF}else s.img=s.imgM;s.sex=f}}
 
@@ -4160,6 +4181,7 @@ function formBinding(a,i,f,t){
   return {c,beats,kind,next};
 }
 function beginForm(a,i,f,X){
+  if(P.sex!=='f'&&(ANIM.forms||GD_BUNDLED.ANIM.forms)?.[a.id])warmTechnique();
   const b=P.sex!=='f'&&formBinding(a,i,f,X.t);
   formMotion=b?{...b,X,owner:P,weapon:P.eq.weapon,index:-1,start:time}:null;
 }
@@ -15214,7 +15236,7 @@ hook('afterDark',()=>{if(!VISTA.on||!P||REGION().in||REGION().hall||REGION().cav
 
 /** @type {Record<string,HTMLImageElement>} */
 const PAINT={};
-const PAINTSRC=(()=>{const o={};document.querySelectorAll('script.pt').forEach(e=>{o[/** @type {HTMLElement} */(e).dataset.k]=unpackImage(e.textContent);e.remove()});return o})();   // 큰 base64 글을 문서에 남기지 않는다
+const PAINTSRC=(()=>{const o={};document.querySelectorAll('script.pt').forEach(e=>{o[/** @type {HTMLElement} */(e).dataset.k]=e.textContent;e.remove()});return o})();   // 큰 base64 글을 문서에 남기지 않는다
 function pOpen(k){let im=PAINT[k];if(!im&&PAINTSRC[k]){im=PAINT[k]=blobImg(new Image(),PAINTSRC[k]);delete PAINTSRC[k]}return im}
 const pOk=k=>{const im=PAINT[k]||pOpen(k);return!!im&&im.complete&&im.naturalWidth>0};
 
@@ -15222,7 +15244,7 @@ let VPC=null;   // 원경을 기기 화소 크기로 한 번 줄여 둔 캔버�
 
 
 const VK=GD.VISTAK,VSRC={};
-for(const k in PAINTSRC)if(k==='vista'||k.startsWith('v_')){VSRC[k]=blobUrl(PAINTSRC[k])||PAINTSRC[k];delete PAINTSRC[k]}   // base64 글을 쥐고 있지 않게 blob으로 (메모리)
+for(const k in PAINTSRC)if(k==='vista'||k.startsWith('v_')){VSRC[k]=blobUrl(PAINTSRC[k])||unpackImage(PAINTSRC[k]);delete PAINTSRC[k]}   // base64 글을 쥐고 있지 않게 blob으로 (메모리)
 
 function vClose(k){if(PAINT[k]){PAINT[k].src='';delete PAINT[k]}}
 function vOpen(k){if(!PAINT[k]&&VSRC[k]){const im=new Image();im.src=VSRC[k];PAINT[k]=im}return pOk(k)}

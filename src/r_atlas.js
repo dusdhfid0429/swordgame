@@ -188,6 +188,7 @@ function formBinding(a,i,f,t){
   return {c,beats,kind,next};
 }
 function beginForm(a,i,f,X){
+  if(P.sex!=='f'&&(ANIM.forms||GD_BUNDLED.ANIM.forms)?.[a.id])warmTechnique();
   const b=P.sex!=='f'&&formBinding(a,i,f,X.t);
   formMotion=b?{...b,X,owner:P,weapon:P.eq.weapon,index:-1,start:time}:null;
 }
