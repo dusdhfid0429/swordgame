@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>강호윤회기 · 초식 연결 연습장</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:24px 16px;max-width:920px;background:#11231f;color:#f5edda;font:16px/1.5 system-ui}
+header,nav,.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between}h1{font-size:clamp(22px,4vw,30px);margin:0}
+small,#marks{color:#eaca86}button,select{padding:10px 13px;border-radius:7px;border:1px solid #58746a;background:#233c35;color:inherit;font:inherit}
+button{cursor:pointer}button[aria-pressed=true]{color:#152822;background:#e7c684}
+nav{margin:20px 0 10px}select{width:100%}canvas{width:100%;display:block;background:#cdd1c7;border-radius:10px;margin:12px 0}
+input{accent-color:#f5ce7a;width:100%;margin:12px 0}output{font-variant-numeric:tabular-nums;margin-left:auto}
+#steps{display:flex;gap:4px;margin:14px 0;overflow:auto}
+#steps button{min-width:34px;padding:6px 8px;font-size:14px}#steps .hit{border-bottom:3px solid #ffa352}
+p{margin:8px 0;color:#c5d4cd}#info{min-height:48px}#title{font-size:18px}
+@media(max-width:540px){body{padding:14px 10px}button{font-size:14px;padding:8px}output{width:100%;margin:0}nav{margin-top:12px}}
+</style>
+<header><h1>초식 연결 연습장</h1><small>강호윤회기 · 남성 맨손</small></header>
+<nav><button id="combos">연속 동작 14</button><button id="single">기본 동작 40</button><button id="flip">좌우 반전</button></nav>
+<select id="pick" aria-label="동작 선택"></select>
+<button id="whole" hidden>준비·회수 포함</button>
+<canvas width="800" height="352"></canvas>
+<div class="row"><strong id="title"></strong><output></output></div>
+<input id="seek" aria-label="재생 위치" type="range" min="0" value="0">
+<div class="row"><button id="play">일시 정지</button><button id="prev">이전 장</button><button id="next">다음 장</button><button id="slow">3배 느리게</button><button id="joints">관절 표시</button></div>
+<div id="steps"></div><div id="marks"></div>
+<p id="info"></p>
+<small>주황색 밑줄은 접촉·방출 기준입니다. 동작 확인을 위해 반복 사이에 0.5초 쉽니다.</small>
+<script src="motions.js"></script>
+<script src="sequence.js"></script>
+<script src="viewer.js"></script>
+</html>
