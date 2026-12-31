@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>강호윤회기 · 맨손 초식 연습장</title>
+<style>
+body{margin:4vh auto;padding:0 16px;max-width:720px;background:#142522;color:#eee8d8;font:16px/1.6 system-ui}
+small{color:#daba80;letter-spacing:2px}h1{font-size:26px;margin:4px 0 16px}
+nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px}
+button,select{background:#263d37;color:inherit;padding:10px;border:1px solid #52675c;border-radius:6px;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#ecc987;color:#15231f}
+canvas{background:#d2d4c8;border-radius:8px;width:100%;display:block;margin:18px auto 8px}
+input{width:100%;accent-color:#ecc987}p{margin:8px 0}output{float:right;padding:9px 0;font-variant-numeric:tabular-nums}
+</style>
+<small>강호윤회기 · 2단계</small><h1>맨손 초식 연습장</h1>
+<nav></nav><canvas width="720" height="350"></canvas>
+<p id="pattern"></p><input type="range" min="0" max="599" value="0" aria-label="재생 위치">
+<output></output><button id="toggle">정지</button>
+<select aria-label="속도"><option value="1">원속도</option><option value=".333333">3배 느리게</option></select>
+<p id="events"></p>
+<script>
+const $=s=>document.querySelector(s), image=new Image(), ctx=$('canvas').getContext('2d');
+image.src='forms.webp';
+async function start(){
+ const [atlas,book]=await Promise.all(['atlas','clips'].map(k=>fetch('forms.'+k+'.json').then(r=>r.json())));
+ await image.decode();
+ let clip,ms=0,last=performance.now(),run=true;
+ for(const c of Object.values(book.clips)){
+   const b=document.createElement('button');b.textContent=c.name;
+   b.onclick=()=>{
+     clip=c;ms=0;
+     for(const other of $('nav').children)other.setAttribute('aria-pressed',String(b===other));
+     $('#pattern').textContent=(c.artId==='base'?'기초권각':'혈수인')+' · '+c.pattern;
+     $('#events').textContent=c.events.map(e=>(e.frame+1)+'번째 장 · '+c.ms.slice(0,e.frame).reduce((a,b)=>a+b,0)+'ms').join('　→　');
+   };
+   $('nav').append(b);
+ }
+ $('nav button').click();
+ function play(v){run=v;$('#toggle').textContent=v?'정지':'재생'}
+ $('#toggle').onclick=()=>play(!run);
+ $('input').oninput=e=>{play(false);ms=Number(e.target.value)};
+ function draw(now){
+   if(run)ms=(ms+(now-last)*Number($('select').value))%600;
+   last=now;$('input').value=Math.floor(ms);
+   let i=0,t=ms;
+   while(i<clip.ms.length-1&&t>=clip.ms[i])t-=clip.ms[i++];
+   const f=atlas.frames[clip.frames[i]],r=f.rect;
+   ctx.clearRect(0,0,720,350);ctx.fillStyle='#989e90';ctx.fillRect(0,308,720,1);
+   for(const [x,k] of [[270,1.55],[597,.35/.85]]){
+     ctx.drawImage(image,r.x,r.y,r.w,r.h,x+(f.offset.x-160)*k,308+(f.offset.y-210)*k,r.w*k,r.h*k);
+   }
+   $('output').textContent=(i+1)+' / '+clip.ms.length+' · '+Math.floor(ms)+'ms';
+   requestAnimationFrame(draw);
+ }
+ requestAnimationFrame(draw);
+}
+start().catch(e=>$('#pattern').textContent='시트 로드 실패 · '+e.message);
+</script></html>

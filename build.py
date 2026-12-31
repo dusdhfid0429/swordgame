@@ -39,8 +39,21 @@ packed = json.dumps(gd, ensure_ascii=False, separators=(',', ':'))
 open(os.path.join(ROOT, 'dist', 'gamedata.json'), 'w', encoding='utf8').write(packed)
 open(os.path.join(ROOT, 'dist', 'gamedata-version.json'), 'w', encoding='utf8').write(json.dumps({'schema': gd['_meta']['schema'], 'rev': gd['_meta']['rev']}))
 
-# assets/<이름>/<이름>.atlas.json + .clips.json + .png → 시트 묶음 (v123, 핸드오프 포맷). 이미지는 base64로 넣는다
-import base64
+# assets/<이름>/<이름>.atlas.json + .clips.json + .png → 시트 묶음 (v123, 핸드오프 포맷). 이미지는 pack_image로 묶는다
+# 13비트를 ASCII 두 글자로 담는다. script 원문이므로 '<'와 줄바꿈은 쓰지 않는다.
+# 마지막 묶음의 여백은 r_sheet.js에서 원본 바이트 수로 잘라낸다.
+_digits = ''.join(chr(n) for n in range(33, 127) if n != 60)
+_pairs = [_digits[i // 91] + _digits[i % 91] for i in range(8192)]
+
+def pack_image(path, mime):
+    with open(path, 'rb') as f:
+        raw = f.read()
+    parts = []
+    for pos in range(0, len(raw), 13):
+        block = int.from_bytes(raw[pos:pos+13], 'little')
+        parts.extend(_pairs[(block >> shift) & 8191] for shift in range(0, 104, 13))
+    return f'{mime}:{len(raw)}:' + ''.join(parts)
+
 ASSETS = os.path.join(ROOT, 'assets')
 sheets = {}
 SKIP_SHEETS = {'wuxia'}   # v166: assets/act가 대신 그린다. wuxia는 act 소켓의 원본(tools/actsheet.py)으로만 남긴다
@@ -57,7 +70,7 @@ if os.path.isdir(ASSETS):
         # v225: tools/webp.py가 만든 무손실 .webp가 있으면 그것을 넣는다 (픽셀은 PNG와 같다)
         wp = os.path.join(d, name + '.webp')
         mime, src_img = ('webp', wp) if os.path.isfile(wp) else ('png', os.path.join(d, name + '.png'))
-        png = base64.b64encode(open(src_img, 'rb').read()).decode('ascii')
+        png = pack_image(src_img, mime)
         frames = [None] * len(atlas['frames'])
         for fn, f in atlas['frames'].items():
             r, o, ss, pv = f['rect'], f['offset'], f['sourceSize'], f['pivot']
@@ -69,16 +82,16 @@ if os.path.isdir(ASSETS):
         # 2026-12-22 여자 주인공: 같은 장 자리(rect)에 그린 <이름>_f.webp(.png)가 있으면 imgF로 싣는다 (성별이 '여'일 때만 연다, r_sheet.js heroSexSync)
         fw = os.path.join(d, name + '_f.webp'); fp = os.path.join(d, name + '_f.png'); imgF = None
         if os.path.isfile(fw) or os.path.isfile(fp):
-            fm, ff = ('webp', fw) if os.path.isfile(fw) else ('png', fp); imgF = f'data:image/{fm};base64,' + base64.b64encode(open(ff, 'rb').read()).decode('ascii')
-        sheets[name] = {'img': f'data:image/{mime};base64,' + png, 'frames': frames, **({'imgF': imgF} if imgF else {}),
-                        'clips': {k: {'f': v['frames'], 'fps': v.get('fps', 10), 'loop': v.get('loop', False)} for k, v in clips.items()}}
+            fm, ff = ('webp', fw) if os.path.isfile(fw) else ('png', fp); imgF = pack_image(ff, fm)
+        sheets[name] = {'img': png, 'frames': frames, **({'imgF': imgF} if imgF else {}),
+                        'clips': {k: {'f': v['frames'], 'fps': v.get('fps', 10), 'loop': v.get('loop', False), **({'ms': v['ms']} if 'ms' in v else {})} for k, v in clips.items()}}
 # 그림 글은 장 표와 떼어 시트마다 script 하나로 (2026-12-23): 한글이 섞인 7MB 한 덩이는 브라우저가 글자마다 두 바이트로 쥐고, 풀 때 한 벌 더 만든다
 sheet_js = ''.join('<script class="sh" data-k="%s" type="text/plain">%s</script>' % (n + ('_f' if k == 'imgF' else ''), v.pop(k))
                    for n, v in sheets.items() for k in ('img', 'imgF') if k in v)
 sheets_js = json.dumps(sheets, ensure_ascii=False, separators=(',', ':'))
 # 2026-12-22 고화질 시안: assets/paint/*.webp (Gemini로 만든 원경·바닥 질감·전각·벚나무 그림) → 이름: data URI (g_vista.js PAINT)
 PD = os.path.join(ASSETS, 'paint')
-paint = {f[:-5]: 'data:image/webp;base64,' + base64.b64encode(open(os.path.join(PD, f), 'rb').read()).decode('ascii')
+paint = {f[:-5]: pack_image(os.path.join(PD, f), 'webp')
          for f in sorted(os.listdir(PD)) if f.endswith('.webp')} if os.path.isdir(PD) else {}
 # 그림마다 script 하나: 2MB 넘는 글 한 덩이로 실으면 브라우저가 풀 때 메모리를 20MB쯤 더 쥔다 (2026-12-23)
 paint_js = ''.join('<script class="pt" data-k="%s" type="text/plain">%s</script>' % kv for kv in sorted(paint.items()))

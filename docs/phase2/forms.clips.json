@@ -1,0 +1,422 @@
+{
+  "clips": {
+    "punch": {
+      "frames": [
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        61
+      ],
+      "ms": [
+        90,
+        70,
+        40,
+        70,
+        50,
+        60,
+        60,
+        160
+      ],
+      "loop": false,
+      "artId": "base",
+      "slot": 0,
+      "name": "정권",
+      "events": [
+        {
+          "offsetMs": 0,
+          "node": 1,
+          "motion": "cross",
+          "watch": "melee",
+          "side": "R",
+          "frame": 3
+        }
+      ],
+      "pattern": "단일 1타"
+    },
+    "chain": {
+      "frames": [
+        0,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        0
+      ],
+      "ms": [
+        70,
+        100,
+        40,
+        30,
+        30,
+        100,
+        80,
+        80,
+        70
+      ],
+      "loop": false,
+      "artId": "base",
+      "slot": 1,
+      "name": "연환퇴",
+      "events": [
+        {
+          "offsetMs": 0,
+          "node": 1,
+          "motion": "front",
+          "watch": "multi",
+          "side": "R",
+          "frame": 2
+        },
+        {
+          "offsetMs": 100,
+          "node": 3,
+          "motion": "side",
+          "watch": "multi",
+          "side": "R",
+          "frame": 5
+        }
+      ],
+      "pattern": "연타 2회"
+    },
+    "sweep": {
+      "frames": [
+        0,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        0
+      ],
+      "ms": [
+        50,
+        70,
+        70,
+        70,
+        50,
+        90,
+        70,
+        70,
+        60
+      ],
+      "loop": false,
+      "artId": "base",
+      "slot": 2,
+      "name": "소퇴",
+      "events": [
+        {
+          "offsetMs": 0,
+          "node": 1,
+          "motion": "low",
+          "watch": "arc",
+          "side": "R",
+          "frame": 5
+        }
+      ],
+      "pattern": "전방 쓸기 1회"
+    },
+    "tornado": {
+      "frames": [
+        0,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        0
+      ],
+      "ms": [
+        30,
+        60,
+        50,
+        50,
+        50,
+        50,
+        80,
+        50,
+        50,
+        80,
+        50
+      ],
+      "loop": false,
+      "artId": "base",
+      "slot": "ult",
+      "name": "선풍퇴",
+      "events": [
+        {
+          "offsetMs": 0,
+          "node": 2,
+          "motion": "spin",
+          "watch": "circle",
+          "side": "R",
+          "frame": 6
+        }
+      ],
+      "pattern": "0ms 주변 1회 · 밀침 1"
+    },
+    "palm": {
+      "frames": [
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        68
+      ],
+      "ms": [
+        80,
+        80,
+        50,
+        50,
+        60,
+        80,
+        80,
+        120
+      ],
+      "loop": false,
+      "artId": "사권0",
+      "slot": 0,
+      "name": "화룡탈명",
+      "events": [
+        {
+          "offsetMs": 0,
+          "node": 1,
+          "motion": "palm",
+          "watch": "multi",
+          "side": "L",
+          "frame": 2
+        },
+        {
+          "offsetMs": 100,
+          "node": 3,
+          "motion": "palm",
+          "watch": "multi",
+          "side": "R",
+          "frame": 4
+        }
+      ],
+      "pattern": "연타 2회"
+    },
+    "scatter": {
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        0
+      ],
+      "ms": [
+        50,
+        70,
+        80,
+        40,
+        50,
+        90,
+        60,
+        80,
+        80
+      ],
+      "loop": false,
+      "artId": "사권0",
+      "slot": 1,
+      "name": "화룡무흔",
+      "events": [
+        {
+          "offsetMs": 0,
+          "node": 1,
+          "motion": "scatter",
+          "watch": "proj",
+          "side": "both",
+          "frame": 4
+        }
+      ],
+      "pattern": "전방 3발 동시"
+    },
+    "arc": {
+      "frames": [
+        0,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        0
+      ],
+      "ms": [
+        50,
+        70,
+        80,
+        40,
+        50,
+        90,
+        60,
+        80,
+        80
+      ],
+      "loop": false,
+      "artId": "사권0",
+      "slot": 2,
+      "name": "파천낙뢰",
+      "events": [
+        {
+          "offsetMs": 0,
+          "node": 1,
+          "motion": "sweep",
+          "watch": "arc",
+          "side": "R",
+          "frame": 4
+        }
+      ],
+      "pattern": "전방 쓸기 1회 · 밀침 1.4"
+    },
+    "press": {
+      "frames": [
+        0,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        0
+      ],
+      "ms": [
+        50,
+        70,
+        80,
+        50,
+        40,
+        70,
+        70,
+        90,
+        80
+      ],
+      "loop": false,
+      "artId": "사권0",
+      "slot": 3,
+      "name": "열양쇄골",
+      "events": [
+        {
+          "offsetMs": 0,
+          "node": 1,
+          "motion": "press",
+          "watch": "drop",
+          "side": "R",
+          "frame": 5
+        }
+      ],
+      "pattern": "낙하 1회 · 기절 0.4초"
+    },
+    "draw": {
+      "frames": [
+        0,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        0
+      ],
+      "ms": [
+        50,
+        70,
+        80,
+        50,
+        40,
+        70,
+        70,
+        90,
+        80
+      ],
+      "loop": false,
+      "artId": "사권0",
+      "slot": 4,
+      "name": "천강난무",
+      "events": [
+        {
+          "offsetMs": 0,
+          "node": 1,
+          "motion": "draw",
+          "watch": "pull",
+          "side": "both",
+          "frame": 4
+        }
+      ],
+      "pattern": "주변 견인"
+    },
+    "ult": {
+      "frames": [
+        0,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        0
+      ],
+      "ms": [
+        40,
+        70,
+        80,
+        50,
+        40,
+        50,
+        40,
+        60,
+        60,
+        60,
+        50
+      ],
+      "loop": false,
+      "artId": "사권0",
+      "slot": "ult",
+      "name": "혼원파멸",
+      "events": [
+        {
+          "offsetMs": 0,
+          "node": 1,
+          "motion": "ring",
+          "watch": "circle",
+          "side": "both",
+          "frame": 3
+        },
+        {
+          "offsetMs": 180,
+          "node": 2,
+          "motion": "scatter",
+          "watch": "proj",
+          "side": "both",
+          "frame": 7
+        }
+      ],
+      "pattern": "0ms 주변 1회 · 기절 0.3초 + 180ms 전방 16발 동시"
+    }
+  }
+}

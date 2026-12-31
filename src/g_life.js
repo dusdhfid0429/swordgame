@@ -240,11 +240,11 @@ function interact(t){
   if(n.t==='gybox'){gycOpen(n);return}   // 기연동굴 안쪽 상자 (g_gyc.js)
   if(n.t==='chest'){if(P.chest){log('이번 생의 기연은 이미 얻었습니다.','info');return}P.chest=1;n.cd=99999;giyeon('chest');return}
   const L={herb:['약초를 캔다',1.2],ore:['광석을 캔다',1.8],wood:['나무를 벤다',1.6],fish:['잉어를 낚는다',2.2]}[n.t];
-  P.chan={t:0,dur:L[1],label:L[0],fn:()=>{
+  P.chan={motion:n.t,t:0,dur:L[1],label:L[0],fn:()=>{
     if(n.t==='herb'){const k=R1(1,2);addMat('약초',k);log(`약초 ${k}개를 캤습니다.`,'sys');n.cd=40;snowSam()}
     else if(n.t==='ore'){const k=R1(1,2);addMat('광석',k);log(`광석 ${k}개를 캤습니다.`,'sys');n.cd=55}
     else if(n.t==='wood'){const k=R1(1,3);addMat('목재',k);log(`목재 ${k}개를 얻었습니다.`,'sys');n.cd=45}
-    else{if(Math.random()<.55){addMat('잉어');log('황하 잉어를 낚았습니다.','sys')}else log('놓쳤습니다.','info');n.cd=6}}};
+    else{if(Math.random()<.55){addMat('잉어');lifeFinish('fish');log('황하 잉어를 낚았습니다.','sys')}else log('놓쳤습니다.','info');n.cd=6}}};
 }
 function nearestThing(r=1.6){
   let best=null,bd=r;const consider=(o,d)=>{if(d<bd){bd=d;best=o}};
@@ -290,7 +290,7 @@ function craft(r){
   if(r.make(1).item===undefined&&!r.make(1).mat&&P.bag.length>=24){log('행낭이 가득 찼습니다.','info');return}
   useMats(r.need);const q=clamp(.6+j.lv/100*.85+Math.random()*.2,.5,1.6),out=r.make(q);
   if(out.mat){addMat(out.mat,out.n);log(`${out.mat} ${out.n}개를 만들었습니다.`,'sys')}else{P.bag.push(out);log(`${itemLabel(out)}을(를) 만들었습니다.`,'xp')}
-  const g=2.2*(1-j.lv/115);j.lv=Math.min(100,j.lv+g);P.vit-=vc;runHooks('lifeDone','craft');renderOpen();
+  const g=2.2*(1-j.lv/115);j.lv=Math.min(100,j.lv+g);P.vit-=vc;lifeFinish('craft');runHooks('lifeDone','craft');renderOpen();
 }
 function useCon(k){const c={k,done:false};runHooks('useCon',c);if(!c.done)useConBase(k)}
 function useConBase(k){
@@ -411,7 +411,7 @@ function applySave(data){data=migrateSave(data);
   {const pl=GAE_PLOTS||plots;data.plots&&data.plots.forEach((s,i)=>{if(pl[i])Object.assign(pl[i],s)})}
   if(data.alive&&data.P){P=Object.assign(P||{},data.P);P.traveling=0;P.perch=null;P.z=0;P.target=null;P.path=null;P.chan=null;P.leap=null;P.ride=null;P.talk=null;P.goal=null;
     // 시계(time)는 새로 시작하므로 지난 판의 시각이 적힌 연출 상태는 버린다. 안 버리면 회피 도트(P.dA)·보법 도트(P.bA)에 갇혀 이동 모션이 안 나오고 '장 번호 없음' 경고가 이어진다 (사용자 보고 2026-10-12)
-    P.dA=0;P.bA=null;P.ggc=null;P.ggSpd=null;P.ss2=0;P.ssh=null;P.satk=0;P.sj=0;P.sjSt=0;P.lastAtk=0;P.runT=0;P.runPh=0;P.inv=0;
+    lifeResult=null;P.dA=0;P.bA=null;P.ggc=null;P.ggSpd=null;P.ss2=0;P.ssh=null;P.satk=0;P.sj=0;P.sjSt=0;P.lastAtk=0;P.runT=0;P.runPh=0;P.inv=0;
     allies=(data.allies||[]).map(s=>{const a=mkAlly(s.kind,s.kind==='pet'?s.k:s.name,P.x+.5,P.y+.5);Object.assign(a,s);if(a.pal)a.d={pal:a.pal};return a});repairItems();recalc();afterLoad(data);return true}
   return false;
 }

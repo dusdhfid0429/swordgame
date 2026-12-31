@@ -120,3 +120,48 @@ function drawWeapon(kind,ln,lk,flash){
     ctx.fillStyle=W('#9aa5ae');ctx.beginPath();for(let k=0;k<=1.001;k+=.1)ctx.lineTo(...sp(k));ctx.lineTo(...tip);for(let k=1;k>=-.001;k-=.1){const a=sp(k),b=ed(k);ctx.lineTo((a[0]+b[0])/2,(a[1]+b[1])/2)}ctx.fill();
     pxLine(at(-9),at(1),3,W('#2a1a10'));pxLine([g[0]+n[0]*6,g[1]+n[1]*6],[g[0]-n[0]*6,g[1]-n[1]*6],2,W('#c9a14a'))}
 }
+
+// 전투 판정과 저장에는 관여하지 않는 생활 작업 완료 연출
+let lifeResult=null;
+function lifeFinish(key){
+  lifeResult={owner:P,key,start:time};
+}
+
+// 원래 선택한 장을 보존해 시트 로딩 중이거나 장이 없으면 그대로 그린다.
+function heroMotionFrame(base,w){
+  const step=P.bA;
+  if(lifeResult&&(lifeResult.owner!==P||P.chan||P.moving||P.hit>0||P.satk>0||P.sj>0||
+      P.medit||P.qiTraining||step||time<lifeResult.start||time-lifeResult.start>=1.2))lifeResult=null;
+  if(w!=='권'||P.sex==='f'||!sheetOk('motion'))return base;
+  function pose(key,ms){
+    const c=sheetClip('motion',key);
+    if(!c||!c.ms||c.ms.length!==c.f.length||!Number.isFinite(ms))return base;
+    if(c.loop)ms%=c.ms.reduce((a,b)=>a+b,0);
+    let i=0;
+    while(i<c.ms.length-1&&ms>=c.ms[i])ms-=c.ms[i++];
+    return SHEETS.motion.frames[c.f[i]]?[c.f[i],false,'',false,'motion']:base;
+  }
+  if(P.sj>0)return pose(['','leap','leap2','leap3'][P.sjSt||1],1000*(P.sjMax-P.sj));
+  if(step&&step.motion&&base[3]){
+    const t=time-step.t0;
+    return pose(step.motion,t<step.move?300*t/step.move:300+1000*(t-step.move));
+  }
+  if(P.hit>0)return pose('hurt',200-P.hit*1000);
+  if(P.satk>0)return base;
+  if(P.chan&&P.chan.motion){
+    const key=P.chan.motion,t=P.chan.t*1000;
+    // 마지막 두 장은 물고기를 얻은 뒤에만 재생한다. 대기 자세를 그만큼 늘린다.
+    return pose(key,key==='fish'?Math.max(Math.min(t,1000),t-480):t);
+  }
+  if(lifeResult){
+    const t=(time-lifeResult.start)*1000,fish=lifeResult.key==='fish';
+    if(!fish||t<480)return pose(lifeResult.key,t+(fish?1720:0));
+    lifeResult=null;
+  }
+  if(base[4]!=='hand')return base;
+  const clips=SHEETS.hand.clips;
+  if(clips.walk.f.includes(base[0]))return pose('walk',100*clips.walk.f.indexOf(base[0]));
+  if(clips.guard.f.includes(base[0]))return pose('guard',time*1000);
+  if(clips.stand.f.includes(base[0]))return pose('idle',time*1000);
+  return base;
+}
