@@ -87,7 +87,8 @@ function bobAnim(b,dst){if(typeof hero2Ok!=='function'||!hero2Ok()||!P.leap)retu
   const r=(row,is)=>is.map(i=>A2[row][0]+Math.min(i,A2[row][1]-1));let seq;
   if(b.t==='flank'&&dst.T)seq=dst.back>.5?r('fk',[0,1,2,4,5]):r('sp',[0,1,2,3,4,5,6,7,8]);
   else seq=[...r('bd1',[0,1,2]),...r('bd3',[0,1,2,3]),...r('bd4',[0,3,4])];
-  P.bA={seq,t0:time,dur:P.leap.dur+.3,move:P.leap.dur};P.satk=0}
+  const motion=b.t==='flank'&&dst.T?(dst.back>.5?'flank':'spin'):'dash';
+  P.bA={seq,motion,t0:time,dur:P.leap.dur+.3,move:P.leap.dur};P.satk=0}
 // 보법이 끝나면 상대를 바라본다
 function bobLand(L){if(L.step&&P.target&&P.target.hp>0)face(P.target.x,P.target.y)}
 

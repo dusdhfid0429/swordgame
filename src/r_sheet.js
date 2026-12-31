@@ -27,7 +27,7 @@ function drawPart(img,flash,sx,sy,sw,sh,dx,dy,dw,dh){const w=flash&&whiteRect(im
 const sheetOk=n=>{const s=SHEETS[n];return!!s&&s.img.complete&&s.img.naturalWidth>0};
 const sheetClip=(n,c)=>{const s=SHEETS[n];return s&&s.clips[c]||null};
 // 시트의 서 있는 키를 원본 주인공(155px × .47)과 맞춘 배율
-const SHEET_K={wuxia:.47*155/157,act:.47*155/157/1.035,actfx:.47*155/157/1.035,hand:.35};   // v167 actfx는 act와 같은 크기로 잘렸다(캐릭터 상자 높이 같음)   // 서 있는 장(punches 첫 장 등)이 158px 안팎. v166 act는 같은 원화를 3.5% 크게 잘라 냈다(tools/actsheet.py 겹침 배율)
+const SHEET_K={wuxia:.47*155/157,act:.47*155/157/1.035,actfx:.47*155/157/1.035,hand:.35,motion:.35/.65};   // v167 actfx는 act와 같은 크기로 잘렸다(캐릭터 상자 높이 같음)   // 서 있는 장(punches 첫 장 등)이 158px 안팎. v166 act는 같은 원화를 3.5% 크게 잘라 냈다(tools/actsheet.py 겹침 배율)
 // v127: 장 번호 i를 주면 그 장이 속한 클립의 배율(data/anim.json ANIM.sheetK)도 곱한다 — 무기 공격 클립이 맨손 클립보다 작게 그려져 있어서
 const sheetK=(n,i)=>(SHEET_K[n]||.5)*(i==null?1:sheetClipK(n,i));
 const _CLIPK={};

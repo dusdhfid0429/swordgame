@@ -71,7 +71,7 @@ if os.path.isdir(ASSETS):
         if os.path.isfile(fw) or os.path.isfile(fp):
             fm, ff = ('webp', fw) if os.path.isfile(fw) else ('png', fp); imgF = f'data:image/{fm};base64,' + base64.b64encode(open(ff, 'rb').read()).decode('ascii')
         sheets[name] = {'img': f'data:image/{mime};base64,' + png, 'frames': frames, **({'imgF': imgF} if imgF else {}),
-                        'clips': {k: {'f': v['frames'], 'fps': v.get('fps', 10), 'loop': v.get('loop', False)} for k, v in clips.items()}}
+                        'clips': {k: {'f': v['frames'], 'fps': v.get('fps', 10), 'loop': v.get('loop', False), **({'ms': v['ms']} if 'ms' in v else {})} for k, v in clips.items()}}
 # 그림 글은 장 표와 떼어 시트마다 script 하나로 (2026-12-23): 한글이 섞인 7MB 한 덩이는 브라우저가 글자마다 두 바이트로 쥐고, 풀 때 한 벌 더 만든다
 sheet_js = ''.join('<script class="sh" data-k="%s" type="text/plain">%s</script>' % (n + ('_f' if k == 'imgF' else ''), v.pop(k))
                    for n, v in sheets.items() for k in ('img', 'imgF') if k in v)
